@@ -1,0 +1,22 @@
+.lv-review {border:1px solid #36586b; background:#102437; padding:12px 14px; border-radius:12px; margin:12px 0; text-align:left; font-size:13px}
+.lv-head,.lv-row,.lv-hint>div:first-child {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lv-head {color:#a7bece; flex-wrap:wrap; margin-bottom:6px}
+.lv-head b {font-size:15px;color:#ffe2a0}
+.lv-help,.lv-hint small {color:#9cb8c9;line-height:1.65;font-size:12px}
+.lv-list {max-height:min(33vh,300px);overflow:auto;scrollbar-color:#395a73 #102437}
+.lv-row {border-top:1px solid #294557; padding:9px 2px}
+.lv-turn {color:#b1c8d7;font-size:12px}
+.lv-turn em {font-style:normal; color:#ffda94; margin-left:4px}
+.lv-moves {display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-weight:600;color:#ffb2a5}
+.lv-moves span+span,.lv-grade.ok {color:#85e2bb}
+.lv-retry {padding:7px 11px;flex:none;cursor:pointer;color:#ffdfa4;background:#443721;border:1px solid #b18a4f;font-weight:700;font-size:13px;border-radius:7px}
+.lv-retry:hover,.lv-retry:focus-visible {background:#ffdfa4;color:#2c251c}
+.lv-hint {margin:8px 0; color:#e4edf6}
+.lv-hint strong {color:#94dbff;margin-left:auto;font-variant-numeric:tabular-nums}
+.lv-hint b {font-size:13px}
+.lv-grade {font-size:11px;color:#eac579}
+.lv-grade.bad {color:#ff988a}
+.lv-track {background:#1c3b50;height:4px;border-radius:5px;margin:4px 0;overflow:hidden}
+.lv-track i {display:block;height:100%;background:#70d9bd}
+#playCfgPop .lv-engine {font-weight:700;color:#8adfc3}
+#summaryModal .modal-footer {flex-wrap:wrap}

@@ -2,7 +2,8 @@
 // progress. History and imported files never mint new graded questions.
 const ReviewDesk=(()=>{
   let day="", rows={}, error="", expanded=false;
-  let player="", range="all", topic="all", mode="all", size=5;
+  let player="", range="all", room="all", gameMode="all", topic="all", mode="all", size=5;
+  let catalogs=[], catalogError="";
   let summary=null, deck=[], revision=0;
   const pending=new Set();
   const selKey="dojo.review.player.v1";
@@ -17,11 +18,13 @@ const ReviewDesk=(()=>{
     day=data.study_day||"";
     error=data.study_error||"";
     rows=data.study_rows||{};
+    catalogs=Array.isArray(data.study_catalogs)?data.study_catalogs:[];
+    catalogError=data.study_catalog_error||"";
   }
   function current() {return revision;}
   function title(text) {
     return `<button type="button" class="sd-header" data-sd="toggle" aria-expanded="${expanded}">
-      <b>个人复习</b><span>${text}</span><strong>${expanded?"收起 ▴":"展开 ▾"}</strong></button>`;
+      <b>个人复习 · 错题</b><span>${text}</span><strong>${expanded?"收起 ▴":"展开 ▾"}</strong></button>`;
   }
   function reviewHistory(tasks) {
     const h=StudyPlan.history(tasks);
@@ -34,65 +37,111 @@ const ReviewDesk=(()=>{
       <small>连对指最近至少连续两次独立作答都达到妙手。辅助 ${h.helped} 次，单独记录。重复练同一道题可能记住答案，请结合新牌谱判断进步。</small>
     </details>`;
   }
+  function groupsForStudy(){
+    return StudyPlan.groups(paipuLibEntries.filter(currentReplayLedger),catalogs);
+  }
+  function singleLabel(game,i){
+    const {entry:e,seat:s,start}=game;
+    const time=StudyPlan.clock(start);
+    const date=time?"开局 "+time:"开局未知";
+    return `本机 ${i+1} · ${date} · ${s.rank}位 · 入库 ${StudyPlan.clock(e.created_at)||e.time_str||"未知"}`;
+  }
+  function scopeSummary(s){
+    return s.coverage.map(({name,date,windows,newer})=>{
+      const selected=windows.find(w=>w.id===s.range);
+      const w=selected||windows[windows.length-1];
+      const choices=windows.map(v=>`<button type="button" aria-pressed="${v.id===s.range}"
+        aria-label="${v.name}，本机可分析 ${v.games.length} 场" data-sd-snap="${v.id}">近 ${v.n} 场</button>`).join("");
+      return `<div class="sd-snapshot">
+        <div><b>${name}快照</b><span>${date} · 牌谱屋</span></div>
+        <div class="sd-snap-choices">${choices}</div>
+        <div aria-live="polite"><span>${selected?"本次统计":"快照覆盖"}</span>
+          <strong>${w.games.length} / ${w.n} 场可分析</strong></div>
+        <small>仅计本机同一对局、同一视角的有效评分。${newer?`另有 ${newer} 场晚于快照，见本机范围。`:""}</small>
+      </div>`;
+    }).join("");
+  }
   function render(){
     const box=document.getElementById("studyPanel");
     if(!box) return;
-    const usable=paipuLibEntries.filter(e=>currentReplayLedger(e));
-    const groups=StudyPlan.groups(usable);
+    const groups=groupsForStudy();
     const show=(paipuLibFilter==="all" || paipuLibFilter==="majsoul") && !paipuCleanMode;
     box.hidden=!show || (!day && !error);
     box.parentElement.classList.toggle("study-open",!box.hidden && expanded);
     if(box.hidden) return;
-    const pos=Math.max(0,groups.findIndex(g=>g.games.some(x=>x.entry.id===player)));
+    const pos=Math.max(0,groups.findIndex(g=>g.id===player || g.games.some(x=>x.entry.id===player)));
     const g=groups[pos];
     if(!g || error){
+      deck=[];
+      if(typeof CoachTraining!=="undefined")CoachTraining.scope([],null);
       box.innerHTML=title(error?"读取失败":"暂无可练牌谱")+(expanded?
-        '<div class="sd-body"><p>'+escape(error||"请先导入雀魂四麻牌谱。旧版记录可在「详情」用 Prism 重新评分。")+'</p>'+
+        '<div class="sd-body"><p>'+escape(error||"请先导入雀魂四麻牌谱。旧版记录可在「详情」中重新评分。")+'</p>'+
         (error?'<button data-sd="refresh" class="sd-retry">重新读取</button>':"")+'</div>':"");
       return;
     }
-    if(range==="recent" && g.games.length<=5)range="all";
-    if(range!=="all" && range!=="recent" && !g.games.some(x=>x.entry.id===range)) range="all";
-    const games=range==="all"?g.games:range==="recent"?g.games.slice(0,5):g.games.filter(x=>x.entry.id===range);
+    if(player && g.id!==player && !g.games.some(x=>x.entry.id===player)){
+      room=gameMode=range=topic=mode="all";summary=null;
+    }
+    player=g.id;
+    const s=StudyPlan.scope(g,room,gameMode,range);
+    ({room,mode:gameMode,range}=s);
+    const games=s.games;
     const r=StudyPlan.summarize(games,rows,day);
     const heading=title(`到期 ${r.due} · 未练 ${r.fresh}`);
     if(!expanded){box.innerHTML=heading; return;}
+    if(typeof CoachTraining!=="undefined")CoachTraining.scope(games,r.focus);
     if(topic!=="late" && !r.topics.some(t=>t.id===topic && t.bad))topic="all";
     deck=StudyPlan.plan(r,topic,mode,size);
     const most=r.topics.find(t=>t.id===r.focus);
-    const options=groups.map((p,i)=>option(i,p.name+(p.unknown?" · 待核对":"")+" · "+p.games.length+" 场",pos)).join("");
-    const periods=option("all","全部 "+g.games.length+" 场",range)+
-      (g.games.length>5?option("recent","最近入库 5 场",range):"")+
-      g.games.map(({entry:e,seat:s},i)=>option(e.id,`第${i+1}场 · ${e.time_str||""} · ${s.rank}位`,range)).join("");
+    const options=groups.map((p,i)=>{
+      const tag=p.unknown?"待核对 · "+(StudyPlan.clock(p.games[0].start)||p.games[0].entry.time_str||p.id.slice(-6))
+        :"#"+p.key.slice(-6)+" · "+p.games.length+" 场";
+      return option(i,p.name+" · "+tag,pos);
+    }).join("");
+    const rooms=option("all","全部房间",room)+s.rooms.map(name=>option(name,name,room)).join("");
+    const lengths=option("all","全部场长",gameMode)+s.lengths.map(k=>option(k,StudyPlan.modes.get(k)||"场长未知",gameMode)).join("");
+    const periods=s.periods.map(p=>option(p.id,p.name,range)).join("")+
+      '<optgroup label="单场 · 开局时间 UTC+8">'+s.local.map((game,i)=>option(game.entry.id,singleLabel(game,i),range)).join("")+'</optgroup>';
     const countLate=r.tasks.filter(t=>t.late && t.ready).length;
     const filters=option("all","全部错题",topic)+option("late",`末局避四 · ${countLate}`,topic)+
       r.topics.filter(t=>t.bad).map(t=>option(t.id,labels[t.id]+" · "+t.ready,topic)).join("");
-    const table=r.topics.map(t=>`<tr class="${t.id===topic?"sd-selected":""}">
+    const table=r.topics.map(t=>`<tr class="${t.id===topic?"sd-selected":""}"
+      title="${t.opportunityGames} 场有机会，${t.games} 场出现恶手">
       <th scope="row">${labels[t.id]}</th><td>${t.bad} / ${t.n}</td>
       <td>${pct(t)}</td><td><button type="button" data-sd-topic="${t.id}" ${!t.ready?"disabled":""}
         aria-label="${labels[t.id]}可练 ${t.ready} 题">${t.ready?"练 "+t.ready:"—"}</button></td></tr>`).join("");
     const waiting=!r.due && !r.fresh;
     let hint='<b>先从已有错题练起</b><span>重复失误样本尚少</span>';
     if(most?.ready){
-      hint=`<b>建议先练${labels[most.id]}</b><span>${most.games} 场中出现 ${most.bad} 次恶手</span>`;
+      const opportunities=most.opportunityGames===games.length
+        ?`${games.length} 场共 ${most.n} 次机会`:`${games.length} 场中 ${most.opportunityGames} 场有机会，共 ${most.n} 次`;
+      hint=`<b>建议先练${labels[most.id]}</b><span>${opportunities}，${most.games} 场出现 ${most.bad} 次恶手</span>`;
     }else if(most && r.tasks.filter(t=>t.topic===most.id && t.row).length===most.bad){
       hint=`<b>${labels[most.id]}已练完</b><span>${waiting?"本范围暂无到期题":"可继续练其他类型"}</span>`;
     }else if(waiting){
       hint=r.next && r.tasks.length===r.bad?"<b>本范围已练完</b><span>暂无到期题</span>":"<b>本范围暂无可练题目</b>";
     }
+    if(!games.length)hint="<b>本机暂无匹配牌谱</b><span>可更换范围或导入同一视角的牌谱</span>";
     const next=r.next?"下次复习 "+r.next:"";
     const stat=summary?`<div class="sd-result" role="status">本轮 · ${summary}</div>`:"";
-    const empty=r.due+r.fresh ? "此筛选暂无题目，可切换范围" : next || "当前范围没有错题";
+    const empty=!games.length?"暂无匹配牌谱":r.due+r.fresh?"此筛选暂无题目，可切换范围":next || "当前范围没有错题";
     const diary=(!r.today && !r.helped) ? "今日尚未复习" :
       `今日独立作答 ${r.today} · 妙手 ${r.good} · 辅助 ${r.helped}`;
     box.innerHTML=heading+`<div class="sd-body">
-      <div class="sd-selects"><select class="dock-select" aria-label="复习昵称" data-sd-filter="player">${options}</select>
+      <div class="sd-selects sd-scope">
+        <select class="dock-select" aria-label="复习账号" data-sd-filter="player">${options}</select>
+        <select class="dock-select" aria-label="房间" data-sd-filter="room">${rooms}</select>
+        <select class="dock-select" aria-label="场长" data-sd-filter="length">${lengths}</select>
         <select class="dock-select" aria-label="统计场次" data-sd-filter="range">${periods}</select></div>
-      <small>按导入时的视角昵称分组，${g.unknown?"请核对视角。":"同名时请按场次核对。"}</small>
+      ${g.unknown?"<small>账号或视角未核实，仅计这一场。请核对导入座位。</small>":""}
+      ${catalogError?`<small role="status">${escape(catalogError)}</small>`:""}
+      ${scopeSummary(s)}
+      ${s.missing && range.startsWith("local-")?`<small>另有 ${s.missing} 场缺少开局时间，未纳入。</small>`:""}
       ${stat}
+      <button class="ct-launch" type="button" data-sd="coach" ${games.length?"":"disabled"}><span>专项训练</span><span>失误诊断 · 同类新题 · 点差变式 ›</span></button>
       <div class="sd-recommend">${hint}</div>
-      <div class="sd-line"><b>实战失误</b><span>${games.length} 场 · ${r.n} 手 · ${r.bad} 次恶手</span></div>
-      <table><thead><tr><th>决策机会</th><th>恶手 / 手数</th><th>恶手率</th><th>选题</th></tr></thead><tbody>${table}</tbody></table>
+      <div class="sd-line"><b>实战失误</b><span>${games.length} 场 · ${r.n} 次机会 · ${r.bad} 次恶手</span></div>
+      <table><thead><tr><th>决策类型</th><th>恶手 / 机会</th><th>恶手率</th><th>选题</th></tr></thead><tbody>${table}</tbody></table>
       <div class="sd-line"><b>今日复习</b><span>${diary}</span></div>
       <div class="sd-selects sd-three">
         <select class="dock-select" data-sd-filter="topic" aria-label="复习类型">${filters}</select>
@@ -104,7 +153,9 @@ const ReviewDesk=(()=>{
       ${reviewHistory(r.tasks)}
       <details class="sd-help"><summary>选题和复习规则</summary>
         <p>按当时合法选择分类。例如可立直却选择默听，也算一次立直取舍。受压指对手已立直或同一家至少两组明副露。避四题来自末局或延长，自己三、四位且两者相距不超过 8,000 点。</p>
-        <p>至少有 20 手且在两场以上出现恶手的类型，按恶手率推荐。到期题先练，未练题优先推荐类型和较大损失，穿插不同场次。小样本不代表长期水平。</p>
+        <p>按导入视角的账号分组，六位后缀是本机账号摘要的一部分。同一对局同一视角只统计一次。缺少账号的转换谱，须以确切对局号和已确认座位匹配目录才能合并。</p>
+        <p>本机开局范围按对局时间取最近若干场，时间未知的牌谱只在全部、入库和单场范围显示。时间为 UTC+8。快照按牌谱屋的开局顺序取样，缺谱不前移补足。</p>
+        <p>至少有 20 次机会且在两场以上出现恶手的类型，按恶手率推荐。到期题先练，未练题优先推荐类型和较大损失，穿插不同场次。小样本不代表长期水平。</p>
         <p>连续妙手后间隔 1、3、7、14、30 天再练。其余独立作答次日复习并重置连续次数。答前看暗牌或接管记为辅助，次日重练且保留原连续次数。跳过不留成绩。</p>
         <p>进度只保存在本机。旧牌谱需在详情里重评后加入。切换牌谱详情座位不改变统计视角。</p>
       </details>
@@ -117,34 +168,40 @@ const ReviewDesk=(()=>{
       const btn=e.target.closest("button");
       if(!btn || btn.disabled) return;
       if(btn.dataset.sdTopic){topic=btn.dataset.sdTopic;mode="all";}
+      else if(btn.dataset.sdSnap){range=btn.dataset.sdSnap;topic=mode="all";summary=null;}
       else if(btn.dataset.sd==="toggle"){expanded=!expanded; summary=null;}
       else if(btn.dataset.sd==="refresh")return refreshPaipuLibrary();
       else if(btn.dataset.sd==="start")return start();
+      else if(btn.dataset.sd==="coach")return CoachTraining.open();
       else return;
       render();
       if(btn.dataset.sdTopic)el.querySelector(".sd-start")?.focus();
+      if(btn.dataset.sdSnap)el.querySelector('[data-sd-snap="'+btn.dataset.sdSnap+'"]')?.focus({preventScroll:true});
     };
     el.onchange=e=>{
       const x=e.target, val=x.value, f=x.dataset.sdFilter;
       if(!f)return;
       if(f==="player"){
-        const g=StudyPlan.groups(paipuLibEntries.filter(currentReplayLedger))[Number(val)];
-        player=g?.games[0]?.entry.id||"";
+        const g=groupsForStudy()[Number(val)];
+        player=g?.id||"";
         try{localStorage.setItem(selKey,player);}catch{}
-        range="all";topic="all";mode="all";
-      }else if(f==="range"){range=val;topic="all";mode="all";}
+        room=gameMode=range=topic=mode="all";
+      }else if(f==="room"){room=val;gameMode=range=topic=mode="all";}
+      else if(f==="length"){gameMode=val;range=topic=mode="all";}
+      else if(f==="range"){range=val;topic="all";mode="all";}
       else if(f==="topic")topic=val;
       else if(f==="mode")mode=val;
       else if(f==="size")size=Number(val);
       summary=null;
       render();
-      el.querySelector('[data-sd-filter="'+f+'"]')?.focus({preventScroll:true});
+      const control=el.querySelector('[data-sd-filter="'+f+'"]');
+      control?.focus({preventScroll:true});
+      control?.scrollIntoView?.({block:"nearest"});
     };
     render();
   }
 
-  async function request(endpoint,body) {
-    const controller=new AbortController();
+  async function request(endpoint,body,controller=new AbortController()) {
     const timer=setTimeout(()=>controller.abort(),endpoint==="answer"?30000:120000);
     try{
       const r=await fetch("/api/study/"+endpoint,{method:"POST",headers:{"Content-Type":"application/json"},
@@ -178,6 +235,7 @@ const ReviewDesk=(()=>{
     resetPuzzlePicks();
   }
   function leave(job){
+    stopPreparing();
     stopPuzzlePoll();
     stopDeepRolloutPoll(true);
     const b=job.before;
@@ -235,8 +293,33 @@ const ReviewDesk=(()=>{
       answer(q);
     }
   }
+  let prepareTimer=null, preparing=null;
+  function stopPreparing(){
+    clearTimeout(prepareTimer);
+    prepareTimer=null;
+    preparing?.abort();
+    preparing=null;
+  }
+  function prepareNext(job,item){
+    if(!job?.study || job!==msJob || job.closed || job.items[msJobIdx]!==item)return;
+    const next=job.items[msJobIdx+1];
+    if(!next || next.saved)return;
+    // Give the visible board time to render. A speculative CPU restore
+    // never issues a ticket, fetches answers or mutates the review queue.
+    prepareTimer=setTimeout(()=>{
+      prepareTimer=null;
+      if(job!==msJob || job.closed || job.items[msJobIdx]!==item ||
+          !item.saved || pzData!==item.saved || next.saved || pzLoading)return;
+      const controller=preparing=new AbortController();
+      request("prepare",{entry_id:next.entry_id,key:next.key},controller)
+        .catch(()=>{}) // A regular load will validate and report any errors.
+        .finally(()=>{if(preparing===controller)preparing=null;});
+    },250);
+  }
   async function load(item){
+    stopPreparing();
     if(item.saved) return item.saved;
+    const job=msJob;
     const data=await request("load",{entry_id:item.entry_id,key:item.key});
     if(data.mode!=="free" || !data.study_token)throw Error("题型已更新，请重新打开个人复习。");
     const token=data.study_token;
@@ -244,6 +327,7 @@ const ReviewDesk=(()=>{
     // The local ticket belongs to this attempt only. The ordinary export
     // path never copies this non-enumerable property into a replay.
     Object.defineProperty(data,"_study",{value:{item,token}});
+    prepareNext(job,item);
     return data;
   }
   function status(pz) {

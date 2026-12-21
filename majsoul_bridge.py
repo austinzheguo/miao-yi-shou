@@ -242,7 +242,8 @@ def build_majsoul_replay_spec(
     """Build a unified Dojo replay spec (`seed`, `game_mode`, `pov_seat`, `init_state`, `steps`)
     for a specific Majsoul round and exact MJAI event index `ev_idx`.
 
-    - `wall_mode == "original"`: keeps the exact 136-tile Majsoul wall.
+    - `wall_mode == "original"`: keep the recorded wall if available. Otherwise
+      reconstruct known events and explicitly mark the unseen part as synthetic.
     - `wall_mode == "random"`: keeps all already-dealt/drawn tiles and dora/dead wall fixed,
       and shuffles the remaining unseen live wall tiles.
     """
@@ -398,5 +399,6 @@ def build_majsoul_replay_spec(
             "round_label": rd.get("label") or "",
             "ev_idx": stop_idx,
             "wall_mode": wall_mode,
+            "wall_source": "recorded" if ps_str else "reconstructed",
         },
     }

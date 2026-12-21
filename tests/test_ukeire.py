@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from intent_analyzer import compute_discard_ukeire
-from prism_engine import TILE_NAMES_37
+from mahjong_engine import TILE_NAMES_37
 from puzzle_gen import PuzzleBank
 
 
@@ -116,7 +116,7 @@ class PuzzleEvidenceTests(unittest.TestCase):
             candidates.append({"idx": idx, "label": kind + tile, "prob": 10,
                                "q": -len(candidates), "mjai": {"type": kind, "pai": tile}})
         model = SimpleNamespace(tag="test", hw_profile={"prefetch_depth": 1, "batch_rounds": 1})
-        with patch("puzzle_gen.PrismModel.get", return_value=model):
+        with patch("puzzle_gen.MiaiModel.get", return_value=model):
             bank = PuzzleBank()
         with (patch("puzzle_gen.extract_hidden_hands", return_value={}),
               patch("puzzle_gen.compute_ron_tiles", return_value=[]),

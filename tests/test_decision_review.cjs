@@ -19,6 +19,18 @@ function make(all, board={}) {
   return {ranked:all.slice(0,2), all_legal:all, board};
 }
 
+test("a corrected ordinary mistake compares against the first choice and permits manual overrides", () => {
+  const all=[discard(2,"3m",0),discard(1,"2m",-.5),discard(0,"1m",-2)];
+  const pz=make(all);
+  pz._practiceReview={choiceIdx:0};
+  assert.equal(review.compare(pz,null),null);
+  const view=review.compare(pz,all[0]);
+  assert.equal(view.other,all[2]);
+  assert.match(review.detail(view),/首答/);
+  assert.equal(review.compare(pz,all[0],1).other,all[1]);
+  assert.equal(review.compare(pz,all[1]).other,all[1]);
+});
+
 test("the two axes of a riichi decision are controlled independently", () => {
   const all = [discard(102,"3m",2),discard(2,"3m",.5),discard(100,"1m",.75),
                discard(0,"1m",-3,{is_actual:true})];

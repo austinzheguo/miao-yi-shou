@@ -38,6 +38,7 @@ function stepBotSpeed(deltaMs) {
 }
 
 document.addEventListener("DOMContentLoaded", _renderBotSpeedVal);
+let playBotPaused = false;
 let playFullReviewUid = null;
 let playFullReviewData = null;
 let playFullReviewLoading = false;
@@ -56,7 +57,7 @@ async function fetchPlayFullReview(matchUid) {
   playFullReviewError = null;
   playFullReviewLoading = true;
   try {
-    const res = await fetch("/api/review_current_play", { method: "POST" });
+    const res = await fetch("/api/review_current_play", { method: "POST", headers: playHeaders() });
     const d = await res.json().catch(() => ({}));
     if (playFullReviewUid !== matchUid) return;
     if (!res.ok) {
@@ -78,8 +79,14 @@ async function fetchPlayFullReview(matchUid) {
   }
 }
 
+function retryPlayReview() {
+  if (busy || !gState?.game_over || playFullReviewLoading) return;
+  _resetPlayFullReview();
+  render();
+}
+
 function openPlayReviewMistakes(entryId, povSeat) {
-  const modalBg = document.getElementById("modalBg");
+  const modalBg = document.getElementById("summaryModal");
   if (modalBg) modalBg.classList.remove("show");
   if (typeof openSavedMajsoulEntry === "function") {
     openSavedMajsoulEntry(entryId, "mistakes", povSeat);
@@ -87,9 +94,9 @@ function openPlayReviewMistakes(entryId, povSeat) {
 }
 
 function openPlayReviewInPaipu(entryId) {
-  const modalBg = document.getElementById("modalBg");
+  const modalBg = document.getElementById("summaryModal");
   if (modalBg) modalBg.classList.remove("show");
-  if (typeof switchTab === "function") switchTab("paipu");
+  onMainModeChange("paipu");
   if (typeof paipuLibExpandedId !== "undefined") paipuLibExpandedId = entryId;
   if (typeof setPaipuLibFilter === "function") {
     setPaipuLibFilter("play");
@@ -126,15 +133,15 @@ function renderLiveEvalPanel() {
   }
   if (rkEl) rkEl.textContent = `当前第 ${le.current_rank} 位`;
 
-  if (le.score_version !== PRISM_SCORE_VERSION) {
-    if (el) el.textContent = "当前进程仍使用旧版评分。请在本场结束后重启道场，启用新算法。";
+  if (!le.primary && le.score_version !== MIAI_SCORE_VERSION) {
+    if (el) el.textContent = "当前进程仍使用旧版评分。请在本场结束后重启喵之一手，启用新算法。";
     return;
   }
   const mDec = le.match_decisions || 0;
   const st = le.human_stats || {};
   if (el) {
     el.innerHTML = renderPracticeCardHtml({
-      heroTitle: "本场操作分",
+      heroTitle: "Miai C · 本场操作分", policy:true,
       count: mDec,
       unit: "手",
       score: le.match_play_score,
@@ -255,23 +262,7 @@ function renderUkeirePanel() {
 function renderHintPanel() {
   const el = document.getElementById("hintPanel");
   const h = gState && gState.hint;
-  if (!h || !h.available || !h.top || h.top.length === 0) {
-    el.innerHTML = `<span style="color:#89aba0;">轮到你时显示最多 5 个候选动作及其与首选的评价差。</span>`;
-    return;
-  }
-  el.innerHTML = h.top.map((item, i) => {
-    const gap = actionGap(h.top[0].q, item.q);
-    const grade = candidateGrade(h.top[0].q - item.q, i === 0);
-    return `<div class="hint-item" title="${gap.tip}">
-      <div style="flex:1;">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px;">
-          <b>${paipuHtml(item.label)} <span class="decision-grade ${grade.kind}">${grade.label}</span></b>
-          <span style="color:#7dd3fc;">${gap.text}</span>
-        </div>
-        <div class="hint-bar-bg"><div class="hint-bar-fill" style="width:${gap.width}%"></div></div>
-      </div>
-    </div>`;
-  }).join("");
+  el.innerHTML = PlayReview.hints(h);
 }
 
 function render() {
@@ -297,7 +288,7 @@ function render() {
   let hintPai = null;
   if (playPanels.hint && gState.hint && gState.hint.available && gState.hint.top && gState.hint.top[0]) {
     const m = gState.hint.top[0].mjai;
-    if (m && m.type === "dahai") hintPai = m.pai;
+    if (m && (m.type === "dahai" || gState.hint.declaring && m.type === "reach")) hintPai = m.pai;
   }
 
   // Render human hand
@@ -324,7 +315,9 @@ function render() {
   const bar = document.getElementById("actionBar");
   if (gState.waiting_for_bots && !gState.pending_round_summary && !gState.game_over) {
     bar.classList.remove("has-actions");
-    bar.innerHTML = `<span style="font-size:12px;color:#7dd3fc;">他家思考中…</span>`;
+    bar.innerHTML = playBotPaused
+      ? '<button class="act-btn" onclick="fetchState()">同步牌面并继续</button>'
+      : '<span style="font-size:12px;color:#7dd3fc;">他家思考中…</span>';
   } else if (nonDiscard.length === 0) {
     bar.classList.remove("has-actions");
     bar.innerHTML = discards.length > 0
@@ -369,6 +362,11 @@ function render() {
   // Modals
   const modalBg = document.getElementById("summaryModal");
   const modalEl = document.getElementById("modalContent");
+  const visibleTab = document.getElementById("modeSeg")?.dataset?.idx;
+  if (visibleTab != null && visibleTab !== "1") {
+    modalBg.classList.remove("show");
+    return;
+  }
   if (gState.pending_round_summary) {
     const r = gState.pending_round_summary;
     let body = `<h2>${r.round_label} — ${r.is_ryukyoku ? "流局" : "和了结算"}</h2>`;
@@ -401,7 +399,7 @@ function render() {
       }
     }
     const rt = r.ratings;
-    body += `<table class="score-table"><tr><th>玩家</th><th>本局变动</th><th>最新点数</th><th title="${PRACTICE_HELP}">操作分 · 一致率</th><th>运气分</th></tr>`;
+    body += `<table class="score-table"><tr><th>玩家</th><th>本局变动</th><th>最新点数</th><th title="${PlayReview.help}">操作分 · 一致率</th><th>运气分</th></tr>`;
     for (let s = 0; s < 4; s++) {
       const d = r.deltas[s];
       const dCls = d > 0 ? "delta-pos" : (d < 0 ? "delta-neg" : "");
@@ -422,21 +420,7 @@ function render() {
       body += `<tr style="${hl}"><td>${gState.names[s]}</td><td class="${dCls}">${d > 0 ? "+" + d : d}</td><td><b>${r.scores[s]}</b></td><td>${playCell}</td><td>${luckCell}</td></tr>`;
     }
     body += `</table>`;
-    if (rt && rt.decisions && rt.decisions[0] > 0) {
-      const wm = rt.human_worst_mistake;
-      if (wm) {
-        body += `<div class="win-box" style="font-size:12px;border-color:rgba(56,189,248,0.35);">
-          <b style="color:#7dd3fc;">本局 Prism 复盘（最大差异手 · 第 ${wm.turn} 巡）</b>
-          你选了 <b style="color:#fca5a5;">${wm.you}</b> → 推荐 <b style="color:#4ade80;">${wm.prism ?? wm.best ?? wm.mortal}</b>
-          <span style="color:#94a3b8;" title="${GAP_HELP}">(评价差 ${Number(wm.q_loss).toFixed(2)}，本局配牌 ${rt.init_shantens[0]} 向听)</span>
-        </div>`;
-      } else {
-        body += `<div class="win-box" style="font-size:12px;border-color:rgba(74,222,128,0.35);">
-          <b style="color:#4ade80;">本局 Prism 复盘</b> · 全程无明显失误。
-          <span style="color:#94a3b8;">(本局配牌 ${rt.init_shantens[0]} 向听)</span>
-        </div>`;
-      }
-    }
+    if (rt?.decisions) body += PlayReview.round(rt);
     body += `<div class="modal-footer">
       ${gState.can_undo ? `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="undoPlayMove()">悔棋重打</button>` : ""}
       <button class="primary" style="padding:8px 20px;font-size:14px;" onclick="nextRound()">${r.game_over ? "查看终局排名" : "继续下一局 →"}</button>
@@ -456,7 +440,7 @@ function render() {
     const povRec = revSeats ? (revSeats.find(s => s.seat === povSeat) || revSeats[0]) : null;
     const archivedId = rev ? rev.archived_id : null;
 
-    let body = `<h2>终局结算（${gState.game_mode === "4p-red-half" ? "南风场" : "东风场"}）</h2>`;
+    let body = `<h2>Miai C · 终局结算（${gState.game_mode === "4p-red-half" ? "南风场" : "东风场"}）</h2>`;
     if (revSeats) {
       body += `<table class="score-table"><tr><th>顺位</th><th>玩家</th><th>终局点数</th><th>操作分</th><th>运气分</th><th>恶手</th></tr>`;
       for (const s of revSeats) {
@@ -464,7 +448,7 @@ function render() {
         const lColor = s.overall_luck >= 90 ? "#fde047" : (s.overall_luck >= 75 ? "#f5c542" : (s.overall_luck >= 60 ? "#cbd5e1" : (s.overall_luck >= 45 ? "#c084fc" : "#f87171")));
         const mTag = s.macro_tag ? ` <small style="color:#7dd3fc;">${s.macro_tag}</small>` : "";
         const lTag = s.overall_luck_tag ? ` <small style="color:#94a3b8;">${s.overall_luck_tag}</small>` : "";
-        body += `<tr style="${hl}"><td>第 ${s.rank} 位</td><td>${s.name}</td><td><b>${s.score}</b></td><td><b style="color:#fde68a;" title="${PRACTICE_HELP}">${formatPracticeScore(s.overall_play)}</b>${mTag}</td><td><b style="color:${lColor};">${s.overall_luck}</b>${lTag}</td><td>${s.bad_moves ?? 0}</td></tr>`;
+        body += `<tr style="${hl}"><td>第 ${s.rank} 位</td><td>${s.name}</td><td><b>${s.score}</b></td><td><b style="color:#fde68a;" title="${PlayReview.help}">${formatPracticeScore(s.overall_play)}</b>${mTag}</td><td><b style="color:${lColor};">${s.overall_luck}</b>${lTag}</td><td>${s.bad_moves ?? 0}</td></tr>`;
       }
       body += `</table>`;
     } else {
@@ -486,22 +470,25 @@ function render() {
       </div>`;
     } else if (playFullReviewError) {
       body += `<div class="win-box" style="font-size:12px;border-color:rgba(248,113,113,0.35);color:#fca5a5;">
-        四家复盘未完成：${playFullReviewError}
+        四家复盘未完成：${paipuHtml(playFullReviewError)}
+        <button class="pl-mini-btn" onclick="retryPlayReview()">重试</button>
       </div>`;
     } else if (rev && povRec) {
-      body += `<div class="win-box" style="font-size:12px;border-color:rgba(74,222,128,0.35);" title="${PRACTICE_HELP}">
-        <b style="color:#4ade80;">四家深度复盘已归档</b> · 我的有效决策 ${povRec.decisions ?? 0} 手
-        · 平均损失 ${formatMeanLoss(povRec.mean_loss)}<br>
+      body += `<div class="win-box" style="font-size:12px;border-color:rgba(74,222,128,0.35);" title="${PlayReview.help}">
+        ${archivedId ? '<b style="color:#4ade80;">四家深度复盘已归档</b>' : '<b style="color:#fcd34d;">四家复盘已完成，未能存入牌谱库。请先导出存档。</b>'} · 我的有效决策 ${povRec.decisions ?? 0} 手
+        · 平均训练差 ${Number.isFinite(povRec.mean_loss)?(povRec.mean_loss*200).toFixed(3):"—"}<br>
         一致率 <b>${formatPracticeRate(povRec.match_rate)}</b> · 妙手率 <b>${formatPracticeRate(povRec.good_rate)}</b>
         · 恶手率 <b>${formatPracticeRate(povRec.mistake_rate)}</b>（${povRec.bad_moves ?? 0} 手）
       </div>`;
     }
     if (typeof RankPanel !== "undefined") body += RankPanel.final(gState);
-    if (gState.game_mode === "4p-red-east") body += `<div class="rank-note">${PRISM_MODE_NOTE}</div>`;
+
 
     let footerBtns = "";
-    if (archivedId && povRec && (povRec.bad_moves ?? 0) > 0) {
-      footerBtns += `<button class="pl-mini-btn gold" style="padding:8px 16px;font-size:13px;" onclick="openPlayReviewMistakes('${archivedId}', ${povSeat})">错题本 (${povRec.bad_moves})</button>`;
+    if (go.mistake_count>0) {
+      footerBtns += `<button type="button" class="lv-retry" onclick="PlayReview.open('match')">错题何切（${go.mistake_count}）</button>`;
+    } else if (archivedId && povRec?.bad_moves>0) {
+      footerBtns += `<button class="lv-retry" onclick="openPlayReviewMistakes('${archivedId}', ${povSeat})">错题何切（${povRec.bad_moves}）</button>`;
     }
     if (archivedId) {
       footerBtns += `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="openPlayReviewInPaipu('${archivedId}')">在牌谱中查看详情</button>`;
@@ -530,140 +517,155 @@ async function afterStateUpdate() {
     gState.legal_actions &&
     gState.legal_actions.length > 0
   ) {
-    await askHint();
+    void askHint();
   }
+}
+
+function playHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  if (gState?.state_token) headers["X-Dojo-State"] = gState.state_token;
+  return headers;
+}
+
+async function readPlayState(path, body) {
+  const res = await fetch(path, path === "/api/state" ? {} : {
+    method: "POST", headers: playHeaders(),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.state_token) {
+    const message = typeof data?.detail === "string" ? data.detail : "无法读取牌面，请刷新页面";
+    throw new Error(message);
+  }
+  return data;
+}
+
+function applyPlayState(state) {
+  if (state.deep_rollouts) window.SERVER_DEEP_ROLLOUTS = state.deep_rollouts;
+  if (state.app_version) {
+    const version = "v" + state.app_version;
+    const el = document.getElementById("brandVer");
+    if (el) el.textContent = version;
+    document.title = "喵之一手 " + version;
+  }
+  if (gState?.game_over?.match_uid !== state.game_over?.match_uid) _resetPlayFullReview();
+  if (gState?.state_token?.split(":")[0] !== state.state_token.split(":")[0]) {
+    if (typeof clearMajsoulPlayBar === "function") clearMajsoulPlayBar();
+  }
+  gState = state;
+  if (typeof ModelUI !== "undefined") ModelUI.play(state);
+}
+
+function sameReplayPosition(a, b) {
+  return a && b && a.seed === b.seed && a.pov_seat === b.pov_seat &&
+    (!a.game_mode || a.game_mode === b.game_mode) && (!a.ruleset || a.ruleset === b.ruleset) &&
+    JSON.stringify(a.init_state ?? null) === JSON.stringify(b.init_state ?? null) &&
+    JSON.stringify(a.steps ?? []) === JSON.stringify(b.steps ?? []);
+}
+
+function recoveredTakeover(path, body, before, current) {
+  if (!before || before.split(":")[0] === current.state_token.split(":")[0]) return false;
+  if (path === "/api/import_game") return !!sameReplayPosition(body, current.replay);
+  const meta = current.majsoul_meta;
+  return path === "/api/majsoul_load_turn" && !!meta && meta.job_id === body.job_id &&
+    meta.item_index === body.item_index && meta.wall_mode === body.wall_mode;
+}
+
+async function playRequest(path, body) {
+  if (busy) {
+    if (path !== "/api/step_bot") showToast("正在更新牌面，请稍后再操作");
+    return false;
+  }
+  busy = true;
+  clearBotTimer();
+  playShowHiddenHands = false;
+  const selectors = ["diff1", "diff2", "diff3"].map(id => document.getElementById(id)).filter(Boolean);
+  for (const el of selectors) el.disabled = true;
+  let ok = false, synced = false, before;
+  try {
+    // Even direct import links need a baseline for compare-and-swap.
+    if (!gState && path !== "/api/state") applyPlayState(await readPlayState("/api/state"));
+    before = gState?.state_token;
+    applyPlayState(await readPlayState(path, body));
+    ok = true;
+  } catch (err) {
+    // The server may already have accepted a move. Never replay a POST.
+    let message = err.message || "牌面更新失败";
+    if (path !== "/api/state") {
+      try {
+        applyPlayState(await readPlayState("/api/state"));
+        synced = true;
+        ok = recoveredTakeover(path, body, before, gState);
+      } catch {
+        message += " · 同步失败，请刷新页面";
+      }
+    }
+    if (path === "/api/step_bot" && gState?.waiting_for_bots) message += " · 请点击同步牌面并继续";
+    if (!ok) showToast(message);
+  } finally {
+    busy = false;
+    for (const el of selectors) el.disabled = false;
+  }
+  playBotPaused = !ok && (!synced || path === "/api/step_bot");
+  if (!playBotPaused) await afterStateUpdate();
+  else render();
+  return ok;
 }
 
 async function stepBotOnce() {
   botTimer = null;
-  if (busy || !gState || !gState.waiting_for_bots || gState.pending_round_summary || gState.game_over) return;
-  busy = true;
-  try {
-    const res = await fetch("/api/step_bot", { method: "POST" });
-    if (res.ok) {
-      gState = await res.json();
-    }
-  } finally {
-    busy = false;
-  }
-  await afterStateUpdate();
+  if (busy || !gState?.waiting_for_bots || gState.pending_round_summary || gState.game_over) return;
+  await playRequest("/api/step_bot");
 }
 
 async function fetchState() {
-  clearBotTimer();
-  const res = await fetch("/api/state");
-  gState = await res.json();
-  if (gState && gState.deep_rollouts) {
-    window.SERVER_DEEP_ROLLOUTS = gState.deep_rollouts;
-  }
-  if (gState && gState.app_version) {
-    const vStr = "v" + gState.app_version;
-    const bv = document.getElementById("brandVer");
-    if (bv) bv.textContent = vStr;
-    document.title = `魂天道场 · Prism ${vStr} | ${modelTagStr}`;
-  }
-  await afterStateUpdate();
+  return playRequest("/api/state");
 }
 
 async function doAction(idx) {
-  if (busy) return;
-  clearBotTimer();
-  playShowHiddenHands = false;
-  busy = true;
-  try {
-    const res = await fetch("/api/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action_idx: idx }),
-    });
-    if (!res.ok) {
-      const err = await res.text();
-      console.error("Action failed:", err);
-      alert("操作失败，正在同步最新牌面...");
-      busy = false;
-      await fetchState();
-      return;
-    }
-    gState = await res.json();
-    busy = false;
-    await afterStateUpdate();
-  } catch (e) {
-    console.error(e);
-    busy = false;
-    render();
-  }
+  return playRequest("/api/action", { action_idx: idx });
 }
 
 async function nextRound() {
-  clearBotTimer();
-  playShowHiddenHands = false;
-  const res = await fetch("/api/next_round", { method: "POST" });
-  gState = await res.json();
-  await afterStateUpdate();
+  if (!gState?.pending_round_summary) return;
+  return playRequest("/api/next_round");
 }
 
 async function undoPlayMove() {
-  if (busy || !gState || !gState.can_undo) return;
-  clearBotTimer();
-  playShowHiddenHands = false;
-  busy = true;
-  try {
-    const res = await fetch("/api/undo", { method: "POST" });
-    if (!res.ok) {
-      showToast("本局暂无可撤销的操作");
-      return;
-    }
-    gState = await res.json();
-    showToast("已悔棋");
-  } catch (e) {
-    console.error(e);
-  } finally {
-    busy = false;
-  }
-  await afterStateUpdate();
+  if (!gState?.can_undo) return;
+  if (await playRequest("/api/undo")) showToast("已悔棋");
+}
+
+function playDifficulties() {
+  return ["diff1", "diff2", "diff3"].map(id => document.getElementById(id).value);
 }
 
 async function startNewGame() {
-  clearBotTimer();
-  playShowHiddenHands = false;
-  _resetPlayFullReview();
-  if (typeof clearMajsoulPlayBar === "function") clearMajsoulPlayBar();
-  const mode = document.getElementById("modeSel").value;
-  const diffs = [
-    document.getElementById("diff1").value,
-    document.getElementById("diff2").value,
-    document.getElementById("diff3").value,
-  ];
-  const res = await fetch("/api/new_game", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ game_mode: mode, difficulties: diffs, auto_riichi_tsumogiri: true }),
+  return playRequest("/api/new_game", {
+    game_mode: document.getElementById("modeSel").value,
+    difficulties: playDifficulties(), auto_riichi_tsumogiri: true,
   });
-  gState = await res.json();
-  await afterStateUpdate();
 }
 
 async function updateDifficultiesLive() {
-  const diffs = [
-    document.getElementById("diff1").value,
-    document.getElementById("diff2").value,
-    document.getElementById("diff3").value,
-  ];
-  const res = await fetch("/api/set_difficulty", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ difficulties: diffs }),
-  });
-  gState = await res.json();
-  render();
+  return playRequest("/api/set_difficulty", { difficulties: playDifficulties() });
 }
 
 async function askHint() {
-  const res = await fetch("/api/hint", { method: "POST" });
-  const h = await res.json();
-  if (gState) {
-    gState.hint = h;
+  const requested = gState;
+  if (!requested || busy) return;
+  try {
+    const res = await fetch("/api/hint", { method: "POST", headers: playHeaders() });
+    const hint = await res.json();
+    if (gState !== requested || busy) return;
+    if (!res.ok) {
+      showToast(hint.detail || "提示暂不可用");
+      return;
+    }
+    gState.hint = hint;
     render();
+  } catch {
+    if (gState === requested && !busy) showToast("未能读取提示，请重试");
   }
 }
 

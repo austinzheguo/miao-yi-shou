@@ -51,10 +51,11 @@
     flex-shrink: 0;
   }
   .brand-emblem {
-    width: 26px;
-    height: 30px;
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
     flex-shrink: 0;
-    filter: drop-shadow(0 0 6px rgba(245, 197, 66, 0.35));
+    filter: drop-shadow(0 2px 2px #06152077);
   }
   .brand-text {
     display: flex;
@@ -63,7 +64,7 @@
     gap: 2px;
     line-height: 1.15;
   }
-  .brand-credit {
+  .brand-text #brandVer {
     font-size: 10.5px;
     font-weight: 500;
     color: #a6bfd0;
@@ -372,6 +373,8 @@
   .pz-metric-help { margin: 6px 2px 9px; line-height: 1.6; }
   .pz-metric-help summary, .intent-samples summary { cursor: pointer; }
   .intent-samples[open] { line-height: 1.7; }
+  .intent-pair { margin: 3px 0; color: #adc9d9; font-size: 12px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .intent-pair b { color: #d5e8f1; white-space: nowrap; }
   .pz-perspective {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
     flex-wrap: wrap; margin: 5px 1px 9px; font-size: 11px; color: #aec4d5;
@@ -710,17 +713,33 @@
   .pl-score-pair {
     display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
     gap: 4px 14px;
-    padding: 4px 6px;
+    padding: 5px 8px;
     border-radius: 5px;
-    background: rgba(255,255,255,0.04);
+    background: rgba(151,187,207,0.07);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
-    color: #aec9bf;
+    color: #c0d4df;
   }
   .pl-score-pair span { white-space: nowrap; }
-  .pl-score-pair b { color: #fde68a; }
-  .pl-score-pair span + span b { color: #99f6e4; }
+  .pl-score-pair > span:first-child { min-width: 76px; }
+  .pl-score-pair b { color: #ffdc98; font-size: 13px; }
+  .pl-score-pair > span + span b { color: #99f6e4; }
+  .pl-luck-tag { font-size: 12px; font-weight: 500; }
+  .pl-turn-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    margin-left: auto;
+    color: #abc4d3;
+  }
+  .pl-turn-counts .pl-pending { color: #ffdc98; }
+  @container paipu-list (max-width: 377px) {
+    .pl-score-pair { column-gap: 8px; padding-inline: 5px; }
+    .pl-score-pair:has(.pl-turn-counts) .pl-luck-tag { display: none; }
+    .pl-turn-counts { column-gap: 8px; }
+  }
   .pl-bads-box {
     margin-top: 2px;
     padding-top: 6px;
@@ -947,7 +966,7 @@
   .mode-seg-btn:hover { color: #eef5f2; background: transparent; }
   .mode-seg-btn.active { color: #382714; }
 
-  /* Compact font size for the live Prism hint panel */
+  /* Compact font size for the live Miai C hint panel */
   #hintPanel {
     font-size: 12px;
     line-height: 1.35;
@@ -1153,6 +1172,7 @@
     padding-bottom: 10px;
   }
   #paipuLibList {
+    container: paipu-list / inline-size;
     flex: 1 1 auto;
     overflow-y: auto;
     scroll-padding-block: 6px;
@@ -1207,6 +1227,12 @@
     color: #8fabbe;
     font-size: 11px;
   }
+  .pl-row-main.pl-game { flex-wrap: wrap; }
+  .pl-game .pl-row-info { flex: 1 1 172px; }
+  .pl-game .pl-row-date { color: #b0cfdb; font-size: 12px; }
+  .pl-game .pl-item-btns { margin-left: auto; max-width: 100%; }
+  .pl-game .pl-mini-btn { white-space: nowrap; }
+  .pl-game .pl-row-date.unknown { color: #b7bac2; }
   .pl-row-dot {
     color: rgba(255, 255, 255, 0.25);
     margin: 0 4px;
@@ -1386,7 +1412,7 @@
     color: #a5c9ba;
     text-align: left;
   }
-  .pl-source-top { display: flex; align-items: center; gap: 8px; }
+  .pl-source-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .pl-source-top label { font-weight: 600; color: #c9e5d9; }
   .pl-source-top .dock-select { font-size: 11.5px; width: auto; padding: 3px 6px; }
   .pl-source-top a { margin-left: auto; }
@@ -1394,8 +1420,6 @@
   .pl-source p { margin: 5px 0 0; }
   #plImportStatus { color: #86efc4; font-weight: 600; overflow-wrap: anywhere; }
   #plImportStatus.failure { color: #ffb49c; }
-  #plRecovery { margin-top: 4px; }
-  #plRecovery a { margin-right: 5px; }
   .pl-converted { color: #a5c9ba; font-size: 11px; line-height: 1.55; margin: 4px 0; }
 
   /* Allow one row for the extra analysis control on ordinary displays. */

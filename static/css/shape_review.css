@@ -1,0 +1,59 @@
+/* Shared by the post-answer sidebar and the training results dialog. */
+.dr-shape {
+  margin-top: 8px;
+  border-block: 1px solid #92c6d326;
+  padding: 6px 0;
+  color: #e0edf6;
+  font-variant-numeric: tabular-nums;
+}
+.dr-shape > summary { color: #b6cfdf; font-size: 12px; }
+.dr-shape b { font-weight: 600; }
+.dr-shape > summary b { color: var(--dr-accent); font-size: 13px; }
+.sr-content { padding-top: 3px; }
+.sr-row {
+  padding: 5px 7px;
+  border-inline-start: 2px solid var(--sr-color);
+  background: #0c2032b3;
+  border-radius: 3px;
+  margin-block: 5px;
+}
+.sr-side-0 { --sr-color: var(--dr-accent); }
+.sr-side-1 { --sr-color: var(--dr-gold); }
+.sr-line, .sr-tiles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  margin-block: 3px;
+}
+.sr-line b { color: var(--sr-color, #e2eff7); }
+.sr-line > span { margin-left: auto; }
+.sr-tiles { gap: 5px 8px; }
+.sr-tiles > span, .sr-draw {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.dr-shape .tile.xs { width: 19px; height: 27px; }
+.dr-shape .sr-draw, .dr-shape .sr-retry {
+  padding: 3px 6px;
+  cursor: pointer;
+  font: inherit;
+  color: #e7f2ff;
+  background: #0e2030;
+  border: 1px solid #456682;
+  border-radius: 5px;
+}
+.dr-shape .sr-draw[aria-pressed="true"], .dr-shape button:hover {
+  border-color: var(--dr-accent);
+  color: #d5ffef;
+  background: #205152;
+}
+.sr-result { margin-top: 9px; }
+.sr-result summary { color: #a6dafa; font-size: 11px; }
+.sr-result details[open] .sr-line { border-top: 1px solid #92c6d326; padding-top: 5px; }
+.sr-note { color: var(--dr-gold); margin-block: 4px; }
+.sr-warning, .sr-dead { color: #ffb7a8; }
+.sr-content small { display: block; color: #b0c7d7; margin-top: 5px; font-size: 11px; }
+.sr-content .sr-retry { margin-inline-start: 6px; }

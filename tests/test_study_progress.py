@@ -9,11 +9,11 @@ import unittest
 from unittest.mock import patch
 
 import paipu_store
-from prism_engine import Q_BAD_MIN, Q_BEST_MAX
+from mahjong_engine import Q_BAD_MIN, Q_BEST_MAX
 import study_progress as study
 
 
-ENTRY = dict(id="ms_example", model_tag="v760", score_version="v2",
+ENTRY = dict(id="ms_example", model_tag="2612", score_version="v2",
              ledger_version="ledger-v2", pov_name="private player", created_at=1)
 BAD = dict(round_idx=2, ev_idx=19, actual_idx=41, actual="碰赤五", best="跳过",
            kind="pon", q_loss=1.4)

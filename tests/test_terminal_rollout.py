@@ -12,7 +12,7 @@ from intent_analyzer import (_extract_win_yaku_and_bare_pts, _riichi_bonus_flags
                              analyze_puzzle_options)
 from majsoul_bridge import _synthesize_wall_from_events
 from match_rollout import MatchStats
-from prism_engine import TILE_NAMES_37
+from mahjong_engine import TILE_NAMES_37
 from puzzle_gen import PuzzleBank
 
 
@@ -44,7 +44,8 @@ def analyze(env, options, *, ron=False, **kw):
                             evaluate_batch_indices=lambda items: [choose(*item) for item in items])
     events = env.mjai_log[1:]
     board = rotate_kyoku_state(reconstruct_kyoku_state(events), 3)
-    with patch("intent_analyzer.PrismModel.get", return_value=model), \
+    model.prime=lambda *_:True
+    with patch("miai_policy.Policy",return_value=model), patch("miai_policy.batch_budget",return_value=20), patch("intent_analyzer.MiaiModel.get", return_value=model), \
             patch("intent_analyzer.random.randint", return_value=3422):
         return analyze_puzzle_options(env, events, 3, board, options, perspective="original", **kw)
 
@@ -71,11 +72,31 @@ class MatchTests(unittest.TestCase):
         self.assertEqual([rows[k]["continued"] for k in (43, 29)], [0, 6])
         self.assertEqual(rows[29]["n_rollouts"], 6)
         self.assertEqual(rows[43]["pairs"], [[b, a, n, -d, s] for a,b,n,d,s in rows[29]["pairs"]])
-        self.assertEqual(out[0][43]["counts"], [5, 0, 0, 0])
+        self.assertEqual(out[0][43]["counts"], [2, 0, 0, 0])
         self.assertEqual(env.scores(), initial)
         self.assertEqual(rows, analyze(env, self.opts, n_rollouts=6, horizon="match", ruleset="mjsoul"))
         self.assertIsNone(analyze(env, self.opts, n_rollouts=2, horizon="match", ruleset="mjsoul",
                                   cancel_check=lambda: True))
+
+    def test_exact_valid_pairs_with_rejected_first_world_both_horizons(self):
+        from rollout_control import Pilot
+        from intent_analyzer import original_hand_world
+        for horizon in ("hand", "match"):
+            rngs=[]
+            progress=[]
+            def sample(*args):
+                rngs.append(args[-1].getstate())
+                if len(rngs) in (1, 3):
+                    return None
+                return original_hand_world(*args)
+            with patch("intent_analyzer.original_hand_world",side_effect=sample):
+                rows=analyze(south_four(), self.opts, n_rollouts=12, horizon=horizon, ruleset="mjsoul",
+                             control=Pilot(fixed=True), on_partial=lambda rows,n,_:progress.append(n))
+            self.assertEqual(progress,[1,10])
+            self.assertEqual(len(set(rngs)),14)
+            for r in rows.values():
+                self.assertEqual((r["n_rollouts"],r["n_attempted"]),(12,14))
+                self.assertEqual(r["smart"]["reason"],"complete")
 
     def test_exclude_unfinished_pair_and_round_adjustment_per_match(self):
         stats = MatchStats(self.opts, 3, "original", "mjsoul")

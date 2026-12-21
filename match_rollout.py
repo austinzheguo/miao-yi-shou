@@ -9,7 +9,7 @@ from collections import Counter
 
 from board_utils import seats_by_rank
 from dojo_rules import make_env
-from prism_engine import PlayerView, match_idx_to_legal
+from mahjong_engine import PlayerView, match_idx_to_legal
 
 
 def _start_next(game, seed, ruleset):
@@ -22,7 +22,7 @@ def _start_next(game, seed, ruleset):
 
 
 def _play_next(games, model, ruleset, cancelled):
-    """Play one further hand for each remaining branch with normal Prism play."""
+    """Play one further hand for each remaining branch with the same rollout policy."""
     active = []
     for game, seed in games:
         _start_next(game, seed, ruleset)
@@ -60,6 +60,10 @@ def _play_next(games, model, ruleset, cancelled):
             if not env.done() and not env.needs_initialize_next_round and (
                     int(env.round_wind), int(env.kyoku_idx), int(env.honba)) == game["key"]:
                 pending.append(game)
+            else:
+                # No further decisions in this hand. Release per-seat history
+                # while the remaining matches in this batch continue playing.
+                game.pop("states", None)
         active = pending
     for game in active:
         game["invalid"] = True

@@ -41,6 +41,13 @@ def restore(rd, stop, mode="original"):
 
 
 class ReplayCompatibilityTests(unittest.TestCase):
+    def test_rebuilt_wall_is_never_labelled_as_a_recorded_wall(self):
+        rd = sample_round()
+        for mode in ("original", "random"):
+            spec = build_majsoul_replay_spec({"rounds": [rd]}, 1, 3, 2, wall_mode=mode)
+            self.assertEqual(spec["meta"]["wall_source"], "reconstructed")
+            self.assertEqual(spec["meta"]["wall_mode"], mode)
+
     def test_discard_copy_preserves_visible_tsumogiri_and_reaction(self):
         for tsumogiri in (True, False):
             with self.subTest(tsumogiri=tsumogiri):

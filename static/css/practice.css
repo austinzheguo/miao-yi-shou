@@ -1,0 +1,44 @@
+/* The set menu reuses the intake dialog and its existing navigation. */
+#intakeDialog .ri-open-practice {
+  color:var(--ri-gold);background:#39352a;border-color:#897446;font-weight:600;
+}
+#ri-units {line-height:1.6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ri-window,.ri-unit {display:grid;align-items:center;gap:12px}
+.ri-window {
+  grid-template-columns:1fr auto;padding:12px 16px;border-radius:10px;
+  background:linear-gradient(110deg,#193c43,#122936);color:var(--ri-gold);
+}
+.ri-window span {font-size:12px;color:var(--ri-muted)}
+#ri-units .ri-info {margin:10px 4px 12px}
+.ri-unit {
+  grid-template-columns:minmax(0,1fr) 172px 156px;padding:16px 12px;
+  border-top:1px solid var(--ri-line);
+}
+.ri-unit:focus-within,.ri-unit:hover {background:#31485855}
+.ri-unit h3 {margin:0;color:#eef8fa;font-size:16px;font-weight:600}
+.ri-lesson p {margin:4px 0 6px;color:#d5e8ee}
+#intakeDialog .ri-lesson small {color:var(--ri-mint)}
+.ri-rate {display:grid;font-size:13px}
+.ri-rate strong {font-size:20px}
+.ri-start {text-align:center}
+.ri-start b {color:var(--ri-gold);font-size:13px}
+#intakeDialog .ri-start button {padding:10px 17px}
+#intakeDialog .ri-start button[disabled] {cursor:progress;filter:none;opacity:.55}
+.ct-pair>div {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#coachDialog .ct-pair button {
+  flex:1;padding:6px 4px;color:#c6ede1;font-size:12px;white-space:normal;
+  line-height:1.45;border:1px solid #52887d;background:#19393e;border-radius:7px;
+}
+@media(max-width:780px){
+  .ri-window {grid-template-columns:1fr;gap:2px;padding:10px 12px}
+  .ri-unit {grid-template-columns:1fr minmax(120px,38%);gap:9px;padding:12px 6px}
+  .ri-lesson {grid-column:1/-1;font-size:13px}
+  .ri-unit h3 {font-size:15px}
+  .ri-rate {font-size:12px}
+  .ri-rate strong {font-size:17px}
+  #intakeDialog .ri-start button {width:100%}
+}
+@media(max-width:360px){
+  .ri-unit {grid-template-columns:1fr}
+  .ri-rate {display:flex;gap:3px 6px;flex-wrap:wrap;align-items:center}
+}

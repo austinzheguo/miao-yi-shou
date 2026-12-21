@@ -1,0 +1,104 @@
+/* Standalone review window and its post-answer panel on the shared board. */
+#paipuSideBody #miaiOpen{color:#8af1cd;background:linear-gradient(110deg,#14403f,#153048);border-color:#437977}
+#coachDialog .th-hub .th-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+#coachDialog .th-nav [data-ct=thmiai]{color:#80e1c0;border-color:#408b84}
+#miaiDialog{
+  padding:0;margin:auto;width:min(1140px,96vw);height:min(898px,95dvh);max-height:98dvh;max-width:100vw;
+  overflow:hidden;background:#0a1b2a;color:#eaf3f7;color-scheme:dark;border:1px solid #3b6173;
+  border-radius:18px;box-shadow:0 26px 76px #000a;
+  font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;
+  --mi-sub:#adc4d4;--mi-line:#97bbcf29;--mi-mint:#86ebc8;--mi-gold:#ffcf84
+}
+#miaiDialog[open]{display:flex;flex-direction:column}
+#miaiDialog::backdrop{background:#02101edc;backdrop-filter:blur(4px)}
+#miaiDialog *,.mi-feedback *{box-sizing:border-box}
+#miaiDialog h2,#miaiDialog p{margin:0}
+#miaiDialog small{font-size:12px;color:var(--mi-sub);display:block}
+#miaiDialog button,#miaiDialog select{font:inherit;color:#d2e5ee;border-radius:8px;background:#182f43;border:1px solid #385467;
+  padding:6px 12px;cursor:pointer;white-space:nowrap;transition:background .15s ease}
+#miaiDialog button:not(:disabled):hover,#miaiDialog select:hover{background:#25455a;color:#fff}
+#miaiDialog button:disabled{opacity:.48;cursor:default}
+#miaiDialog :focus-visible,.mi-feedback summary:focus-visible{outline:2px solid #fac477;outline-offset:2px}
+#miaiDialog .mi-primary{font-weight:700;color:#082b28;background:#85e7c1;border-color:#9df4d0}
+#miaiDialog button.mi-primary:not(:disabled):hover{color:#072925;background:#acf8dd}
+.mi-head,.mi-head>div:last-child,.mi-row>div:last-child,.mi-pages,.mi-controls,.mi-controls label{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap
+}
+.mi-head{justify-content:space-between;background:linear-gradient(112deg,#153c41,#11293c 60%);padding:18px 26px 12px}
+#miaiDialog .mi-head small{color:var(--mi-mint);letter-spacing:.1em}
+#miaiDialog h2{font-size:23px;font-weight:700}
+#miaiDialog i{color:var(--mi-sub);font-style:normal;font-size:.76em;font-weight:500}
+#miaiDialog button[data-mi=close]{font-size:22px;line-height:22px;background:transparent;border:0}
+.mi-status{background:#112738;border-bottom:1px solid var(--mi-line);padding:6px 26px;color:var(--mi-sub);font-size:12px}
+.mi-body{flex:1;min-height:0;padding:20px 26px;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.mi-loading,.mi-empty{text-align:center;color:var(--mi-sub);padding:60px 8px}
+.mi-cards{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:10px}
+.mi-cards>div{background:linear-gradient(130deg,#142f42,#102639);padding:12px 16px;border:1px solid var(--mi-line);border-radius:12px}
+.mi-cards>div:first-child{background:linear-gradient(130deg,#123d3b,#12323e)}
+.mi-cards b{font-size:25px;color:#ecf6fa;font-weight:650;display:block}
+.mi-cards>div:first-child b,.mi-cards>div:nth-child(3) b{color:var(--mi-mint)}
+.mi-cards>div:last-child b{color:var(--mi-gold)}
+.mi-cards span{font-size:12px;color:var(--mi-sub)}
+#miaiDialog nav{display:flex;gap:5px;overflow:auto;padding:15px 0 5px}
+#miaiDialog nav button{flex:1;min-width:max-content;background:transparent;border:1px solid transparent;border-bottom-color:#375064;padding:8px 6px}
+#miaiDialog nav button[aria-pressed=true]{color:var(--mi-mint);background:#16423f;border-color:#348579}
+#miaiDialog nav small{display:inline;margin-left:5px;font-size:11px}
+.mi-fact{font-size:13px;color:#b1d3df;line-height:1.65;padding:5px 0 15px}
+.mi-controls{gap:12px;padding:12px;background:#102536;border-radius:11px;color:var(--mi-sub)}
+.mi-controls label:nth-child(2){margin-right:auto}
+.mi-mix{color:var(--mi-sub);font-size:12px;padding-top:7px}
+.mi-list{scroll-margin:12px}
+.mi-pages{justify-content:flex-end;padding:12px 0;font-size:13px;color:var(--mi-sub)}
+.mi-pages b{margin-right:auto;color:#deeaf1}
+#miaiDialog .mi-pages button{padding:4px 9px}
+.mi-list article{border-bottom:1px solid var(--mi-line);padding:10px 14px}
+.mi-list article:nth-child(even){background:#102638}
+.mi-row{display:grid;grid-template-columns:1.2fr 1.1fr .55fr auto;gap:10px;align-items:center}
+.mi-row b{font-size:15px}
+.mi-last{color:var(--mi-gold);font-size:13px}
+.mi-row>div:last-child{justify-content:flex-end}
+#miaiDialog .mi-focus{box-shadow:inset 3px 0 #77d7b6;background:#123237}
+.mi-detail,.mi-feedback{font-size:13px;color:#d3e5ef;line-height:1.6}
+.mi-detail{overflow:auto}
+.mi-detail table{width:100%;text-align:right;font-size:inherit;font-variant-numeric:tabular-nums;border-collapse:collapse}
+.mi-detail th,.mi-detail td{border-bottom:1px solid #99c6d426;padding:6px 4px}
+.mi-detail th:first-child,.mi-detail td:first-child{text-align:left}
+.mi-detail th{font-weight:500;color:#a9c2d5}
+.mi-detail td:nth-child(2){color:#8aecce}
+.mi-detail td:nth-child(3){color:#ffcf80}
+#miaiDialog .mi-detail td small,.mi-feedback small{color:#a9c6d5;font-size:11px;display:block}
+.mi-detail summary,.mi-notes summary{color:#91dacf;padding:8px 0;cursor:pointer}
+.mi-notes{margin-top:12px;color:#bdd1dd;font-size:13px}
+#miaiDialog .mi-notes p,#miaiDialog .mi-detail p,.mi-feedback p{margin:8px 0}
+.mi-feedback{padding:12px;border-radius:10px;border:1px solid #458878;background:#133b3c;margin:10px 0}
+.mi-feedback>b{color:#96f2d5;font-size:16px}
+.mi-feedback .mi-detail{font-size:12px}
+.mi-feedback .mi-detail td:last-child{max-width:90px}
+@media(max-width:850px){
+  #miaiDialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .mi-body{padding:12px;scrollbar-gutter:auto}
+  .mi-head{padding:12px}
+  .mi-status{padding:5px 12px}
+  .mi-cards{grid-template-columns:1fr 1fr;gap:6px}
+  .mi-cards>div{padding:8px 10px}
+  .mi-cards b{font-size:20px}
+  .mi-row{grid-template-columns:1fr auto;gap:8px}
+  .mi-controls{gap:6px}
+  .mi-controls label,.mi-controls label:nth-child(2){width:100%;display:grid;grid-template-columns:38px minmax(0,1fr)}
+  .mi-list article{padding:9px 8px}
+  #miaiDialog button{padding:6px 9px}
+  #miaiDialog nav button{padding:6px 8px}
+  .mi-detail{font-size:12px}
+  #miaiDialog h2{font-size:19px}
+}
+@media(max-width:500px){
+  #coachDialog .th-nav button{font-size:12px;padding:8px 1px}
+  .mi-cards span{font-size:11px}
+  .mi-row b{font-size:13px}
+  .mi-row{font-size:12px}
+  .mi-head{gap:5px}
+  .mi-head>div:last-child{width:100%}
+  #miaiDialog button[data-mi=close]{margin-left:auto}
+  #miaiDialog .mi-head button{font-size:12px;padding:4px 6px}
+  .mi-controls button{flex:1}
+}

@@ -94,7 +94,7 @@ class StoreIntegrity(unittest.TestCase):
         first = store.archive_majsoul(b'{"uuid":"test"}', report)
         with (patch.object(server, "load_paipu_bytes", return_value=dict(pov_seat=0, seat_detected=True)),
               patch.object(server, "get_puzzle_bank"),
-              patch.object(server, "evaluate_all_seats", side_effect=lambda game: dict(report, **game))):
+              patch.object(server, "evaluate_all_seats", side_effect=lambda game, **kw: dict(report, **game))):
             result = server.api_rescore(server.OpenSavedMajsoulReq(entry_id=first["id"]))
         self.assertFalse(result["entry"]["seat_detected"])
         self.assertEqual(result["entry"]["pov_seat"], 1)

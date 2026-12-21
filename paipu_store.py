@@ -7,6 +7,7 @@ JSON index so the right-sidebar Paipu Library opens in 0ms even with dozens of M
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -15,12 +16,15 @@ import tempfile
 import threading
 import time
 import uuid
+import zlib
 from contextlib import contextmanager
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from prism_scoring import REPORT_FIELDS
+from move_scoring import REPORT_FIELDS
+from replay_settlement import by_seat
 
 BASE_DIR = Path(__file__).resolve().parent
 REPLAYS_DIR = BASE_DIR / "replays"
@@ -110,7 +114,8 @@ def _save_index_unlocked(entries: List[dict]):
                                       prefix="index-", suffix=".tmp", delete=False)
     try:
         with tmp:
-            json.dump(entries, tmp, ensure_ascii=False, indent=2, allow_nan=False)
+            # Avoid a Python write per token in a large multi-season index.
+            tmp.write(json.dumps(entries, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
             tmp.flush()
             os.fsync(tmp.fileno())
         os.replace(tmp.name, INDEX_PATH)
@@ -159,7 +164,7 @@ def _replay_origin(review, fallback):
     source = {
         "天凤": "tenhou", "tenhou": "tenhou",
         "雀魂": "majsoul", "majsoul": "majsoul", "mjsoul": "majsoul",
-        "道场": "dojo", "dojo": "dojo",
+        "喵之一手": "dojo", "道场": "dojo", "dojo": "dojo",
     }.get(review.get("source"), fallback.get("source", "majsoul"))
     fields = {"source": source}
     for field in ("ruleset", "game_mode"):
@@ -167,6 +172,103 @@ def _replay_origin(review, fallback):
         if value:
             fields[field] = value
     return fields
+
+
+def _positive_id(value):
+    if type(value) is int or (isinstance(value, str) and re.fullmatch("[0-9]{1,10}", value)):
+        number = int(value)
+        if 0 < number < 2**32:
+            return number
+    return None
+
+
+def account_key(value) -> str:
+    """Stable grouping token. Pseudonymous, not a secret or an access credential."""
+    number = _positive_id(value)
+    if number is None:
+        return ""
+    return hashlib.sha256(f"majsoul:pov:v1:{number}".encode("ascii")).hexdigest()[:24]
+
+
+def _start_seconds(value):
+    # Some exporters use milliseconds. Never infer a start from the archive date.
+    if isinstance(value, str) and re.fullmatch("[0-9]{10}([0-9]{3})?", value):
+        value = int(value)
+    if type(value) is not int:
+        return None
+    if value >= 10**12:
+        value //= 1000
+    return value if 1483228800 <= value < 4102444800 else None
+
+
+def _object(value):
+    return value if isinstance(value, dict) else {}
+
+
+def _scope_fields(parsed, pov, detected):
+    """Verify the account at the saved seat, using the same seat order as review_paipu."""
+    fields = {"account_key": "", "start_time": None, "room_id": None}
+    if not isinstance(parsed, dict):
+        return fields
+    if isinstance(parsed.get("dojo_majsoul"), dict):
+        # Converted reports may use local player indices or masked IDs. An exact
+        # UUID + confirmed POV join in StudyPlan can supply the missing fields.
+        return fields
+    head = _object(parsed.get("head"))
+    meta = _object(_object(head.get("config")).get("meta"))
+    fields["room_id"] = _positive_id(meta.get("modeId") or meta.get("mode_id"))
+    fields["start_time"] = _start_seconds(head.get("startTime") or head.get("start_time"))
+    identity = account_key(head.get("accountId") or head.get("account_id"))
+    players = head.get("players")
+    if (not identity or detected is False or type(pov) is not int or pov not in range(4)
+            or not isinstance(players, list)):
+        return fields
+    try:
+        people = by_seat(players, ordered=True)
+    except ValueError:
+        return fields
+    keys = [account_key(p.get("accountId") or p.get("account_id")) for p in people]
+    if keys[pov] == identity and keys.count(identity) == 1:
+        fields["account_key"] = identity
+    return fields
+
+
+@lru_cache(maxsize=1024)
+def _read_scope(path, mtime_ns, size, pov, detected):
+    # Cache only the three small derived fields, never hands, handles, or raw IDs.
+    # A changed file, seat or detection status invalidates the lookup.
+    limit = 64 * 1024 * 1024
+    if size > limit:
+        return _scope_fields(None, pov, detected)
+    with path.open("rb") as stream:
+        gzipped = stream.read(2) == b"\x1f\x8b"
+        stream.seek(0)
+        if gzipped:
+            with gzip.GzipFile(fileobj=stream) as archive:
+                raw = archive.read(limit + 1)
+        else:
+            raw = stream.read(limit + 1)
+    parsed = json.loads(raw) if len(raw) <= limit else None
+    return _scope_fields(parsed, pov, detected)
+
+
+def _fill_scope(entry):
+    """Supplement pre-5.2 rows in memory. A list request must never migrate the index."""
+    if (entry.get("category") != "majsoul" or entry.get("source") != "majsoul"
+            or all(k in entry for k in ("account_key", "room_id", "start_time"))):
+        return
+    fields = _scope_fields(None, None, False)
+    seat = entry.get("pov_seat")
+    if type(seat) is int and seat in range(4) and not entry.get("converted"):
+        try:
+            path = (REPLAYS_DIR / entry["rel_path"]).resolve()
+            if path.is_relative_to(REPLAYS_DIR.resolve()):
+                stat = path.stat()
+                fields = _read_scope(path, stat.st_mtime_ns, stat.st_size, seat, entry.get("seat_detected") is not False)
+        except (OSError, ValueError, EOFError, RecursionError, zlib.error):
+            # Leave broken or unavailable logs isolated, without hiding valid games.
+            pass
+    entry.update(fields)
 
 
 def _compact_seats(seats):
@@ -187,7 +289,7 @@ def _compact_seats(seats):
                         "q_loss": b.get("q_loss"),
                         "actual_idx": b.get("actual_idx"),
                         "kind": "pass" if b.get("actual_idx") == 45 else b.get("kind"),
-                        **{key: b[key] for key in ("topic", "avoid_four") if key in b},
+                        **{key: b[key] for key in ("topic", "avoid_four", "step") if key in b},
                         **({"actual_tsumogiri": b["actual_tsumogiri"]} if "actual_tsumogiri" in b else {}),
                     })
         compact_seats.append({
@@ -213,6 +315,9 @@ def update_analysis(original: dict, review_res: dict) -> dict:
     with _locked_index():
         entries = _load_index_unlocked()
         entry = next((e for e in entries if e["id"] == original["id"]), None)
+        on_disk = entry.copy() if entry else None
+        if entry and "account_key" in original:
+            _fill_scope(entry)
         if entry != original:
             raise ValueError("牌谱在评分期间已变更，请刷新后重试")
         entry.update(**_replay_origin(review_res, original),
@@ -225,7 +330,20 @@ def update_analysis(original: dict, review_res: dict) -> dict:
         if "seat_detected" in review_res:
             entry["seat_detected"] = (review_res["seat_detected"] is True
                                       and review_res.get("pov_seat") == original["pov_seat"])
-        _save_index_unlocked(entries)
+        if entry.get("source") != "majsoul":
+            for field in ("account_key", "room_id", "start_time"):
+                entry.pop(field, None)
+        else:
+            if entry.get("seat_detected") is True and not entry.get("account_key"):
+                # A previously unverified POV may have become verifiable on rescore.
+                entry.pop("account_key", None)
+            _fill_scope(entry)
+            if entry.get("seat_detected") is False:
+                entry["account_key"] = ""
+        # A fully recomputed score can match the archive exactly. A no-op
+        # must not replace the index, but still goes through the conflict check.
+        if entry != on_disk:
+            _save_index_unlocked(entries)
         return entry
 
 
@@ -241,14 +359,40 @@ def associate_report(entry_id: str, game_id: str) -> dict:
             raise ValueError("该牌谱已有来源编号，无需关联。")
         if any(e is not target and e.get("ms_uuid") == game_id for e in entries):
             raise ValueError("此对局已在牌谱库，未修改任何记录。")
+        if target.get("ms_uuid") != game_id:
+            target.pop("linked_start", None)
         target["report_key"] = key
         target["ms_uuid"] = game_id
         _save_index_unlocked(entries)
         return target
 
 
-def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", source: str = "majsoul") -> dict:
-    """Auto-archive a reviewed Majsoul or Tenhou replay into `replays/majsoul/` (deduplicated by uuid)."""
+class UpgradeConflict(ValueError):
+    """No file was changed; the purported original could not be verified."""
+
+
+def _check_upgrade(old, previous, incoming, pov):
+    from majsoul_bridge import paishan_to_wall_ids
+    from review_paipu import load_paipu_bytes
+    if old.get("seat_detected") and old.get("pov_seat") != pov:
+        raise UpgradeConflict("原谱与已有报告的本人座位不同，已保留原记录。")
+    try:
+        a, b = load_paipu_bytes(previous), load_paipu_bytes(incoming)
+        def openings(game):
+            return [(r["chang"], r["ju"], r["ben"], r["scores_start"]) for r in game["rounds"]]
+        if not b["rounds"] or b["pov_seat"] != pov or openings(a) != openings(b):
+            raise UpgradeConflict("原谱与报告的局数、座位或开局分数不一致，已保留原记录。")
+        for rd in b["rounds"]:
+            paishan_to_wall_ids(rd.get("paishan") or "")
+    except UpgradeConflict:
+        raise
+    except (ValueError, TypeError, KeyError, IndexError, OSError) as exc:
+        raise UpgradeConflict("未能核对每局原牌山，请检查原谱完整性。已保留原记录。") from exc
+
+
+def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", source: str = "majsoul",
+                    *, upgrade_id: str = "", insert_only: bool = False) -> dict:
+    """Archive a reviewed replay. Distinct confirmed Mahjong Soul POVs stay separate."""
     _ensure_dirs()
     decoded = gzip.decompress(raw_bytes) if raw_bytes.startswith(b"\x1f\x8b") else raw_bytes
     decoded = decoded.removeprefix(b"\xef\xbb\xbf")
@@ -257,7 +401,7 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
         parsed = {} if is_xml else json.loads(decoded)
     except Exception:
         parsed = {}
-    ms_uuid = str(source_uuid or parsed.get("uuid") or "").strip()
+    ms_uuid = str(source_uuid or parsed.get("uuid") or _object(parsed.get("head")).get("uuid") or "").strip()
     short_id = _safe_name(ms_uuid.split("-")[-1] if ms_uuid else uuid.uuid4().hex[:6], 8)
 
     pov_seat = int(review_res.get("pov_seat", 0))
@@ -268,8 +412,10 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
     if is_xml or (source == "majsoul" and str(review_res.get("room") or "").startswith("天凤")):
         source = "tenhou"
     origin = _replay_origin(review_res, {"source": source})
+    scope = (_scope_fields(parsed, pov_seat, review_res.get("seat_detected"))
+             if origin["source"] == "majsoul" else {})
     room = str(review_res.get("room") or {
-        "tenhou": "天凤", "dojo": "道场",
+        "tenhou": "天凤", "dojo": "喵之一手",
     }.get(origin["source"], "雀魂")).strip()
     rank = int(pov_data.get("rank", 1))
     play_sc = pov_data.get("overall_play")
@@ -283,18 +429,50 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
         entries = _load_index_unlocked()
         replaced = []
         report_key = None
-        # Deduplicate by Majsoul uuid if present
+        if insert_only:
+            # Re-check inside the cross-process index lock. Another tab may have
+            # published this game while the background worker was scoring it.
+            if not ms_uuid or upgrade_id or any(
+                    ms_uuid.lower() in (str(e.get("ms_uuid")).lower(), str(e.get("report_key")).lower())
+                    for e in entries):
+                raise UpgradeConflict("该对局已有记录，请刷新目录。所有原记录均已保留。")
+        if upgrade_id:
+            candidate = next((x for x in entries if x["id"] == upgrade_id), None)
+            if (not candidate or not candidate.get("converted") or not ms_uuid
+                    or candidate.get("ms_uuid") != ms_uuid or not scope.get("account_key")
+                    or not (REPLAYS_DIR / candidate["rel_path"]).is_file()):
+                raise UpgradeConflict("所选记录已改变或原谱缺少本人身份，已保留原记录。")
+        # Deduplicate by UUID, keeping different identified native POVs and their
+        # review history intact. An unverified replacement must not erase one.
         if ms_uuid:
             for old in list(entries):
                 if old.get("category") != "majsoul":
+                    continue
+                if upgrade_id and old["id"] != upgrade_id:
                     continue
                 if old.get("report_key") == ms_uuid and (REPLAYS_DIR / old["rel_path"]).is_file():
                     return old
                 if old.get("ms_uuid") == ms_uuid:
                     # An online conversion never replaces an existing native log
                     # (including a userscript upload that raced with this download).
-                    if parsed.get("dojo_majsoul") and (REPLAYS_DIR / old["rel_path"]).is_file():
+                    present = (REPLAYS_DIR / old["rel_path"]).is_file()
+                    if isinstance(parsed.get("dojo_majsoul"), dict) and present:
                         return old
+                    if old.get("converted") and present and (upgrade_id or "rounds" in parsed):
+                        if not scope.get("account_key"):
+                            raise UpgradeConflict("原谱缺少本人身份，未替换现有报告。")
+                        _check_upgrade(old, (REPLAYS_DIR / old["rel_path"]).read_bytes(), raw_bytes, pov_seat)
+                    if scope and old.get("source") == "majsoul" and present:
+                        previous = dict(old)
+                        _fill_scope(previous)
+                        if previous.get("account_key") and not scope["account_key"]:
+                            return old
+                        verified = previous.get("account_key") or old.get("seat_detected") is True
+                        if scope["account_key"] and verified:
+                            if old.get("pov_seat") != pov_seat:
+                                continue
+                            if previous.get("account_key") and previous["account_key"] != scope["account_key"]:
+                                raise ValueError("牌谱的对局号和座位对应另一个账号，已保留原记录")
                     # A manually linked ID-less report should still deduplicate
                     # after a native log replaces it under the game UUID.
                     old_key = old.get("report_key")
@@ -330,6 +508,7 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
             entry["seat_detected"] = parsed["dojo_majsoul"].get("seat_detected", False)
         if "seat_detected" in review_res:
             entry["seat_detected"] = review_res["seat_detected"] is True
+        entry.update(scope)
         if report_key:
             entry["report_key"] = report_key
         _publish_unlocked(entries, entry, raw_bytes)
@@ -378,13 +557,29 @@ def save_dojo_snapshot(payload: dict, category: str) -> dict:
     return entry
 
 
+def library_order(entry):
+    """Newest starts first. A linked clock is display metadata, never a player identity."""
+    saved = _start_seconds(entry.get("created_at")) or 0
+    start = _start_seconds(entry.get("start_time"))
+    linked = _object(entry.get("linked_start"))
+    if (not start and entry.get("converted") and entry.get("ms_uuid")
+            and linked.get("uuid") == entry["ms_uuid"]):
+        start = _start_seconds(linked.get("start_time"))
+    if not start and (entry.get("category") in ("play", "puzzle") or entry.get("source") == "dojo"):
+        start = saved
+    # Unknown external times stay after all dated games, even for new imports.
+    return (start or 0, saved)
+
+
 def list_entries(category: str = "all") -> List[dict]:
     """Hide unavailable files without changing the index on a read."""
     with _locked_index():
         entries = _load_index_unlocked()
         kept = [e for e in entries if (REPLAYS_DIR / e["rel_path"]).is_file()]
     if category in ("majsoul", "puzzle", "play"):
-        return [e for e in kept if e.get("category") == category]
+        kept = [e for e in kept if e.get("category") == category]
+    for entry in kept:
+        _fill_scope(entry)
     return kept
 
 

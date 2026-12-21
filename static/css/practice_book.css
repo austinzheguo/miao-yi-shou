@@ -1,0 +1,87 @@
+/* The ordinary puzzle book is independent of match reviews and coach sessions. */
+#pzBookEntry,
+#pzBookStrip {
+  font-size:12px;
+  line-height:1.55;
+  color:#bdd4d9;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+}
+#pzBookEntry details,
+#pzBookStrip {
+  background:#162f3e;
+  border:1px solid #416574;
+  border-radius:9px;
+  margin:0 0 9px;
+}
+#pzBookStrip[hidden] {display:none}
+#pzBookStrip {
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:7px;
+  padding:8px 10px;
+  color:#c1ebda;
+}
+#pzBookStrip span { min-width:0; overflow-wrap:anywhere }
+#pzBookEntry details[open] { padding-bottom:6px }
+#pzBookEntry summary {
+  cursor:pointer;
+  padding:9px 11px;
+  font-size:13px;
+  color:#d5f2e9;
+  font-weight:600;
+}
+#pzBookEntry summary span {
+  color:#f2d89a;
+  float:right;
+  font-weight:500;
+  font-size:12px;
+}
+#pzBookEntry summary::after {content:"";display:block;clear:both}
+#pzBookEntry p {color:#a4c1c9;font-size:11.5px;margin:4px 11px 6px}
+#pzBookEntry .pb-controls,
+#pzBookEntry li {
+  display:flex;
+  gap:6px;
+  align-items:center;
+  justify-content:space-between;
+}
+#pzBookEntry .pb-controls {flex-wrap:wrap;margin:0 10px 8px}
+#pzBookEntry ol {
+  padding:0;
+  margin:0 10px 10px;
+  list-style:none;
+  border-bottom:1px solid #34515e;
+}
+#pzBookEntry li {padding:8px 0;border-top:1px solid #34515e}
+#pzBookEntry li div {flex:1;min-width:0;overflow-wrap:anywhere}
+#pzBookEntry li strong {color:#e2f1f0}
+#pzBookEntry li small {display:block;color:#a8bfcd;font-size:11.5px}
+#pzBookEntry button,
+#pzBookEntry select,
+#pzBookStrip button {
+  flex:none;
+  font:inherit;
+  line-height:1.5;
+  color:#c6e0eb;
+  background:#213d4f;
+  border:1px solid #4b6a7a;
+  padding:4px 8px;
+  cursor:pointer;
+  border-radius:6px;
+  white-space:nowrap;
+}
+#pzBookEntry select {max-width:100%; color-scheme:dark}
+#pzBookEntry [data-pb="review"],
+#pzBookStrip button {background:#21534d;color:#ccf8e9;border-color:#548f83}
+#pzBookEntry [data-pb="clear"] {margin-right:auto}
+#pzBookEntry [data-pb="clear"],
+#pzBookEntry [data-pb="delete"] {background:transparent;border-color:transparent;color:#b9ccd6}
+#pzBookEntry button:disabled {opacity:.45;cursor:default}
+#pzBookEntry button:not(:disabled):hover,
+#pzBookStrip button:hover {border-color:#e9c478;color:#ffe1aa}
+#pzBookEntry :focus-visible,
+#pzBookStrip :focus-visible {outline:2px solid #f5d796;outline-offset:2px}
+#pzBookEntry .pb-error {padding:7px;color:#ffcfaa}

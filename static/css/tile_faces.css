@@ -1,0 +1,108 @@
+/* Full-body sets include their own rim. Preserve the table's hit areas and rotations. */
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key] {
+  padding:0;border:0;background:transparent;border-radius:14% / 10%;
+}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key].lg {
+  height:calc(var(--lg-w) * 10 / 7);
+}
+body:is([data-face=indigo],[data-face=local]) .tile[data-tile-key] img {
+  object-fit:fill;
+}
+/* Rivers, exposed hands and sideways melds have different slot sizes.
+   Keep the painted face at 7:10 without resizing the slots or hit areas. */
+body:is([data-face=sumi],[data-face=duobaota]) .tile[data-tile-key] img,
+body:is([data-face=sumi],[data-face=duobaota]) #faceGrid img {object-fit:contain}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.lg:not(.tsumogiri) img {filter:none}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.tsumogiri img {filter:brightness(.79) saturate(.78)}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-away img {opacity:.54}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.meld-v:not(.called-upright) img {width:34px;height:48px}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-side img {width:35px;height:48px}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.opp-face-v img {width:30px;height:47px}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile:is(.meld-v:not(.called-upright),.called-side,.opp-face-v) {
+  border-radius:10% / 14%;
+}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora:not(.ron-danger)::after {
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 0 2px #e9ad40,inset 0 0 8px #ffd574a8;
+}
+body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora.lg:not(.ron-danger)::after {
+  box-shadow:inset 0 0 0 2.5px #f1b945,inset 0 0 14px #ffce547a;
+}
+body[data-tile-back=navy] {--lacquer:#172648;--lacquer-light:#354976;--lacquer-dark:#0e1936;--cap:#192848}
+.back-dot.c-navy {background:#18284f;border-color:#adbed9}
+body[data-tile-back=navy] .tile.back {
+  border-radius:14% / 10%;border:0;background:transparent;
+  box-shadow:0 1px 3px #010c22aa,0 0 0 .6px #071120;
+}
+body[data-tile-back=navy] .tile.back::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--face-back,linear-gradient(#b4bac5 0%,#a0a6b0 4%,#101b39 5%,#13203e 9%,#52628a 10%,#17264c 12%,#142248 93%,#101d40 100%)) center / 100% 100% no-repeat;
+  border-radius:14% / 10%;
+  box-shadow:inset 0 0 0 1px #a4b2c988;
+}
+body[data-tile-back=navy] .tile.back:is(.opp-back-v,.meld-v){border-radius:10% / 14%}
+body[data-tile-back=navy] .tile.back.opp-back-v::before {inset:-6px 6px; transform:rotate(-90deg)}
+body[data-tile-back=navy] .tile.back.meld-v::before {inset:-7px 7px;transform:rotate(-90deg)}
+body[data-tile-back=navy] .opp-left-wrap .tile.back:is(.opp-back-v,.meld-v)::before{transform:rotate(90deg)}
+.corner-back .face-open {color:#ffdb97;border:1px solid #dfc3866b;margin-left:2px}
+#faceDialog {
+  padding:20px 22px 18px;box-sizing:border-box;margin:auto;width:min(690px,96vw);max-width:96vw;
+  max-height:94dvh;overflow:auto;color:#e8f0f5;background:linear-gradient(130deg,#193747,#0e2131 68%);
+  border:1px solid #517286;border-radius:15px;box-shadow:0 20px 76px #0009;font-size:14px;line-height:1.6;
+}
+#faceDialog::backdrop{background:#051321cc;backdrop-filter:blur(4px)}
+#faceDialog form,.face-switch,.face-import{display:flex;align-items:center;gap:10px}
+.face-switch{flex-wrap:wrap}
+#faceDialog form{justify-content:space-between;margin-bottom:14px}
+#faceDialog h2{font-size:19px;letter-spacing:.05em;color:#ffe2a5;margin:0}
+#faceDialog button{font:inherit;background:#193646;color:#d9e7ed;border:1px solid #476373;padding:6px 13px;border-radius:7px;box-shadow:none;flex:none}
+#faceDialog form button{padding:0;width:31px;height:31px;border-radius:50%;font-size:22px;line-height:1}
+#faceDialog button:hover{border-color:#96d2c8}
+#faceDialog button[aria-pressed=true]{background:#96e4cd;border-color:#bdf3e4;color:#123032;font-weight:bold}
+#faceDialog [hidden],#faceStatus:empty{display:none}
+#faceGrid {
+  display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:16px 0;
+  border:1px solid #38606e;padding:12px;border-radius:10px;background:linear-gradient(135deg,#145354,#0c343f);
+}
+#faceGrid img{display:block;width:100%;aspect-ratio:7 / 10;filter:drop-shadow(0 2px 1px #0416288c)}
+body[data-face=celadon] #faceGrid img{background:#ebeae5;border-radius:7%;border-bottom:3px solid #a8a9a5}
+.face-import span,#faceDialog details{font-size:13px;color:#b0c8d3}
+#faceDialog summary{cursor:pointer;color:#9ae4d1;margin-top:9px}
+#faceStatus{font-size:13px;color:#ffde96;overflow-wrap:anywhere;margin:9px 0 0}
+#faceCompact{display:none}
+/* The fixed-width desktop dock otherwise squeezes the entire table to 20px on phones. */
+@media(max-width:800px) and (orientation:portrait),(max-width:600px){
+  .app-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:min(73vw,43dvh) minmax(355px,1fr);
+    height:100dvh;flex:none;gap:6px;padding:6px;overflow:auto}
+  .app-shell:has(#modeSeg[data-idx="2"]){grid-template-rows:minmax(0,1fr)}
+  .app-shell:has(#modeSeg[data-idx="2"]) .table-col{display:none}
+  .right-dock{width:100%}
+  .dock-top{padding:7px 8px;gap:7px}
+  .dock-row-1{gap:4px}
+  .corner-back .face-open{display:none}
+  #faceCompact{display:inline-flex;align-items:center;justify-content:center;background:#203b4c;color:#ffe1a5;
+    border:1px solid #637075;font-size:12px;padding:0 8px;min-height:32px;box-shadow:none;border-radius:7px}
+}
+@media(max-width:430px){
+  .brand-emblem{width:31px;height:31px}
+  .brand{gap:5px}
+  .brand-title{font-size:14px;letter-spacing:.15px}
+  .mode-seg{flex-shrink:1;min-width:114px}
+}
+@media(max-width:374px){
+  .brand-emblem{width:28px;height:28px}
+  .brand-title{font-size:13px}
+  #faceCompact{padding-inline:6px}
+}
+@media(max-width:349px){
+  .brand-title{font-size:12px;letter-spacing:0}
+  .brand-emblem{width:25px;height:25px}
+  #faceCompact{padding-inline:4px}
+}
+@media(max-width:590px){
+  #faceDialog{padding:13px;font-size:13px}
+  #faceGrid{padding:6px;gap:3px;margin:12px 0}
+  .face-switch{gap:6px}
+  #faceDialog button{padding:6px 9px}
+  .face-import span,#faceDialog details{font-size:12px}
+}

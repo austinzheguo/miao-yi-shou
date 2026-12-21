@@ -9,7 +9,7 @@ const DIFF_OPTS = [
 let gState = null;
 let hoveredPlayPai = null;
 const playPanels = { ukeire: true, eval: true, hint: false };
-let modelTagStr = "Epsilon-Prism v760";
+let modelTagStr = "Miai C 2612";
 let busy = false;
 let botTimer = null;
 
@@ -57,7 +57,8 @@ function tileHtmlForBoard(pai, doraTiles, size="sm", extraCls="", onClickJs="", 
   if (isDora) cls += "dora ";
   cls += extraCls;
   const clickAttr = onClickJs ? `onclick="${onClickJs}"` : "";
-  return `<div class="${cls}" data-tile-key="${d}" ${clickAttr} title="${pai}"><img src="/static/tiles/${tileSvgName(pai)}" alt="${pai}" /></div>`;
+  const source=typeof TileFaces==="undefined"?"/static/tiles/"+tileSvgName(pai):TileFaces.url(pai);
+  return `<div class="${cls}" data-tile-key="${d}" ${clickAttr} title="${pai}"><img src="${source}" alt="${pai}" /></div>`;
 }
 
 function initHandHoverHighlight(handId, viewId) {
@@ -109,11 +110,20 @@ function setTableCloth(value) {
   });
 }
 
+function tileBackKey(){
+  const mode=document.body.dataset.face;
+  return !mode||mode==="celadon"?TILE_BACK_KEY:TILE_BACK_KEY+"."+mode;
+}
+function restoreTileBack(){
+  let saved;
+  try{saved=localStorage.getItem(tileBackKey());}catch{}
+  setTileBack(saved);
+}
 function setTileBack(color) {
-  const valid = ["red", "green", "amber", "blue", "black"];
-  const c = valid.includes(color) ? color : "amber";
+  const valid = ["red", "green", "amber", "blue", "black", "navy"];
+  const c = valid.includes(color) ? color : tileBackKey()===TILE_BACK_KEY?"amber":"navy";
   document.body.dataset.tileBack = c;
-  try { localStorage.setItem(TILE_BACK_KEY, c); } catch (_) {}
+  try { localStorage.setItem(tileBackKey(), c); } catch (_) {}
   document.querySelectorAll(".back-dot").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.back === c);
     btn.setAttribute("aria-pressed", String(btn.dataset.back === c));
@@ -121,21 +131,22 @@ function setTileBack(color) {
 }
 function initTileBack() {
   const dots = [
-    ["red", "朱红"], ["green", "翡翠绿"], ["amber", "琥珀黄"], ["blue", "宝蓝"], ["black", "黑金"],
+    ["navy", "靛蓝"], ["red", "朱红"], ["green", "翡翠绿"], ["amber", "琥珀黄"], ["blue", "宝蓝"], ["black", "黑金"],
   ].map(([c, t]) => `<button class="back-dot c-${c}" data-back="${c}" onclick="setTileBack('${c}')" aria-label="${t}牌背" title="${t}"></button>`).join("");
   document.querySelectorAll(".corner-back").forEach(el => {
     el.innerHTML = `<button class="cloth-choice" data-cloth="sakura" onclick="setTableCloth('sakura')" title="樱月桌布">樱月</button>
       <button class="cloth-choice" data-cloth="indigo" onclick="setTableCloth('indigo')" title="蓝绒桌布">蓝绒</button>
       <button class="cloth-choice" data-cloth="plain" onclick="setTableCloth('plain')" title="素绒桌布">素绒</button>
-      <span class="back-picker-lbl">牌背</span>${dots}`;
+      <span class="back-picker-lbl">牌背</span>${dots}
+      <button class="cloth-choice face-open" type="button" aria-haspopup="dialog" aria-controls="faceDialog">牌面</button>`;
   });
-  let cloth, saved;
+  let cloth;
   try {
     cloth = localStorage.getItem(TABLE_CLOTH_KEY);
-    saved = localStorage.getItem(TILE_BACK_KEY);
   } catch (_) {}
   setTableCloth(cloth);
-  setTileBack(saved);
+  if(typeof TileFaces!=="undefined")TileFaces.init();
+  restoreTileBack();
 }
 
 /** Shared Tenhou-style wide table renderer used by BOTH 实战练习 (prefix="") and 一念之间 (prefix="pz"). */
@@ -305,13 +316,13 @@ function renderSharedTable(prefix, board, shanten, waits, atFuriten, canWin = fa
 }
 
 // The model returns relative action utilities. Only compare actions in the same position.
-const PRISM_SCORE_VERSION = "prism-v2";
+const MIAI_SCORE_VERSION = "miai-c-2612-policy-1";
 const Q_BEST_MAX = 0.40;
 const Q_BAD_MIN = 1.00;
 const LEGACY_BEST_MAX = 0.10;
-const GAP_HELP = "评价差 g = 首选与该动作的原始价值差 × 200。按未舍入的差值判定。";
-const PRACTICE_HELP = "操作分 = 100 ÷ (1 + 平均原始损失 ÷ 0.005)。每个有效决策权重相同。一致率只计差为 0 的选择，妙手率含差小于 0.40 的所有选择，恶手率计差至少 1.00 的选择。";
-const PRISM_MODE_NOTE = "Prism 按四麻半庄训练，东风战末局的顺位判断仅供参考。";
+const GAP_HELP = "首选动作的训练差为 0，其他动作按模型权重换算。权重不等于和牌率。";
+const PRACTICE_HELP = "操作分 = 100 ÷ (1 + 平均训练差)。一致率只计首选，妙手率含训练差小于 0.40 的所有选择，非首选权重低于 1% 计为恶手。";
+const MIAI_MODE_NOTE = "按四麻规则复盘，东风与半庄分别使用对应的局长设置。";
 
 function practiceScore(meanLoss) {
   if (!Number.isFinite(meanLoss)) return null;
@@ -332,7 +343,7 @@ function formatMeanLoss(value) {
 }
 
 function verdictFromQLoss(qLoss, bestMax = Q_BEST_MAX) {
-  // Earlier non-Prism files used an inclusive boundary. Round only for display.
+  // Earlier non-Miai C files used an inclusive boundary. Round only for display.
   if (bestMax === LEGACY_BEST_MAX ? qLoss <= bestMax : qLoss < bestMax) return "ok";
   return qLoss >= Q_BAD_MIN ? "bad" : "mid";
 }
@@ -357,7 +368,7 @@ function actionGap(bestQ, q, legacy = false) {
     text: "差 " + prefix,
     width: legacy ? 100 * Math.max(0, 1 - gap / 2.2) : 100 / (1 + gap),
     tip: legacy ? "与存档首选的评价差，沿用存档评分尺度。"
-      : GAP_HELP + " 本手原始损失 " + formatMeanLoss(gap / 200) + "。"
+      : GAP_HELP + " 本手训练差 " + prefix + "。"
   };
 }
 
@@ -367,14 +378,15 @@ function candidateRating(bestQ, q, legacy = false) {
   return {
     text: formatPracticeScore(gap.width) + " / 100",
     width: gap.width,
-    tip: "道场单手分 = 100 ÷ (1 + 评价差)，不代表胜率。本手评价" + gap.text + "。" + gap.tip,
+    tip: "单手分 = 100 ÷ (1 + 评价差)，不代表胜率。本手评价" + gap.text + "。" + gap.tip,
   };
 }
 
 // Use one denominator for the whole displayed group, including any extra choice.
-// The display temperatures follow prism_engine.py and the original Mortal-S42.
+// The display temperatures follow mahjong_engine.py and the original Mortal-S42.
 function candidateWeights(list, legacy = false) {
   if (!Array.isArray(list) || !list.length) return [];
+  if(list.every(o=>Number.isFinite(o?.miai_prob)))return list.map(o=>o.miai_prob*100);
   const qs = Array.from(list, item => item?.q);
   if (!qs.every(Number.isFinite)) return qs.map(() => null);
   const best = Math.max(...qs);
@@ -423,8 +435,10 @@ function renderRecentPipsPill(pillId, recent10, buildTitle) {
 
 function renderPracticeCardHtml({
   heroTitle, count, unit, score, hitCount, goodCount, badCount, meanLoss,
-  rightRowsHtml, showReset = false, note = "",
+  rightRowsHtml, showReset = false, note = "", policy=false,
 }) {
+  const formula="操作分 = 100 ÷ (1 + 平均训练差)。";
+  const help=policy?"Miai C 策略权重换算为训练差，各题等权。"+formula:PRACTICE_HELP;
   const rate = value => formatPracticeRate(count && Number.isFinite(value) ? 100 * value / count : null);
   const progress = Number.isFinite(score) ? Math.min(100, Math.max(0, score)) : 0;
   const resetBtn = showReset
@@ -437,7 +451,7 @@ function renderPracticeCardHtml({
     </div>`;
   return `
     <div class="rank-hero-row">
-      <div class="rank-hero" title="${PRACTICE_HELP}">
+      <div class="rank-hero" title="${help}">
         <div class="rank-hero-top"><span>${heroTitle}</span><span class="rank-score-pill">${count} ${unit}</span></div>
         <div class="rank-hero-mid">
           <div class="rank-title-lg" style="color:#fde68a;">${formatPracticeScore(score)}</div>
@@ -446,19 +460,19 @@ function renderPracticeCardHtml({
         <div class="rank-prog-wrap">
           <div class="rank-prog-bg"><div class="rank-prog-fill" style="width:${progress}%;background:#f5c542;"></div></div>
           <div class="rank-prog-meta"><span>妙手率</span><span>${rate(goodCount)}</span></div>
-          <div class="rank-prog-meta" title="未乘 200 的平均原始价值差"><span>平均损失</span><span>${formatMeanLoss(meanLoss)}</span></div>
+          <div class="rank-prog-meta" title="由 Miai C 权重换算"><span>平均训练差</span><span>${Number.isFinite(meanLoss)?(meanLoss*200).toFixed(3):"—"}</span></div>
         </div>
       </div>
-      <div class="rank-side-col" title="${PRACTICE_HELP}">
+      <div class="rank-side-col" title="${help}">
         ${kpi("一致率", hitCount, "#7dd3fc")}
         ${kpi("恶手率", badCount, "#fca5a5")}
       </div>
       <div class="stage-col">${rightRowsHtml}</div>
     </div>
-    <div class="rank-note" title="${GAP_HELP} ${PRACTICE_HELP}">
-      操作分 = 100 ÷ (1 + 平均原始损失 ÷ 0.005)。<br>
+    <div class="rank-note" title="${policy?"":GAP_HELP} ${help}">
+      ${formula}<br>
       差为 0 计一致，低于 0.40 为妙手，达到 1.00 为恶手。<br>
-      ${note || PRISM_MODE_NOTE}
+      ${note || MIAI_MODE_NOTE}
     </div>`;
 }
 
@@ -479,7 +493,7 @@ function mountTableStage(wrapId, prefix = "") {
   wrap.innerHTML = `
     <div class="table-stage">
       <div class="corner-dora" id="${id("doraBox")}" title="宝牌指示牌（共5枚槽位）"></div>
-      <div class="corner-back" role="group" aria-label="桌布和牌背"></div>
+      <div class="corner-back" role="group" aria-label="桌布、牌背和牌面"></div>
 
       <div class="opp-top-wrap">
         <div class="opp-top-center">

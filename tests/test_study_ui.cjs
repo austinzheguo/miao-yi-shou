@@ -209,8 +209,8 @@ test("reduced game count and a newly empty topic reset filters, and completed re
   panel.querySelector=()=>null;
   const select=(name,value)=>panel.onchange({target:{value,dataset:{sdFilter:name}}});
   const games=ui.games=Array.from({length:6},(_,i)=>({
-    id:"game"+i,source:"majsoul",category:"majsoul",ruleset:"mjsoul",pov_seat:0,
-    created_at:i,model_tag:"Epsilon-Prism v760",score_version:run("PRISM_SCORE_VERSION"),
+    id:"game"+i,account_key:"a".repeat(24),source:"majsoul",category:"majsoul",ruleset:"mjsoul",pov_seat:0,
+    created_at:i,model_tag:"Miai C 2612",score_version:run("MIAI_SCORE_VERSION"),
     ledger_version:"ledger-v2",seats:[{seat:0,name:"练习者",rank:1,
       by_topic:{call:{decisions:10,bad_count:1},discard:{decisions:30,bad_count:1}},
       bads:["call","discard"].map((topic,r)=>({topic,study_key:i+topic,round_idx:r+1,q_loss:2}))}]
@@ -236,6 +236,42 @@ test("reduced game count and a newly empty topic reset filters, and completed re
   assert.match(panel.innerHTML,/常规切牌已练完/);
   assert.match(panel.innerHTML,/本范围暂无到期题/);
   assert.doesNotMatch(panel.innerHTML,/建议先练/);
+});
+
+test("review scope reports opportunity denominators, applies snapshots to coaching and handles empty windows",()=>{
+  const {ui,run,nodes}=setup();
+  const panel=nodes.studyPanel=element();
+  panel.parentElement={classList:{toggle(){}}};
+  panel.querySelector=()=>null;
+  const press=dataset=>panel.onclick({target:{closest:()=>({dataset})}});
+  const key="b".repeat(24),epoch=1797509627;
+  let scope=[];
+  ui.CoachTraining={scope:games=>{scope=Array.from(games,g=>g.entry.id)}};
+  ui.catalog={room_id:12,game_mode:"4p-red-half",account_key:key,as_of:"2026-12-17",
+    records:Array.from({length:200},(_,n)=>({uuid:"match-"+n,start_time:epoch-n*2000,seat:1}))};
+  ui.games=Array.from({length:10},(_,i)=>({
+    id:"game"+i,ms_uuid:"match-"+(90+i),source:"majsoul",category:"majsoul",ruleset:"mjsoul",
+    account_key:key,room_id:12,game_mode:"4p-red-half",pov_seat:1,created_at:epoch+i,
+    model_tag:"Miai C 2612",score_version:run("MIAI_SCORE_VERSION"),ledger_version:"ledger-v2",
+    seats:[{seat:1,name:"复习者",rank:1,by_topic:{call:{decisions:10,bad_count:i<2?1:0}},
+      bads:i<2?[{topic:"call",study_key:i+"call",round_idx:1,q_loss:2}]:[]}]}));
+  run('paipuLibEntries=games; ReviewDesk.sync({study_day:"2026-12-17",study_catalogs:[catalog]},0);ReviewDesk.refresh()');
+  press({sd:"toggle"});
+  assert.match(panel.innerHTML,/10 场共 100 次机会，2 场出现 2 次恶手/);
+  assert.match(panel.innerHTML,/10 \/ 200 场可分析/);
+  press({sdSnap:"snap-12-50"});
+  assert.deepEqual(scope,[]);
+  assert.match(panel.innerHTML,/本机暂无匹配牌谱/);
+  assert.match(panel.innerHTML,/data-sd="coach" disabled/);
+  press({sdSnap:"snap-12-100"});
+  assert.equal(scope.length,10);
+  assert.match(panel.innerHTML,/10 \/ 100 场可分析/);
+  panel.onchange({target:{value:"game1",dataset:{sdFilter:"range"}}});
+  assert.deepEqual(scope,["game1"]);
+  run('ReviewDesk.sync({study_day:"2026-12-17",study_catalog_error:"目录读取失败"},0); ReviewDesk.render()');
+  assert.match(panel.innerHTML,/目录读取失败/);
+  assert.doesNotMatch(panel.innerHTML,/场可分析/);
+  assert.deepEqual(scope,["game1"]);
 });
 
 test("returning to a previously unavailable question preserves the later recorded answer",async()=>{

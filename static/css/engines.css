@@ -1,0 +1,30 @@
+.engine-strip {
+  display:flex; align-items:center; flex:0 0 auto; gap:6px;
+  font-size:12px; color:#b5cfdf; font-weight:600;
+}
+.engine-strip label {white-space:nowrap;flex-shrink:0}
+.engine-strip label:not(:first-child){margin-left:5px}
+.engine-strip select.dock-select {width:auto}
+#subPlay .tb-group {min-width:0;flex-shrink:1}
+#playStatsPill {min-width:85px;padding:0 6px;gap:4px}
+#playStatsPill .pz-pips {padding:4px 3px;gap:3px}
+.engine-strip select.dock-select {min-width:0; padding:4px 7px; height:28px; font-size:12px;flex:1 1 auto}
+.engine-strip select:disabled {opacity:.65}
+#engineHelpBtn {
+  flex:0 0 23px; height:23px; cursor:pointer; background:#183446; color:#a8c4d4;
+  border:1px solid #406179; border-radius:50%; font-weight:700;
+}
+#engineHelpBtn:hover, #engineHelpBtn[aria-expanded=true] {color:#ffe7a7; border-color:#c39c5a}
+#engineHelp,#rolloutNotice {font-size:12px; line-height:1.65; color:#b6d2de; padding:6px 9px; border-left:2px solid #5aa992; background:#102637}
+#rolloutNotice,#botModelNotice:not(:empty) {color:#ffda98; border-color:#c68438}
+#botModelNotice:empty {display:none}
+#playCfgBtn {min-width:0; max-width:100%; flex-shrink:1}
+#playCfgLabel {overflow:hidden; text-overflow:ellipsis}
+#playCfgPop {max-height:min(72vh,450px); overflow:auto}
+#playCfgPop .play-cfg-grid {grid-template-columns:44px minmax(0,1fr)}
+#botModelSel,#rolloutSel {color:#98e8cb}
+#pzIntentHint {font-variant-numeric:tabular-nums}
+.engine-result {color:#98e8cb}
+@media(max-height:720px) {
+  .engine-strip select.dock-select {height:25px;padding:2px 5px}
+}

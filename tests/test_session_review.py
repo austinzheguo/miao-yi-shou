@@ -6,13 +6,13 @@ from unittest.mock import Mock, patch
 from riichienv import ActionType
 
 from board_utils import compute_kyoku_luck, find_last_kyoku_start
-from server import GameSession, PrismModel
+from server import GameSession, MiaiModel
 
 
 def game(seed=23, human=1):
     model = Mock(tag="test")
     model.evaluate_state.return_value = {"candidates": []}
-    with patch.object(PrismModel, "get", return_value=model):
+    with patch.object(MiaiModel, "get", return_value=model):
         return GameSession(seed=seed, human_seat=human)
 
 

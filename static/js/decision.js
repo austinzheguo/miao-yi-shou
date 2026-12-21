@@ -1,4 +1,4 @@
-// Everything in this view is derived from legal Prism actions or visible tiles.
+// Everything in this view is derived from legal Miai C actions or visible tiles.
 // In particular, showing the recorded hands or changing rollout perspective
 // cannot affect which alternatives are graded or what the comparison says.
 const decisionReview = (() => {
@@ -66,7 +66,10 @@ const decisionReview = (() => {
     const find = id => list.find(o => o.action_idx === id);
     const best = list[0], chosen = find(pick.action_idx), actual = list.find(o => o.is_actual);
     if (!chosen) return null;
-    const other = [find(requested), chosen, actual, list[1]].find(o => o && o !== best);
+    // When a free-choice retry hits the top move, compare it with the
+    // independently graded original miss rather than an unrelated runner-up.
+    const first = find(pz._practiceReview?.choiceIdx);
+    const other = [find(requested), chosen, actual, first, list[1]].find(o => o && o !== best);
     const good = list.filter(o => verdictFromQLoss(best.q-o.q) === "ok");
     const board = pz.board || {};
     const rows = [];
@@ -75,7 +78,7 @@ const decisionReview = (() => {
       const at = type => list.find(o => o.mjai_type === type && o.pai === opt.pai);
       rows.push({pai:opt.pai, plain:at("dahai"), reach:at("reach"), opt});
     }
-    return {best, chosen, actual, other, good, list, rows, board,
+    return {best, chosen, actual, first, other, good, list, rows, board,
             partial:!!pz.comparison_partial, topic:topic(best, other, board)};
   }
 
@@ -168,14 +171,14 @@ const decisionReview = (() => {
       }
       notes.push(...riichiNotes(rows, board.riichi_declared?.slice(1).some(Boolean)));
     }
-    if (!notes.length && !rows.length) notes.push("Prism 更倾向" + moveName(best) + "，评价差 " + gapText(gap) + "。");
+    if (!notes.length && !rows.length) notes.push((best.miai_prob!=null?"Miai C":"历史")+" 更倾向" + moveName(best) + "，评价差 " + gapText(gap) + "。");
     return notes;
   }
 
   function decisionRows(v) {
-    const marks = o => [o===v.actual && "原局", o===v.chosen && "本次"].filter(Boolean).join(" · ") ||
-      (o===v.best ? "Prism" : "对照");
-    const choices = [...new Set([v.best, v.actual, v.chosen, v.other].filter(Boolean))];
+    const marks = o => [o===v.actual && "原局", o===v.first && "首答", o===v.chosen && "本次"].filter(Boolean).join(" · ") ||
+      (o===v.best ? (o.miai_prob!=null?"Miai C":"历史") : "对照");
+    const choices = [...new Set([v.best, v.actual, v.first, v.chosen, v.other].filter(Boolean))];
     return choices.map(o => {
       const gap = v.best.q - o.q;
       const grade = candidateGrade(gap,o === v.best);
@@ -195,7 +198,7 @@ const decisionReview = (() => {
       const label = o===v.best ? "首选" : g===0 ? "同值" : gapText(g);
       return `<td class="${o===v.best ? "dr-best" : o===v.other ? "dr-compare" : ""}">${escape(label)}</td>`;
     };
-    return `<table class="dr-grid"><caption>Prism 评价差 · 越小越好</caption>
+    return `<table class="dr-grid"><caption>${v.best.miai_prob!=null?"Miai C 训练差":"Miai C 评价差"} · 越小越好</caption>
       <thead><tr><th>切牌</th><th>立直</th><th>不立直</th></tr></thead>
       <tbody>${v.rows.map(r=>`<tr><th scope="row"><span>${tileHtmlForBoard(r.pai, [],"xs")}${tileName(r.pai)}</span></th>${cell(r.reach)}${cell(r.plain)}</tr>`).join("")}</tbody>
     </table>`;
@@ -224,7 +227,7 @@ const decisionReview = (() => {
 
   function detail(v) {
     const options = v.list.slice(1).map(o => {
-      const tags = [o===v.chosen && "本次",o===v.actual && "原局"].filter(Boolean);
+      const tags = [o===v.chosen && "本次",o===v.first && "首答",o===v.actual && "原局"].filter(Boolean);
       const label = [moveName(o), ...tags, "差 " + gapText(v.best.q-o.q)].join(" · ");
       return `<option value="${o.action_idx}" ${o===v.other?"selected":""}>${escape(label)}</option>`;
     }).join("");
@@ -238,8 +241,17 @@ const decisionReview = (() => {
       ${table}
       ${notes.length ? '<p class="dr-notes"><b>评价</b>' + escape(notes.join("")) + '</p>' : ""}
       ${facts.length ? '<p class="dr-notes dr-visible"><b>牌面</b>' + escape(facts.join("")) + '</p>' : ""}
+      ${typeof ShapeReview === "undefined" ? "" : ShapeReview.panel(v)}
       ${evidence(v)}
-      <div class="dr-foot">${v.partial ? "仅比较存档中保留的动作。" : ""}评价差 = 模型价值差 × 200，低于 0.40 都算妙手。${table && v.rows.some(r=>!r.reach || !r.plain)?"— 表示无对应候选。":""}</div>`;
+      <div class="dr-foot">${v.partial ? "仅比较存档中保留的动作。" : ""}${v.best.miai_prob!=null?"按 Miai C 权重换算训练差":"存档沿用当时的记录"}，低于 0.40 都算妙手。${table && v.rows.some(r=>!r.reach || !r.plain)?"— 表示无对应候选。":""}</div>`;
+  }
+
+  function mountDetail(body, v) {
+    const expanded = body.querySelector(".dr-evidence")?.open;
+    const shapeOpen = body.querySelector(".dr-shape")?.open;
+    body.innerHTML = detail(v);
+    if (expanded && body.querySelector(".dr-evidence")) body.querySelector(".dr-evidence").open = true;
+    if (typeof ShapeReview !== "undefined") ShapeReview.mount(body, v, shapeOpen);
   }
 
   // Keep the selector and open details mounted across rollout progress updates.
@@ -268,10 +280,8 @@ const decisionReview = (() => {
     </details>`;
     const body = host.querySelector(".dr-body");
     function update(v) {
-      const expanded = body.querySelector(".dr-evidence")?.open;
       host.querySelector(".dr-topic").textContent = v.topic;
-      body.innerHTML = detail(v);
-      if (expanded && body.querySelector(".dr-evidence")) body.querySelector(".dr-evidence").open = true;
+      mountDetail(body,v);
     }
     function select(id, focus) {
       selections.set(pz, id);
@@ -291,5 +301,5 @@ const decisionReview = (() => {
   }
 
   function selected(pz,pick) { return compare(pz,pick,selections.get(pz)); }
-  return {render, compare, selected, describe, visibleFacts, moveName, gapText, detail};
+  return {render, compare, selected, describe, visibleFacts, moveName, tileName, gapText, detail, mountDetail};
 })();

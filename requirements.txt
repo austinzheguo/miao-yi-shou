@@ -1,4 +1,4 @@
-# CPython 3.12. The native game-state binding is separate from the Prism model.
+# CPython 3.12. Miai C 2612 via the local Mikiri projector and PyTorch.
 riichi @ https://github.com/shinkuan/Akagi/releases/download/v0.1.1-libriichi/riichi-0.1.1-cp312-none-win_amd64.whl#sha256=cbb1e64af7e4c62e4fd66869863db7bd1cc17f78276088da2e835f0c28956d95 ; sys_platform == "win32"
 riichi @ https://github.com/shinkuan/Akagi/releases/download/v0.1.1-libriichi/riichi-0.1.1-cp312-cp312-manylinux_2_34_x86_64.whl#sha256=ac1d9b77a6f107ca31b9e5941252178d109e9b9b3b30970445c2f7734468df99 ; sys_platform == "linux"
 riichi @ https://github.com/shinkuan/Akagi/releases/download/v0.1.1-libriichi/riichi-0.1.1-cp312-cp312-macosx_11_0_arm64.whl#sha256=553e24618b35b99d68ad21807f21b7d389666f47435afaf5baee3603e826a945 ; sys_platform == "darwin" and platform_machine == "arm64"
@@ -8,3 +8,4 @@ riichienv==0.4.12
 fastapi==0.168.0
 uvicorn==0.56.0
 pydantic==2.14.4
+torch>=2.11,<2.12

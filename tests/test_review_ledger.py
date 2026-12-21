@@ -174,7 +174,7 @@ class LedgerTests(unittest.TestCase):
 
     def test_post_kan_indicator_is_hidden_from_author_until_next_action(self):
         # RiichiEnv appends dora then dahai after one discard action. The
-        # author's Prism input ends at tsumo, opponents see both events.
+        # author's Miai input ends at tsumo, opponents see both events.
         for kind in ("daiminkan", "kakan", "ankan"):
             draw = dict(type="tsumo", actor=1, pai="7s")
             marker = dict(type="dora", dora_marker="F")
@@ -217,6 +217,12 @@ class LedgerTests(unittest.TestCase):
             views = []
 
             def capture(rows):
+                for view, _, _ in rows:
+                    cutoff = getattr(view, "decision_end", len(view.events))
+                    visible = [json.loads(e) for e in view.events[:cutoff]]
+                    if seat == 2 and visible[-1]["type"] == "dahai" and visible[-1].get("pai") == "F":
+                        self.assertEqual(visible[-2], dict(type="dora", dora_marker="E"))
+                        self.assertEqual(visible[-3]["pai"], "?")
                 views.extend(markers(view) for view, _, _ in rows)
                 return [{"candidates": []} for _ in rows]
 

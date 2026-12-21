@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-魂天道场 · 单步 500 盘同牌山配对蒙特卡洛验算工具 (sim_turn.py)
+喵之一手 · 单步 500 盘同牌山配对蒙特卡洛验算工具 (sim_turn.py)
 
 支持格式：雀魂 JSON / 天凤 JSON / 天凤 .mjlog/.xml（复用 review_paipu.py 统一解析）
 原理：
   提取指定局指定巡本家的真实 14 张手牌、宝牌指示牌、场风/本场/供托与四家点数，
-  构造 500 组完全相同的随机牌山，由 4× Epsilon-Prism v760 AI（默认雀豪 master，可选魂天/雀圣/雀杰）
+  构造 500 组完全相同的随机牌山，由 4× Miai C 2612 AI（默认雀豪 master，可选魂天/雀圣/雀杰）
   强制对比候选切牌并打完本局，输出和了率、自摸数、放铳率、立直率、和牌均点、局均净点与 t 检验结论。
 
 用法示例：
@@ -27,9 +27,9 @@ PROJECT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT_DIR))
 
 import riichienv
-from prism_engine import (
+from mahjong_engine import (
     DIFFICULTY_PRESETS,
-    PrismModel,
+    MiaiModel,
     TILE_NAMES_37,
     PlayerView,
     match_idx_to_legal,
@@ -139,7 +139,7 @@ def mjai_hand_to_tids136(hand_mjai: List[str], dora_mjai: str) -> Tuple[List[int
 
 
 def run_paired_simulation(
-    model: PrismModel,
+    model: MiaiModel,
     snap: dict,
     choices_mjai: List[str],
     trials: int = 500,
@@ -263,7 +263,7 @@ def run_paired_simulation(
         return rows
 
     diff_label = DIFFICULTY_PRESETS.get(difficulty, {}).get("short", difficulty)
-    print("简化模拟会把所选手牌设为庄家起手，之前的牌河和对手行为不参与计算。复现原局面请使用道场的牌谱接管。")
+    print("简化模拟会把所选手牌设为庄家起手，之前的牌河和对手行为不参与计算。复现原局面请使用喵之一手的牌谱接管。")
     print(f"=== 同牌山配对蒙特卡洛验算 ({trials} 组 · 全员 {diff_label} AI) ===")
     print(f"局面: R{snap['round_idx']:02d} {snap['label']} T{snap['turn']:02d} | 宝牌指示: {snap['dora_marker']} | 手牌: {' '.join(snap['hand_mjai'])}")
     print(f"对比切牌: {' vs '.join(choices_mjai)}\n")
@@ -331,7 +331,7 @@ def main() -> int:
     game = load_paipu_bytes(args.input.read_bytes())
     snap = extract_turn_snapshot(game, args.round, args.turn, seat=args.seat)
     choices = [normalize_tile_arg(t) for t in args.tiles]
-    model = PrismModel.get()
+    model = MiaiModel.get()
     run_paired_simulation(model, snap, choices, trials=args.trials, difficulty=args.ai)
     return 0
 

@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import riichienv
 from dojo_rules import make_env
 
-from prism_engine import TILE_NAMES_37, PlayerView, mjai_to_deaka, tile136_to_mjai
+from mahjong_engine import TILE_NAMES_37, PlayerView, mjai_to_deaka, tile136_to_mjai
 
 WIND_CN = ["东", "南", "西", "北"]
 BAKAZE_MAP = {"E": "东", "S": "南", "W": "西", "N": "北"}
@@ -98,6 +98,7 @@ def replay_env_to_steps(
     env = make_env(mode, seed, ruleset)
     obs_map = env.reset(**init_state) if init_state else env.reset()
     states = [PlayerView(i, quick_eval=False) for i in range(4)]
+    for state in states: state.game_mode = mode
     step_id = 0
     synced = [-1, -1, -1, -1]
     total_steps = len(steps)
@@ -394,28 +395,42 @@ def _hand_to_136(hand_mjai: List[str]) -> List[int]:
     return out
 
 
-def _ukeire_for_hand(hand_mjai: List[str], visible_cnt: List[int]) -> Tuple[int, set, int]:
-    """Return (shanten, effective_t34_set, remaining_effective_tiles) for a 3k+1 closed hand."""
+def _ukeire_for_hand(hand_mjai: List[str], visible_cnt: List[int], *,
+                     cache: Optional[dict] = None, waits_only: bool = False) -> Tuple[int, set, int]:
+    """Return shanten, effective tile types and live count for a 3k+1 hand.
+
+    Hand composition alone determines shanten and structural improvements.
+    The number of available copies depends on the current public table.
+    """
     h136 = _hand_to_136(hand_mjai)
     if not h136:
         return 6, set(), 0
-    sh = int(riichienv.calculate_shanten(h136))
-    if sh < 0:
+    # _hand_to_136 assigns consecutive IDs per type, ignoring red and order.
+    key = tuple(sorted(h136))
+    cached = cache.get(key) if cache is not None else None
+    if cached is None:
+        sh, improving = int(riichienv.calculate_shanten(h136)), None
+        if cache is not None:
+            cache[key] = (sh, improving)
+    else:
+        sh, improving = cached
+    if sh < 0 or (waits_only and sh != 0):
         return sh, set(), 0
-    in_hand = set(h136)
-    eff = set()
-    rem_total = 0
-    for t34 in range(34):
-        rem = 4 - visible_cnt[t34]
-        if rem <= 0:
-            continue
-        cand_tid = next((t34 * 4 + k for k in range(4) if (t34 * 4 + k) not in in_hand), -1)
-        if cand_tid < 0:
-            continue
-        if int(riichienv.calculate_shanten(h136 + [cand_tid])) < sh:
-            eff.add(t34)
-            rem_total += rem
-    return sh, eff, rem_total
+
+    if improving is None:
+        # A wait check after discarding can cache just shanten. Only expand
+        # the draw candidates if we later need this shape's ukeire.
+        counts = [0] * 34
+        for tid in h136:
+            counts[tid // 4] += 1
+        improving = tuple(
+            t for t, n in enumerate(counts)
+            if n < 4 and int(riichienv.calculate_shanten(h136 + [t * 4 + n])) < sh
+        )
+        if cache is not None:
+            cache[key] = (sh, improving)
+    eff = {t for t in improving if visible_cnt[t] < 4}
+    return sh, eff, sum(4 - visible_cnt[t] for t in eff)
 
 
 def _tile_hazard_against_riichi(pai: str, genbutsu: set, visible_cnt: List[int]) -> float:
@@ -458,6 +473,8 @@ def compute_kyoku_luck(
          dead-wall wait surprise, opponent win scarcity surprise (deal-in/tsumo AOE),
          and non-genbutsu push survival.
     """
+    # One cache per seat and hand. No replay data survives this calculation.
+    shape_cache = {}
     hands: List[List[str]] = [[], [], [], []]
     melds_tiles: List[List[str]] = [[], [], [], []]
     visible_cnt = [0] * 34
@@ -510,7 +527,7 @@ def compute_kyoku_luck(
     def _true_waits_for_hand(h_list: List[str]) -> Tuple[bool, int, int]:
         if len(h_list) % 3 != 1:
             return False, 0, 0
-        sh, eff_set, w_vis = _ukeire_for_hand(h_list, visible_cnt)
+        sh, eff_set, w_vis = _ukeire_for_hand(h_list, visible_cnt, cache=shape_cache, waits_only=True)
         if sh != 0:
             return False, 0, 0
         w_real = sum(max(0, unseen_wall[idx]) for idx in eff_set if 0 <= idx < 34)
@@ -534,6 +551,8 @@ def compute_kyoku_luck(
             _add_vis(dm)
             h136 = _hand_to_136(hands[seat])
             init_shanten = int(riichienv.calculate_shanten(h136)) if h136 else 3
+            if h136:
+                shape_cache[tuple(sorted(h136))] = (init_shanten, None)
             if init_shanten == 0:
                 tenpai_turn = 0
                 _, tenpai_vis_waits, tenpai_live_waits = _true_waits_for_hand(hands[seat])
@@ -552,7 +571,7 @@ def compute_kyoku_luck(
             live_left = max(0, live_left - 1)
             opp_turns[a] += 1
             if a == seat and len(hands[seat]) % 3 == 1:
-                sh_b, eff_set, u_rem = _ukeire_for_hand(hands[seat], visible_cnt)
+                sh_b, eff_set, u_rem = _ukeire_for_hand(hands[seat], visible_cnt, cache=shape_cache)
                 any_opp_r = any(riichi_declared[o] for o in range(4) if o != seat)
                 if sh_b >= 1 and not (any_opp_r and sh_b >= 2) and eff_set:
                     r_unseen = max(14, live_left + 1 + 39)
@@ -734,7 +753,7 @@ def aggregate_game_luck(round_lucks: List[int]) -> int:
 
 
 def compute_macro_play_bonus(overall_luck: int, rank: int, final_score: int, deal_ins: int) -> Tuple[int, str]:
-    """Macro narrative tag with zero score distortion (Skill Score stays 100% pure Prism Q-loss)."""
+    """Macro narrative tag with zero score distortion (Skill Score stays 100% pure Miai C Q-loss)."""
     if overall_luck < 60:
         if rank == 1:
             return 0, "逆天改命"

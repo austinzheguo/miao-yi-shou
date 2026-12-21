@@ -54,7 +54,7 @@ class AvoidFourTests(unittest.TestCase):
 
     def test_choose_both_roles_without_reusing_hidden_hands(self):
         fake = SimpleNamespace(hw_profile={"prefetch_depth": 1, "batch_rounds": 1})
-        with patch("puzzle_gen.PrismModel.get", return_value=fake):
+        with patch("puzzle_gen.MiaiModel.get", return_value=fake):
             bank = PuzzleBank()
         bank._rollout_batch_rounds = Mock(side_effect=AssertionError("pool is sufficient"))
         bank._sample_target_turn = Mock(return_value=8)

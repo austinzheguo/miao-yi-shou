@@ -1,0 +1,98 @@
+#syncDialog {
+  --mint:#91e6cf; --gold:#ffdc9e; --muted:#aec5d0; --line:#7396aa42;
+  max-width:98vw; width:min(940px,96vw); height:min(875px,94dvh); max-height:97dvh;
+  padding:0; margin:auto; border-radius:17px; border:1px solid #557483;
+  background:#0d202d; color:#edf6fa; color-scheme:dark; box-shadow:0 20px 100px #000a;
+  font:14px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  overflow:hidden; font-variant-numeric:tabular-nums;
+}
+#syncDialog::backdrop {background:#040e18bf;backdrop-filter:blur(5px)}
+#syncDialog[open],#syncDialog .as-main {display:flex;flex-direction:column}
+#syncDialog [hidden] {display:none!important}
+#syncDialog header,#syncDialog footer {flex:none;background:#112a39;padding:14px 22px}
+#syncDialog header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);
+  background:linear-gradient(110deg,#163b43,#132938 68%)}
+#syncDialog header small {color:var(--mint);font-size:13px;letter-spacing:1px}
+#syncDialog h2 {font-size:22px;margin:2px 0 0;line-height:1.3;font-weight:650}
+#syncDialog footer {font-size:12px;color:var(--muted);padding-block:10px;border-top:1px solid var(--line)}
+#syncDialog .as-main {overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:16px 22px 8px;gap:12px}
+#syncDialog .as-main>* {flex:none}
+#syncDialog :is(button,select) {
+  font:inherit;line-height:1.35;max-width:100%;padding:8px 13px;color:#e4f0f4;
+  background:#193749;border:1px solid #456071;border-radius:8px;cursor:pointer;transition:background .15s;
+}
+#syncDialog button {font-weight:600}
+#syncDialog :is(button,select):not(:disabled):hover {filter:brightness(1.22)}
+#syncDialog :is(button,select,summary):focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+#syncDialog :is(button,select):disabled {opacity:.55;cursor:default}
+#syncDialog button.as-primary {background:linear-gradient(145deg,#ffe6b3,#ecbb77);border-color:#f7dba8;color:#38280e}
+#syncDialog .as-line {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#syncDialog .as-fill {flex:1}
+#syncDialog p {margin:6px 0;font-size:13px;color:var(--muted)}
+#syncDialog summary {color:var(--mint);font-size:13px;cursor:pointer;width:fit-content}
+#syncDialog details[open] {padding:8px 12px;border:1px solid var(--line);border-radius:8px}
+#syncDialog details #as-saved {font-size:13px}
+#syncDialog .as-metrics {
+  display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:1px;
+  background:#7396aa2e;border:1px solid var(--line);border-radius:11px;overflow:hidden;
+}
+#syncDialog .as-metrics>div {padding:11px 16px;background:#132e3e}
+#syncDialog .as-metrics>div:first-child {background:#153c40}
+#syncDialog .as-metrics b {display:block;font-size:24px;color:var(--gold);line-height:1.4}
+#syncDialog .as-metrics>div:first-child b {color:var(--mint)}
+#syncDialog .as-metrics small {color:#c1d9dc;font-size:16px;font-weight:500}
+#syncDialog .as-metrics span {font-size:13px;color:#c7dce6}
+#syncDialog .as-caption,#syncDialog #as-count,#syncDialog .as-detail {font-size:12px;color:var(--muted)}
+#syncDialog .as-caption {margin-top:7px}
+#syncDialog #as-task,#syncDialog #as-error {font-size:13px;padding:9px 13px;border-radius:9px;background:#123834;border:1px solid #316157}
+#syncDialog #as-task b {color:var(--mint)}
+#syncDialog #as-task[data-stage=error],#syncDialog #as-error,#syncDialog #as-task[data-stage=warning] {background:#392a26;border-color:#775149;color:#ffceb5}
+#syncDialog #as-task[data-stage=error] b,#syncDialog #as-task[data-stage=warning] b {color:var(--gold)}
+#syncDialog progress {display:block;accent-color:#6fd8ba;width:100%;height:8px;margin-top:5px}
+#syncDialog .as-tools strong {font-size:16px;margin-right:4px}
+#syncDialog .as-tools :is(select,button),#syncDialog .as-nav button {padding:5px 10px;font-size:13px}
+#syncDialog #as-list {flex:1 0 155px;overflow:auto;border:1px solid var(--line);border-radius:10px;scrollbar-color:#486577 #112531}
+#syncDialog .as-game {display:grid;align-items:center;grid-template-columns:1.45fr .85fr 1.45fr auto;
+  padding:10px 16px;gap:12px;border-bottom:1px solid var(--line)}
+#syncDialog .as-game:last-child {border:0}
+#syncDialog .as-game:nth-child(odd) {background:#112937}
+#syncDialog .as-game:hover {background:#173846}
+#syncDialog .as-game b {font-size:14px;font-weight:600}
+#syncDialog .as-game small {display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#syncDialog .as-game>div:nth-child(3) b {color:var(--gold)}
+#syncDialog .as-game[data-state=ready]>div:nth-child(3) b {color:var(--mint)}
+#syncDialog .as-game>div:last-child {text-align:right;min-width:80px}
+#syncDialog .as-game button {padding:6px 14px;background:#1d484a;border-color:#42766e;color:#a4f0d9}
+#syncDialog .as-game button span {margin-left:6px}
+#syncDialog .as-nav {justify-content:center;font-size:13px;color:var(--muted);gap:18px}
+#syncDialog .as-empty {color:var(--muted);text-align:center;padding:36px 12px}
+@media(max-width:720px) {
+  #syncDialog header,#syncDialog .as-main,#syncDialog footer {padding:10px 12px}
+  #syncDialog .as-main {gap:10px}
+  #syncDialog .as-line {gap:6px}
+  #syncDialog .as-config>.as-line {display:grid;grid-template-columns:1fr 1fr}
+  #syncDialog .as-config .as-fill {display:none}
+  #syncDialog :is(button,select) {padding:8px 6px;font-size:13px}
+  #syncDialog h2 {font-size:19px}
+  #syncDialog .as-metrics {grid-template-columns:repeat(6,1fr)}
+  #syncDialog .as-metrics>div {grid-column:span 2;padding:6px 8px}
+  #syncDialog .as-metrics>div:nth-child(n+4) {grid-column:span 3}
+  #syncDialog .as-metrics b {font-size:18px}
+  #syncDialog .as-metrics span,#syncDialog .as-metrics small {font-size:11px}
+  #syncDialog .as-game {padding:9px;gap:4px;grid-template-columns:1.55fr .85fr 1.2fr auto}
+  #syncDialog .as-game>div:last-child {min-width:44px}
+  #syncDialog .as-game button {padding:6px}
+  #syncDialog .as-game button span {display:none}
+  #syncDialog .as-game b {font-size:12px}
+  #syncDialog .as-game small {font-size:11px}
+  #syncDialog .as-tools strong {font-size:14px}
+  #syncDialog .as-tools :is(select,button) {padding:5px}
+  #syncDialog footer {font-size:11px}
+}
+@media(max-width:495px) {
+  #syncDialog #as-list {min-height:210px}
+  #syncDialog .as-game {grid-template-columns:minmax(110px,1.5fr) .85fr 1fr;position:relative;align-items:start}
+  #syncDialog .as-game>div:nth-child(3) {grid-column:1/3;grid-row:2;display:flex;gap:7px;align-items:center}
+  #syncDialog .as-game>div:last-child {grid-column:3;grid-row:1/3;align-self:center}
+  #syncDialog .as-game button {padding:7px 12px}
+}

@@ -11,7 +11,7 @@ from majsoul_bridge import (
     _is_reaction_phase,
     _synthesize_wall_from_events,
 )
-from prism_engine import tile136_to_mjai
+from mahjong_engine import tile136_to_mjai
 
 
 _TILE_NAMES = tuple(map(tile136_to_mjai, range(136)))

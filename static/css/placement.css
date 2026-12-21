@@ -1,4 +1,4 @@
-/* Public scoreboard, kept separate from Prism's action grades. */
+/* Public scoreboard, kept separate from Miai C's action grades. */
 .rk-panel, .rk-history {
   --rise: #94e3c2;
   --fall: #ffada0;

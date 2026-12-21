@@ -1,7 +1,9 @@
 // Only paired matches reaching a real terminal state contribute. Keep these
 // samples out of the hand-level analysis, action ratings and training score.
 const MatchStudy = (() => {
-  const counts = [10, 40, 100, 200];
+  const policy=()=>typeof ModelUI==="undefined"?"miai":ModelUI.rollout();
+  const modelName=id=>"Miai C";
+  const defaultCount=()=>typeof Precision==="undefined"?200:Precision.target;
   const modes = ["public","original"];
   const keyOf = (mode, a, b) => [mode,a,b].join("-");
   const rowKey = (v, mode) => keyOf(mode,v.best.action_idx,v.other.action_idx);
@@ -15,7 +17,7 @@ const MatchStudy = (() => {
 
   function validate(results, options) {
     const ids = new Set(options.map(o=>o.action_idx));
-    // The review and import paths both pass candidates in Prism order.
+    // The review and import paths both pass candidates in Miai C order.
     // Only comparisons against the first candidate are reachable in the UI.
     const best = options[0]?.action_idx;
     const invalid = () => {throw new Error("终局推演存档的候选或配对统计无效");};
@@ -30,12 +32,13 @@ const MatchStudy = (() => {
           !["mjsoul","tenhou"].includes(a.ruleset) || (ruleset && ruleset!==a.ruleset) ||
           a.other_idx!==b.action_idx || b.other_idx!==a.action_idx ||
           key!==keyOf(a.perspective,a.action_idx,b.action_idx) ||
+          (a.rollout_model||"miai")!==(b.rollout_model||"miai") ||
           a.n_rollouts!==b.n_rollouts || a.n_attempted!==b.n_attempted) invalid();
       ruleset=a.ruleset;
       const n=a.n_rollouts;
       for (const r of [a,b]) {
         if (r.horizon!=="match" || !Number.isInteger(n) || n<0 || n>200 ||
-            !Number.isInteger(r.n_attempted) || r.n_attempted<n || r.n_attempted>200 ||
+            !Number.isInteger(r.n_attempted) || r.n_attempted<n || r.n_attempted>600 ||
             !Number.isInteger(r.continued) || r.continued<0 || r.continued>n ||
             !Number.isSafeInteger(r.score_total) || Math.abs(r.score_total)>1000000*n ||
             !Number.isSafeInteger(r.adjustment_total) || Math.abs(r.adjustment_total)>1100*n ||
@@ -94,7 +97,7 @@ const MatchStudy = (() => {
     const saved=(id,scope=mode)=>pz.match_results?.[keyOf(scope,v.best.action_idx,id)]?.first.n_rollouts>0;
     const busy=running(pz), waiting=["computing","partial"].includes(pz.deep_status);
     const canRun=pz.puzzle_id || pz.replay?.seed!=null;
-    const limit=pz._terminalN||40;
+    const limit=defaultCount();
     const locked=busy?" disabled":"";
     const runButton=busy ? '<button class="rk-retry ms-stop" type="button" data-match="stop">停止推演</button>'
       : canRun ? '<button type="button" class="rk-retry ms-start" data-match="run" '+(waiting?"disabled":"")+'>推演到终局</button>' : "";
@@ -104,15 +107,16 @@ const MatchStudy = (() => {
       '<select data-rk="compare" aria-label="终局对照打法"'+locked+'>'+other+'</select></div>'+
       '<div class="rk-line ms-settings"><select data-rk="scope" aria-label="终局视角"'+locked+'>'+
       modes.map((m,i)=>'<option value="'+m+'" '+(mode===m?"selected":"")+'>'+["实战视角","原局手牌"][i]+(saved(v.other.action_idx,m)?" ✓":"")+'</option>').join("")+
-      '</select><select data-rk="count" aria-label="配对组数"'+locked+'>'+
-      counts.map(n=>'<option '+(limit===n?"selected":"")+' value="'+n+'">'+n+' 组</option>').join("")+'</select>'+runButton+'</div>';
+      '</select><span>固定 '+limit+' 组</span>'+runButton+'</div>';
     if (!canRun) html+='<small>该题缺少回放信息，只能查看已保存的结果。</small>';
     if (waiting) html+='<p>本局精算结束或取消后可开始。</p>';
-    if (busy) html+='<p role="status">正在比较 '+job.title+' · '+job.done+' / '+job.n+' 组 · <span data-match-time>'+Math.floor((Date.now()-job.since)/1000)+'</span> 秒</p><progress max="'+job.n+'" value="'+job.done+'"></progress>';
+    if (busy) html+='<p role="status">'+modelName(job.model)+' 正在比较 '+job.title+' · '+job.done+' / '+job.n+' 组 · <span data-match-time>'+Math.floor((Date.now()-job.since)/1000)+'</span> 秒</p><progress max="'+job.n+'" value="'+job.done+'"></progress>';
     if (pz._terminalError && !busy && pz._terminalErrorKey===key) html+='<p class="rk-warn">'+escape(pz._terminalError)+'</p>';
     const pair=busy && job.key===key ? job.partial : pz.match_results?.[key];
     if (pair) {
+      html+='<small class="engine-result">本次结果 · '+modelName(pair.first.rollout_model)+'</small>';
       const {first:a,second:b}=pair, n=a.n_rollouts;
+      if(typeof Precision!=="undefined")html+=Precision.status(a);
       const celestial=profile.level==="魂天", unit=celestial?"魂珠":"pt", precision=celestial?3:1;
       const table=RankPoints.table(profile.level,profile.room,ctx.east,profile.all);
       const cmp=comparison(pair,table,celestial);
@@ -131,7 +135,7 @@ const MatchStudy = (() => {
           html+='<p class="rk-warn">样本有限或差异不够稳定，暂不据此判断优劣。</p>';
       } else html+='<p>暂无成对完成的终局样本。</p>';
     }
-    return html+'<small>两种打法共用同批局面，四家按 Prism 首选继续到整场结束，含连庄与延长。'+
+    return html+'<small>两种打法共用同批局面，四家按 '+modelName(busy?job.model:policy())+' 首选继续到整场结束，含连庄与延长。'+
       (mode==="original"?"固定这手的三家暗牌。":"从公开信息估计暗牌。")+samplingNote(pz.board,mode)+
       '前期局面耗时较长，可随时停止。段位点按「段位点」设置逐场换算，不含升降段或保底。抽样误差不含对手建模偏差，不改变操作分。</small>';
   }
@@ -149,8 +153,8 @@ const MatchStudy = (() => {
     if (job || pz!==pzData || !pzRevealed || ["computing","partial"].includes(pz.deep_status)) return;
     const v=decisionReview.selected(pz,pick);
     if (!v) return;
-    const mode=pz._terminalMode||"public", n=pz._terminalN||40;
-    const task=job={pz,since:Date.now(),key:rowKey(v,mode),n,done:0,title:name(v.best)+" / "+name(v.other)};
+    const mode=pz._terminalMode||"public", n=defaultCount();
+    const task=job={pz,model:policy(),since:Date.now(),key:rowKey(v,mode),n,done:0,title:name(v.best)+" / "+name(v.other)};
     pz._terminalError=null;
     pz._terminalErrorKey=task.key;
     stopPuzzlePoll();
@@ -173,6 +177,7 @@ const MatchStudy = (() => {
         if (job!==task) return;
         const timer=document.querySelector("#pzPlacement [data-match-time]");
         if(timer) timer.textContent=Math.floor((Date.now()-task.since)/1000);
+        if(response.status==="error"&&response.data?.error?.includes?.("有效配对"))return fail(response.data.error);
         if (!["partial","ready","computing"].includes(response.status)) return fail("本次推演中断，请重新尝试。");
         if(response.progress) task.done=response.progress[0];
         if(response.status==="ready" && !response.data) return fail("本次推演未返回结果。");
@@ -186,6 +191,8 @@ const MatchStudy = (() => {
               const previous=pz.match_results?.[task.key]?.first.n_rollouts;
               pz._terminalError="本次 "+pair.first.n_attempted+" 组均未成对完成。"+
                 (previous?"已保留上次 "+previous+" 组有效结果。":"请重新推演。");
+            } else if(pair.first.n_rollouts!==n) {
+              return fail("有效配对不足 "+n+" 组，已保留上次完整结果。");
             } else {
               pz.match_results??={};
               delete pz.match_results[task.key];
@@ -211,6 +218,7 @@ const MatchStudy = (() => {
       const data=await res.json();
       if(task!==job) { if(data.analysis_id) cancelDeepJob(data.analysis_id); return; }
       task.id=data.analysis_id;
+      task.model=data.rollout_model||"miai";
       if(!res.ok || !task.id || data.horizon!=="match") return fail(typeof data.detail==="string"?data.detail:"无法开始终局推演，请确认本机服务与界面版本一致。");
       await poll();
     } catch { fail("终局推演请求失败，请检查本机服务。"); }

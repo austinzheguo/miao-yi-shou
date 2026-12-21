@@ -10,7 +10,7 @@ from intent_analyzer import (
     _collect_paired_world, _empty_stats, _summarize_rollout_stats, analyze_puzzle_options,
 )
 from majsoul_bridge import _synthesize_wall_from_events
-from prism_engine import TILE_NAMES_37
+from mahjong_engine import TILE_NAMES_37
 
 
 def south_four(draw, scores):
@@ -31,7 +31,7 @@ def south_four(draw, scores):
 
 
 def analyze(env, options, *, take_ron=False, perspective="original", n=1, on_partial=None):
-    # Use real legal actions and settlements with deterministic non-Prism
+    # Use real legal actions and settlements with deterministic non-Miai
     # continuation play. If ron is disabled all players simply draw/discard.
     def choose(state, _seat, _mode, legal):
         if take_ron and any(a.action_type == riichienv.ActionType.RON for a in legal):
@@ -45,7 +45,8 @@ def analyze(env, options, *, take_ron=False, perspective="original", n=1, on_par
                             evaluate_batch_indices=lambda items: [choose(*item) for item in items])
     events = env.mjai_log[1:]
     board = rotate_kyoku_state(reconstruct_kyoku_state(events), 3)
-    with patch("intent_analyzer.PrismModel.get", return_value=model), \
+    model.prime=lambda *_:True
+    with patch("miai_policy.Policy",return_value=model), patch("miai_policy.batch_budget",return_value=20), patch("intent_analyzer.MiaiModel.get", return_value=model), \
             patch("intent_analyzer.random.randint", return_value=3422):
         return analyze_puzzle_options(env, events, 3, board, options, n_rollouts=n,
                                       perspective=perspective, on_partial=on_partial)
@@ -78,7 +79,7 @@ class RankRolloutTests(unittest.TestCase):
         previews = []
         rows = analyze(env, [{"action_idx": 43, "mjai_type": "hora"}], n=12, perspective="public",
                        on_partial=lambda data, *_: previews.append(data[43]["placement"]))
-        self.assertEqual(previews, [{"counts": [10, 0, 0, 0], "paired": {}}])
+        self.assertEqual(previews, [{"counts": [2, 0, 0, 0], "paired": {}}])
         self.assertEqual(rows[43]["placement"], {"counts": [12, 0, 0, 0], "paired": {}})
         self.assertEqual(rows[43]["mean_delta"], 49000)
         self.assertEqual(env.scores(), [31000, 25600, 23000, 19400])

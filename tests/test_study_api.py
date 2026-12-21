@@ -14,7 +14,7 @@ from pydantic import ValidationError
 import paipu_store as store
 import server
 import study_progress
-from prism_engine import riichienv_action_to_idx
+from mahjong_engine import riichienv_action_to_idx
 from puzzle_gen import PuzzleBank
 
 
@@ -45,6 +45,9 @@ def choices(state, seat, difficulty, legal):
 
 class StudyApiTests(unittest.TestCase):
     def setUp(self):
+        # These fixtures assert native Miai grades and mock only Miai.
+        # Keep their results deterministic on machines with Mikiri installed.
+
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.multiple(
             store, REPLAYS_DIR=self.root, INDEX_PATH=self.root / "index.json",
@@ -57,7 +60,7 @@ class StudyApiTests(unittest.TestCase):
         self.seat = dict(seat=1, by_topic={"call": dict(decisions=1, bad_count=1)}, bads=[self.bad])
         self.entry = dict(id="local-study", category="majsoul", source="majsoul", ruleset="mjsoul",
                           game_mode="4p-red-east", score_version=server.SCORE_VERSION,
-                          ledger_version=server.LEDGER_VERSION, model_tag=server.PrismModel.tag,
+                          ledger_version=server.LEDGER_VERSION, model_tag=server.MiaiModel.tag,
                           pov_seat=1, rel_path="test.json", seats=[dict(deepcopy(self.seat), seat=0), self.seat])
         self.raw = self.root / self.entry["rel_path"]
         self.raw.write_bytes(json.dumps(record()).encode())
@@ -67,7 +70,7 @@ class StudyApiTests(unittest.TestCase):
         # and background queue submission are replaced.
         bank = PuzzleBank.__new__(PuzzleBank)
         bank.start_worker = Mock()
-        bank.model = SimpleNamespace(tag=server.PrismModel.tag, evaluate_state=choices)
+        bank.model = SimpleNamespace(tag=server.MiaiModel.tag, evaluate_state=choices)
         bank._store_job_meta = Mock()
         bank._enqueue_analysis = lambda puzzle, *args, **kwargs: puzzle
         self.bank = self.enterContext(patch.object(server, "get_puzzle_bank", return_value=bank))

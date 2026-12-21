@@ -9,7 +9,7 @@ from intent_analyzer import (
     _forced_action, _opt_to_mjai, _summarize_rollout_stats,
     _win_hand_points, analyze_puzzle_options,
 )
-from prism_engine import TILE_NAMES_37, is_near_best, tile136_to_mjai
+from mahjong_engine import TILE_NAMES_37, is_near_best, tile136_to_mjai
 from puzzle_gen import PuzzleBank
 
 
@@ -75,7 +75,7 @@ class PuzzleCompatibilityTests(unittest.TestCase):
         model = SimpleNamespace(hw_profile={"rollout_chunk_cap": 10}, _encode_pool=SimpleNamespace(map=map))
         options = [{"action_idx": i, "mjai_type": "hora", "q_diff": gap}
                    for i, gap in enumerate([0, .8, 3])]
-        with patch("intent_analyzer.PrismModel.get", return_value=model):
+        with patch("intent_analyzer.MiaiModel.get", return_value=model):
             result = analyze_puzzle_options(env, env.mjai_log[1:], 0, {}, options, n_rollouts=12)
         for row in result.values():
             self.assertEqual(row["n_rollouts"], 12)
@@ -85,7 +85,7 @@ class PuzzleCompatibilityTests(unittest.TestCase):
     def test_immediate_win_is_actually_played(self):
         env, _ = initial([0, 1, 4, 5, 8, 9, 12, 13, 17, 18, 20, 21, 24, 25])
         model = SimpleNamespace(hw_profile={"rollout_chunk_cap": 80}, _encode_pool=SimpleNamespace(map=map))
-        with patch("intent_analyzer.PrismModel.get", return_value=model):
+        with patch("intent_analyzer.MiaiModel.get", return_value=model):
             result = analyze_puzzle_options(env, env.mjai_log[1:], 0, {},
                                             [{"action_idx": 43, "mjai_type": "hora"}], n_rollouts=1)
         self.assertEqual(result[43]["win_rate"], 100)
@@ -168,7 +168,7 @@ class PuzzleCompatibilityTests(unittest.TestCase):
 
     def test_rank_after_adding_reaches_and_actual_move(self):
         model = SimpleNamespace(tag="test", is_cuda=False, hw_profile={"prefetch_depth": 1, "batch_rounds": 1})
-        with patch("puzzle_gen.PrismModel.get", return_value=model):
+        with patch("puzzle_gen.MiaiModel.get", return_value=model):
             bank = PuzzleBank()
         env, ob = initial([0, 1, 4, 5, 8, 9, 12, 13, 16, 17, 20, 21, 24, 25])
         opts = [candidate(idx, gap) for idx, gap in

@@ -9,7 +9,7 @@ TOPICS = ("win", "riichi", "call", "kan", "special", "pressure", "discard")
 def decision_topic(candidates, pressure):
     """One opportunity per choice, whether taken or declined.
 
-    Prism represents riichi discards as 100 + tile and folds the three
+    Miai C represents riichi discards as 100 + tile and folds the three
     types of kan into slot 42. A pass belongs to a response window.
     """
     slots = {choice["idx"] for choice in candidates}

@@ -16,14 +16,14 @@ function setup() {
       getItem: k=>storage.get(k), setItem:(k,v)=>storage.set(k,v), removeItem:k=>storage.delete(k),
     },
     confirm:()=>true, showToast() {}, alert() {}, clearBotTimer() {}, afterStateUpdate() {},
-    fetch:async()=>({ok:true, json:async()=>({})}), console,
+    fetch:async()=>({ok:true, json:async()=>({state_token:"mock:1"})}), console,
   });
   const run = s=>vm.runInContext(s,ui);
-  for (const file of ["table.js","puzzle.js","paipu_lib.js","app.js"]) {
+  for (const file of ["table.js","play.js","puzzle.js","paipu_lib.js","app.js"]) {
     const src=fs.readFileSync(path.join(__dirname,"../static/js",file),"utf8");
     run(src.split('mountTableStage("playTableWrap"')[0]);
   }
-  run("renderSharedTable=()=>{}; switchTab=tab=>{activeTab=tab}; showToast=()=>{}");
+  run("render=afterStateUpdate=renderSharedTable=()=>{}; switchTab=tab=>{activeTab=tab}; showToast=()=>{}");
   const init=(types,gaps,seed,extra={})=>{
     const options=types.map((t,i)=>({
       action_idx:i, mjai_type:t, label:t, q:-gaps[i], letter:"ABCD"[i],
@@ -265,4 +265,24 @@ test("background puzzle or live play cannot consume library keys", () => {
   ui.document.querySelector=()=>null;
   ui.document.key({key:"1",preventDefault(){}});
   assert.equal(run("puzzlePractice.length"),1);
+});
+
+test("lost takeover response counts as assistance only for a confirmed replacement", async () => {
+  for (const confirmed of [true, false]) {
+    const {run,init,ui}=setup();
+    const target=init(["none","pon"],[0,1],6);
+    run('gState={state_token:"old:4",replay:{seed:100}}');
+    const calls=[];
+    ui.fetch=async url=>{
+      calls.push(url);
+      if (url==="/api/import_game") throw new Error("lost");
+      return {ok:true,json:async()=>({state_token:"new:0",replay:{seed:6,steps:confirmed?[]:[{"0":2}]}})};
+    };
+    await ui.takeOverPuzzleInPlay();
+    assert.equal(!!target.assisted,confirmed);
+    assert.deepEqual(calls,["/api/import_game","/api/state"]);
+    run("activeTab='puzzle'");
+    ui.answerPuzzle("B");
+    assert.equal(run("puzzlePractice.length"),confirmed ? 0 : 1);
+  }
 });

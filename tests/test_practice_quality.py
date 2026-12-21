@@ -25,7 +25,7 @@ def sample(seed, candidates, rank=4, focus="call", turn=8):
 class PracticeQuality(unittest.TestCase):
     def setUp(self):
         model = SimpleNamespace(tag="test", hw_profile={"prefetch_depth": 1, "batch_rounds": 1})
-        with patch("puzzle_gen.PrismModel.get", return_value=model):
+        with patch("puzzle_gen.MiaiModel.get", return_value=model):
             self.bank = PuzzleBank()
 
     def test_deposits_can_only_be_carried_after_a_draw(self):

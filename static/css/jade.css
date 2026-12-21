@@ -1,0 +1,94 @@
+/* The plan uses the same felt, action list, comparison and review as 何切. */
+.j-between,.j-pack,.j-origin,.j-trace {
+ display:flex;align-items:center;justify-content:space-between;gap:8px
+}
+#coachDialog.j-mode:not(.ct-wide){width:min(655px,96vw)}
+#coachDialog.j-mode.ct-wide{grid-template-columns:minmax(0,1fr) clamp(355px,32vw,475px)}
+#coachDialog.j-mode.ct-wide .ct-header h2{font-size:17px}
+#coachDialog .j-between{flex-wrap:wrap}
+.j-meter,.j-day,.j-unit{border:1px solid #53777c;border-radius:11px;padding:14px 15px;background:#183747}
+.j-meter{background:linear-gradient(120deg,#174944,#193748);color:#d9fff1}
+.j-unit b,.j-meter strong,.j-day h3,.j-lesson h3{color:var(--ct-gold);font-size:16px}
+#coachDialog :is(.j-menu,.j-lesson) button{
+ background:#274958;color:#dcf7f2;border:1px solid #4d717e;
+ border-radius:7px;padding:7px 12px;box-shadow:none;line-height:1.35;font-size:13px
+}
+#coachDialog :is(.j-menu) .ct-primary{color:#0c2c2b;background:#93e2c5;font-weight:650;border-color:#b6f1d8}
+.j-menu small,.j-lesson small,.j-details small{font-size:12px;color:#aecbd2;line-height:1.6}
+.j-meter small{color:#cbddd9}
+.j-meter progress{display:block;width:100%;height:7px;margin:10px 0;border:0;appearance:none;border-radius:20px;overflow:hidden;background:#0b2733}
+.j-meter progress::-webkit-progress-bar{background:#0b2733}.j-meter progress::-webkit-progress-value{background:var(--ct-mint)}
+.j-menu .j-review{border:1px solid #a999673d;padding:8px 12px;margin:10px 0;background:#cb9f2d0b;border-radius:8px;color:var(--ct-gold)}
+.j-switch,.j-cal{display:grid;gap:6px}
+.j-switch{grid-template-columns:1fr 1fr 1.2fr;margin:14px 0}
+#coachDialog .j-switch button{padding:9px 1px;background:transparent;border:none;border-bottom:2px solid #375261;border-radius:0;color:var(--ct-tint)}
+#coachDialog .j-switch button[aria-pressed=true]{color:#b2f6dd;border-bottom-color:var(--ct-mint);background:#2f625533}
+.j-cal{grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 13px}
+#coachDialog .j-cal button{background:#163142;border:1px solid #395566;padding:7px 0}
+.j-cal b,.j-cal span,.j-pack small,.j-act small{display:block}
+.j-cal span{font-size:11px;color:var(--ct-tint);margin-top:3px}
+.j-cal b{font:600 16px/1.18 system-ui}
+#coachDialog .j-cal button.j-complete{border-color:#538877;background:#193f40}
+.j-complete span{color:var(--ct-mint)}
+#coachDialog .j-cal button[aria-pressed=true]{border-color:#eac481;color:#ffdc99;background:#42443b}
+.j-day h3,.j-lesson h3{margin:7px 0;font-size:18px}
+.j-day>.j-between,.j-menu .j-hint{color:var(--ct-mint)}
+.j-menu p,.j-lesson p,.j-details p{margin:6px 0 10px;line-height:1.75}
+.j-pack{padding-top:10px;margin-top:10px;border-top:1px solid #48717a77}
+.j-pack>span{flex:1}
+#coachDialog .j-pack button{min-width:70px}
+.j-unit{margin:10px 0;padding:13px 15px;background:#173342}
+.j-unit p{color:#c8dce1}
+.j-trace{font-size:11px;gap:3px;flex-wrap:wrap;margin:10px 0;color:#c1d6e2}
+.j-trace span{display:flex;align-items:center;gap:2px}
+.j-trace small{font-size:10px;line-height:1.2}
+.j-trace .j-reach{border-bottom:2px solid #f4997a;color:#ffbb93}
+.j-trace .tile.sm,.j-act .tile.sm{width:20px;height:27px;margin:0}
+.j-reason{padding:7px 0 4px}
+.j-reason label{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ct-gold)}
+.j-reason input[type=checkbox]{accent-color:#8ad9ba;width:16px;height:16px}
+#coachDialog.j-mode #ctError{overflow-wrap:anywhere}
+#coachDialog.j-mode #ctError ol{margin:6px 0 0;padding-left:1.7em}
+.j-recovered{background:#20504e;color:#dcfbeb;border-radius:7px;padding:10px;margin-bottom:9px}
+#jWhy{width:100%;margin-top:6px;padding:8px;border-radius:6px;border:1px solid #486f80;color:#f6fffa;background:#112d3b;font:inherit}
+#jWhy::placeholder{color:#95b3ba}
+#coachDialog.j-mode .ct-actions{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px}
+#coachDialog.j-mode .ct-option{padding:6px 4px}
+#coachDialog.j-mode .ct-option[aria-pressed=true]{border-color:var(--ct-gold);background:#514841}
+.j-lesson{line-height:1.75;overflow-wrap:anywhere;font-size:14px;margin-bottom:15px}
+.j-lesson h4{font-size:15px;margin:13px 0 5px;color:var(--ct-mint)}
+.j-act{display:flex;align-items:center;gap:9px;padding:8px 11px;background:#203e50;border-radius:6px;margin:4px 0;line-height:1.4}
+.j-act>div:last-child{margin-left:auto;text-align:right;font-size:12px}.j-act strong{font-size:14px}
+.j-act .tile.sm{width:26px;height:35px}
+.j-act.j-best{color:#b5fbd9;background:#20504e}
+#coachDialog.j-mode .j-act>div:nth-child(2){flex:none}
+#coachDialog.j-mode .tile-opt-tag{font-size:14px;padding:0 4px}
+#coachDialog.j-mode .tile-opt-tag.j-split{top:-55px;background:transparent;border:0;padding:0}
+.tile-opt-tag.j-split b{display:block;padding:0 5px;border-radius:5px;background:#ffdf99}
+.tile-opt-tag.j-split b:first-child{background:#14614c;color:#eafff6;border:1px solid #70f4c1}
+.j-lesson .j-my{font-size:13px;background:#0e2433;color:#cae1e8;padding:7px 10px;border-radius:6px}
+.j-feedback{padding:7px 0;border-bottom:1px solid #42707a78;color:#d7eff2}
+.j-lesson aside{padding:11px 13px;border-radius:6px;background:#214745;color:#dcfbeb}
+.j-lesson aside b{color:var(--ct-gold)}.j-lesson aside p{margin:3px 0}
+.j-details{margin:12px 0;border-top:1px solid #3d5d6d;padding-top:9px}
+.j-details summary{font-size:13px;color:var(--ct-mint);cursor:pointer;font-weight:600}
+.j-details[open] summary{margin-bottom:7px}
+.j-stats{border-collapse:collapse;font-size:12px;width:100%;margin:5px 0 11px;text-align:right}
+.j-stats :is(td,th){border-bottom:1px solid #3f5d69;padding:7px 4px;text-align:right;font-weight:400}
+.j-stats :is(td,th):first-child{text-align:left}.j-stats thead{color:var(--ct-tint);background:#213e4c}
+.j-stats tr td:last-child{color:#ffdf99}
+.j-origin{margin:9px 0}.j-origin button{flex:1}
+@media(max-width:780px){
+ #coachDialog.j-mode.ct-wide{grid-template-columns:100%}
+ .j-lesson{font-size:13px}
+}
+@media(max-width:510px){
+ .j-cal{gap:4px}.j-cal span{font-size:10px}.j-cal b{font-size:14px}
+ .j-day,.j-unit,.j-meter{padding:10px}
+ #coachDialog .j-pack button{min-width:48px;padding:7px 9px}
+ #coachDialog .j-switch button{font-size:12px}
+ #coachDialog.j-mode .ct-option{font-size:12px}
+ #coachDialog.j-mode #coachFoot button{padding:7px 8px;font-size:12px}
+ .j-pack small{font-size:11px}
+}
+@media(max-width:384px){.j-cal span{display:none}.j-stats :is(td,th){padding:6px 2px}}

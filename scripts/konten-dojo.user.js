@@ -1,13 +1,15 @@
 // ==UserScript==
 // @name         魂天道场 · 雀魂复盘
+// @name:zh-CN   喵之一手 · 雀魂复盘
+// @name:zh-TW   喵之一手 · 雀魂復盤
+// @name:zh-HK   喵之一手 · 雀魂復盤
 // @namespace    https://github.com/iqichen/konten-dojo
-// @version      4.7.1
-// @homepageURL  https://github.com/austinzheguo/konten-dojo-prism
-// @updateURL    https://raw.githubusercontent.com/austinzheguo/konten-dojo-prism/main/scripts/konten-dojo.user.js
-// @downloadURL  https://raw.githubusercontent.com/austinzheguo/konten-dojo-prism/main/scripts/konten-dojo.user.js
-// @icon         data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2026%2030%22%20fill%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22b%22%20x1%3D%2213%22%20y1%3D%221%22%20x2%3D%2213%22%20y2%3D%2227%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%231c5240%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%230b241c%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%2213%22%20y1%3D%223%22%20x2%3D%2213%22%20y2%3D%2225%22%20gradientUnits%3D%22userSpaceOnUse%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff3be%22%2F%3E%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%23f5c542%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23c98b18%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20x%3D%221.5%22%20y%3D%223.5%22%20width%3D%2223%22%20height%3D%2225.5%22%20rx%3D%225%22%20fill%3D%22%239e6d12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221%22%20width%3D%2223%22%20height%3D%2225.5%22%20rx%3D%225%22%20fill%3D%22url(%23b)%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%221.3%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%223.5%22%20width%3D%2218%22%20height%3D%2220.5%22%20rx%3D%223%22%20stroke%3D%22%23f5c542%22%20stroke-opacity%3D%220.28%22%20stroke-width%3D%220.8%22%2F%3E%3Cpath%20d%3D%22M7.5%208.2H18.5M8.7%2013.8H17.3M6.8%2019.6H19.2M13%208.2V19.6%22%20stroke%3D%22url(%23g)%22%20stroke-width%3D%222.1%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E
-// @description  魂天道场 · Prism 版。仅获取已结束的雀魂牌谱，交由本机 Epsilon-Prism v760 复盘，展示四家操作分、运气分和逐局恶手，支持导出 JSON。
-// @author       austinzheguo / 基于 iqichen 的 konten-dojo
+// @version      5.10.2.1
+// @homepageURL  http://127.0.0.1:8765/
+// @updateURL    http://127.0.0.1:8765/konten-dojo.user.js
+// @downloadURL  http://127.0.0.1:8765/konten-dojo.user.js
+// @icon         data:image/png;base64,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
+// @description  喵之一手 · Miai C 版。仅获取已结束的雀魂牌谱，交由本机 Miai C 2612 复盘，展示四家操作分、运气分和逐局恶手，支持导出 JSON。
 // @match        https://game.maj-soul.com/*
 // @match        https://game.maj-soul.net/*
 // @match        https://game.mahjongsoul.com/*
@@ -22,12 +24,15 @@
 // @run-at       document-start
 // ==/UserScript==
 
+// Based on iqichen/konten-dojo. Copyright (c) 2026 iqichen.
+// Adaptation by austinzheguo. See LICENSE and NOTICE.md.
+
 (function () {
   'use strict';
 
   const PAGE_WIN = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-  // Keep the upstream @name and @namespace so installing Prism replaces the old capture script.
-  const VERSION = '4.7.1';
+  // Stable identity upgrades the installed copy in place. Only loopback supplies releases.
+  const VERSION = '5.10.2.1';
   const DOJO_URL = 'http://127.0.0.1:8765';
   const MAX_RAW_QUEUE = 120;
 
@@ -114,7 +119,7 @@
   };
 
   function diag(level, msg, extra) {
-    const prefix = '[魂天道场 · Prism]';
+    const prefix = '[喵之一手 · Miai C]';
     if (level === 'error') console.error(prefix, msg, extra || '');
     else if (level === 'warn') console.warn(prefix, msg, extra || '');
     else console.log(prefix, msg, extra || '');
@@ -155,17 +160,26 @@
     return null;
   }
 
-  function formatTimestamp(sec) {
-    if (!sec) return '';
-    const d = new Date(sec * 1000);
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  function gameSeconds(raw) {
+    let sec = typeof raw === 'string' && /^\d{10}(?:\d{3})?$/.test(raw) ? Number(raw) : raw;
+    if (!Number.isSafeInteger(sec)) return 0;
+    if (sec >= 1e12) sec = Math.floor(sec / 1000);
+    return sec >= 1483228800 && sec < 4102444800 ? sec : 0;
   }
 
-  function formatFileDate(sec) {
-    const d = sec ? new Date(sec * 1000) : new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+  function formatTimestamp(raw) {
+    const sec = gameSeconds(raw);
+    return sec ? new Date((sec + 8 * 3600) * 1000).toISOString().slice(0, 16).replace('T', ' ') : '';
+  }
+
+  function replayOrder(values) {
+    const start = rep => gameSeconds(rep.head?.startTime ?? rep.head?.start_time);
+    return Array.from(values).sort((a, b) => start(b) - start(a));
+  }
+
+  function formatFileDate(raw) {
+    const stamp = formatTimestamp(raw);
+    return stamp ? stamp.replace(/[-:]/g, '').replace(' ', '_') : '时间未知';
   }
 
   function getRoomName(config) {
@@ -850,7 +864,7 @@
         throw new Error('本地算分超时，请稍后重试');
       }
       if (e instanceof TypeError) {
-        const err = new Error('未检测到本地魂天道场，请先双击「启动魂天道场.bat」');
+        const err = new Error('未检测到本地喵之一手，请先双击「启动喵之一手.bat」');
         err.isOffline = true;
         throw err;
       }
@@ -895,7 +909,7 @@
 
   function replayFileName(rep) {
     const h = rep.head || {};
-    return `雀魂_${formatFileDate(h.startTime)}_${rep.uuid.slice(0, 12)}.json`;
+    return `雀魂_${formatFileDate(h.startTime ?? h.start_time)}_${rep.uuid.slice(0, 12)}.json`;
   }
 
   async function requestDojoAllSeats(rep, silent = false) {
@@ -911,7 +925,7 @@
       }, 300000);
       state.dojoOffline = false;
       state.aiScores.set(uuid, { loading: false, error: null, data });
-      if (!silent && uiRefs) uiRefs.showToast('Prism 已完成四家评分');
+      if (!silent && uiRefs) uiRefs.showToast('Miai C 已完成四家评分');
     } catch (e) {
       if (e && e.isOffline) state.dojoOffline = true;
       state.aiScores.set(uuid, { loading: false, error: e.message || String(e), data: null });
@@ -923,7 +937,7 @@
   async function retryOfflineReplays() {
     state.dojoOffline = false;
     scheduleUiUpdate();
-    const replays = Array.from(state.replays.values()).reverse();
+    const replays = replayOrder(state.replays.values());
     const targets = replays.filter((rep) => {
       const rec = state.aiScores.get(rep.uuid);
       return !rec || (!rec.loading && !rec.data);
@@ -992,7 +1006,7 @@
 
   async function sendToDojo(rep, scoreData, seatData, mode, items, wallMode = 'original') {
     if (!rep || !seatData || !items || !items.length) return;
-    showToast(mode === 'play' ? '正在发送至道场准备接管…' : '正在发送至魂天道场…');
+    showToast(mode === 'play' ? '正在发送至喵之一手准备接管…' : '正在发送至喵之一手…');
     const payload = {
       paipu_id: (scoreData && scoreData.paipu_id) || null,
       content_b64: (scoreData && scoreData.paipu_id) ? null : utf8ToBase64(JSON.stringify(rep)),
@@ -1018,11 +1032,11 @@
       }
       if (res && res.url) {
         window.open(res.url, '_blank');
-        showToast(mode === 'mistakes' ? `已导入 ${items.length} 道错题至魂天道场` : '已在魂天道场打开该局面');
+        showToast(mode === 'mistakes' ? `已导入 ${items.length} 道错题至喵之一手` : '已在喵之一手打开该局面');
       }
     } catch (e) {
       console.error('[konten-dojo] sendToDojo failed:', e);
-      showToast('导入失败，请确认本地魂天道场已启动', true);
+      showToast('导入失败，请确认本地喵之一手已启动', true);
     }
   }
 
@@ -1048,7 +1062,7 @@
       }
     }
     if (!items.length) {
-      showToast('本场没有可导入的恶手记录（若刚更新请刷新或重开本地道场）', true);
+      showToast('本场没有可导入的恶手记录（若刚更新请刷新或重开本地喵之一手）', true);
       return;
     }
     sendToDojo(rep, scoreData, seatData, 'mistakes', items, 'original');
@@ -1246,7 +1260,7 @@
           justify-content: center; border-radius: 10px;
           cursor: pointer; background: transparent;
         }
-        .shell.collapsed .brand-emblem { width: 21px; height: 24px; }
+        .shell.collapsed .brand-emblem { width: 31px; height: 31px; }
         .shell.collapsed .hdr-title-text,
         .shell.collapsed .hdr-ver,
         .shell.collapsed .hdr-cnt,
@@ -1467,7 +1481,7 @@
         .dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
         .dot.ok { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,0.7); }
         .hdr-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13.5px; color: #fde68a; letter-spacing: 0.4px; white-space: nowrap; }
-        .brand-emblem { width: 17px; height: 20px; flex-shrink: 0; filter: drop-shadow(0 1px 4px rgba(245, 197, 66, 0.35)); }
+        .brand-emblem { width: 23px; height: 23px; object-fit: contain; flex-shrink: 0; pointer-events: none; filter: drop-shadow(0 1px 2px #0005); }
         .hdr-ver { font-size: 10.5px; color: #8fb8aa; opacity: 0.78; font-weight: 600; white-space: nowrap; }
         .hdr-cnt { font-size: 11.5px; color: #8fb8aa; font-weight: 600; white-space: nowrap; }
         .hdr-spacer { flex: 1; min-width: 0; }
@@ -1665,7 +1679,7 @@
         .btn:disabled { opacity: 0.45; cursor: not-allowed; }
       </style>
 
-      <div class="hide-hint" id="qh-hide-hint">已隐藏魂天道场 · 点击油猴菜单恢复显示</div>
+      <div class="hide-hint" id="qh-hide-hint">已隐藏喵之一手 · 点击油猴菜单恢复显示</div>
       <div class="dock" id="qh-dock">
         <div class="shell collapsed" id="qh-shell">
           <div class="rz rz-n" data-dir="n"></div><div class="rz rz-s" data-dir="s"></div>
@@ -1675,24 +1689,8 @@
           <div class="hdr" id="qh-drag" title="可拖拽移动 · 双击复位至右上角 · 边缘可缩放">
             <span class="dot" id="qh-dot"></span>
             <span class="hdr-title">
-              <svg class="brand-emblem" viewBox="0 0 26 30" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <defs>
-                  <linearGradient id="kdTileBg" x1="13" y1="1" x2="13" y2="27" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#1c5240"/>
-                    <stop offset="100%" stop-color="#0b241c"/>
-                  </linearGradient>
-                  <linearGradient id="kdGold" x1="13" y1="3" x2="13" y2="25" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#fff3be"/>
-                    <stop offset="55%" stop-color="#f5c542"/>
-                    <stop offset="100%" stop-color="#c98b18"/>
-                  </linearGradient>
-                </defs>
-                <rect x="1.5" y="3.5" width="23" height="25.5" rx="5" fill="#9e6d12"/>
-                <rect x="1.5" y="1" width="23" height="25.5" rx="5" fill="url(#kdTileBg)" stroke="url(#kdGold)" stroke-width="1.3"/>
-                <rect x="4" y="3.5" width="18" height="20.5" rx="3" stroke="#f5c542" stroke-opacity="0.28" stroke-width="0.8"/>
-                <path d="M7.5 8.2H18.5M8.7 13.8H17.3M6.8 19.6H19.2M13 8.2V19.6" stroke="url(#kdGold)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span class="hdr-title-text" title="基于 iqichen 的魂天道场改进 · Epsilon-Prism v760">魂天道场 · Prism</span>
+              <img class="brand-emblem" alt="" draggable="false" src="data:image/png;base64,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">
+              <span class="hdr-title-text" title="Miai C 2612">喵之一手 · Miai C</span>
             </span>
             <span class="hdr-ver">v${VERSION}</span>
             <span class="hdr-cnt" id="qh-cnt"></span>
@@ -1708,7 +1706,7 @@
           </div>
           <span class="mini-badge" id="qh-mini-badge"></span>
           <div class="offline-bar" id="qh-offline-bar">
-            <span>请先启动本地「启动魂天道场.bat」</span>
+            <span>请先启动本地「启动喵之一手.bat」</span>
             <button class="refresh-btn" id="qh-refresh-btn">刷新</button>
           </div>
           <div class="url-bar" id="qh-url-bar">
@@ -1723,7 +1721,7 @@
               <button class="hdr-btn back-btn" id="qh-drawer-close" title="返回四家总览">← 总览</button>
               <span class="drawer-sub" id="qh-drawer-sub"></span>
               <span class="hdr-spacer"></span>
-              <button class="hdr-btn mistake" id="qh-drawer-mistakes" style="display:none;" title="将本场该玩家所有恶手导入魂天道场何切错题集">错题集</button>
+              <button class="hdr-btn mistake" id="qh-drawer-mistakes" style="display:none;" title="将本场该玩家所有恶手导入喵之一手何切错题集">错题集</button>
               <button class="hdr-btn ghost" id="qh-drawer-expand-all" title="展开/收起全部有恶手的局">全展开</button>
             </div>
             <div class="drawer-tabs" id="qh-drawer-tabs"></div>
@@ -1785,8 +1783,11 @@
 
     if (typeof GM_registerMenuCommand === 'function') {
       try {
-        GM_registerMenuCommand('显示 / 隐藏 魂天道场 · Prism', () => {
+        GM_registerMenuCommand('显示 / 隐藏 喵之一手 · Miai C', () => {
           setHidden(!state.uiHidden);
+        });
+        GM_registerMenuCommand('从本机喵之一手检查脚本更新', () => {
+          window.open(DOJO_URL + '/konten-dojo.user.js', '_blank', 'noopener,noreferrer');
         });
       } catch {}
     }
@@ -1920,7 +1921,7 @@
         return;
       }
       if (btn) { btn.disabled = true; btn.textContent = '解析中...'; }
-      showToast('正在获取天凤牌谱并调用本地 Prism 算分…');
+      showToast('正在获取天凤牌谱并调用本地 Miai C 算分…');
       try {
         const res = await gmPostJson(`${DOJO_URL}/api/paipu/import_url`, { url: raw }, 300000);
         if (!res || !res.review) throw new Error('本地服务未返回复盘结果');
@@ -1934,7 +1935,9 @@
           source: 'tenhou',
           roomName: rv.room || '天凤',
           head: {
-            startTime: Math.floor(Date.now() / 1000),
+            startTime: gameSeconds(ent.start_time),
+            startTimeText: formatTimestamp(ent.start_time),
+            roomName: rv.room || '天凤',
             players: seats.map((s) => ({
               seat: s.seat,
               nickname: s.name || `席位${s.seat + 1}`,
@@ -1950,7 +1953,7 @@
         state.activeReplayUuid = repId;
         if (inp) inp.value = '';
         renderUi();
-        showToast('Prism 已完成天凤牌谱四家评分');
+        showToast('Miai C 已完成天凤牌谱四家评分');
       } catch (e) {
         if (e && e.isOffline) state.dojoOffline = true;
         renderUi();
@@ -2131,7 +2134,7 @@
 
   function renderScoreTable(rep, scoreRec) {
     if (scoreRec && scoreRec.loading) {
-      return `<div class="ai-msg">正在调用本地 Prism 计算四家操作分与运气分…</div>`;
+      return `<div class="ai-msg">正在调用本地 Miai C 计算四家操作分与运气分…</div>`;
     }
     if (scoreRec && scoreRec.data && Array.isArray(scoreRec.data.seats)) {
       const selfSeat = resolveSelfSeat(rep, scoreRec.data);
@@ -2139,7 +2142,7 @@
       const viewingSeat = isThisOpen
         ? (typeof state.activeReviewSeat === 'number' ? state.activeReviewSeat : selfSeat)
         : -1;
-      const currentScore = scoreRec.data.score_version === "prism-v2";
+      const currentScore = scoreRec.data.score_version === "miai-c-2612-policy-1";
       const rows = scoreRec.data.seats.map((s) => {
         const pCol = s.overall_play >= 85 ? '#4ade80' : (s.overall_play >= 70 ? '#38bdf8' : '#fda4af');
         const lCol = s.overall_luck >= 90 ? '#fde047' : (s.overall_luck >= 75 ? '#f5c542' : (s.overall_luck >= 60 ? '#cbd5e1' : (s.overall_luck >= 45 ? '#c084fc' : '#f87171')));
@@ -2239,7 +2242,7 @@
       uiRefs.drawerTabs.innerHTML = '';
       uiRefs.drawerMistakes.style.display = 'none';
       uiRefs.drawerExpandAll.style.display = 'none';
-      uiRefs.drawerBody.innerHTML = `<div class="drawer-state">正在等待 Prism 评分完成…</div>`;
+      uiRefs.drawerBody.innerHTML = `<div class="drawer-state">正在等待 Miai C 评分完成…</div>`;
       return;
     }
     const seatData = getPovSeatData(rep, scoreRec.data);
@@ -2250,7 +2253,7 @@
       uiRefs.drawerTabs.innerHTML = '';
       uiRefs.drawerMistakes.style.display = 'none';
       uiRefs.drawerExpandAll.style.display = 'none';
-      uiRefs.drawerBody.innerHTML = `<div class="drawer-state">暂无逐局复盘数据，请重启本地魂天道场后重试</div>`;
+      uiRefs.drawerBody.innerHTML = `<div class="drawer-state">暂无逐局复盘数据，请重启本地喵之一手后重试</div>`;
       return;
     }
 
@@ -2305,8 +2308,8 @@
           const canImport = typeof b.ev_idx === 'number';
           const btnsHtml = canImport
             ? `<span class="bm-btns">
-                <button class="bm-btn pz" data-bm-act="puzzle" data-rd="${r.idx}" data-bi="${bi}" title="导入到魂天道场何切重做此巡">何切</button>
-                <button class="bm-btn play" data-bm-act="play" data-rd="${r.idx}" data-bi="${bi}" title="导入到魂天道场全局原牌山接管此巡">接管</button>
+                <button class="bm-btn pz" data-bm-act="puzzle" data-rd="${r.idx}" data-bi="${bi}" title="导入到喵之一手何切重做此巡">何切</button>
+                <button class="bm-btn play" data-bm-act="play" data-rd="${r.idx}" data-bi="${bi}" title="导入到喵之一手全局原牌山接管此巡">接管</button>
               </span>`
             : '';
           return `<div class="bm-row">
@@ -2316,7 +2319,7 @@
               <span class="bm-arrow">→</span>
               <span>AI</span>${renderActionPill(b.best_idx, b.best_label)}
             </span>
-            <span class="bm-q" title="评价差 = 首选与实打的原始价值差 × 200，越小越好">差 ${Number(b.q_loss).toFixed(2)}</span>
+            <span class="bm-q" title="Miai C 训练差越低越接近首选，非首选权重低于 1% 计为恶手">差 ${Number(b.q_loss).toFixed(2)}</span>
             ${btnsHtml}
           </div>`;
         }).join('');
@@ -2363,7 +2366,7 @@
     ].filter(Boolean).join(' ');
     uiRefs.drag.title = state.uiExpanded
       ? '拖拽移动位置 · 双击复位至右上角 · 边缘可缩放'
-      : '点击展开「魂天道场 · Prism」· 可拖拽移动';
+      : '点击展开「喵之一手 · Miai C」· 可拖拽移动';
     uiRefs.toggle.title = state.uiExpanded ? '收起为迷你图标' : '展开面板';
     uiRefs.offlineBar.className = state.dojoOffline ? 'offline-bar show' : 'offline-bar';
     renderReviewDrawer();
@@ -2375,7 +2378,7 @@
       footerEl.innerHTML = '';
       footerEl.className = 'shell-footer';
     }
-    const replays = Array.from(state.replays.values()).reverse();
+    const replays = replayOrder(state.replays.values());
     if (replays.length === 0) {
       state.activeReplayUuid = null;
       container.innerHTML = `<div class="empty">暂无已捕获牌谱<small>在雀魂内打开任意已结束牌谱回放即可自动算分</small></div>`;
@@ -2397,17 +2400,17 @@
 
     const headHtml = replays.length > 1
       ? `<div class="card-head" style="cursor:default;padding:6px 10px;">
-          <select class="rep-select" data-act="switch-rep" title="切换已捕获的牌谱">
+          <select class="rep-select" data-act="switch-rep" title="按开局时间从新到旧排列（UTC+8）">
             ${replays.map((r, idx) => {
               const rh = r.head || {};
-              const lbl = `${rh.startTimeText || ''} · ${rh.roomName || '雀魂牌谱'} · ${r.roundCount}局 (${idx + 1}/${replays.length})`;
+              const lbl = `${formatTimestamp(rh.startTime ?? rh.start_time) || '开局时间未知'} · ${rh.roomName || '雀魂牌谱'} · ${r.roundCount ?? r.rounds?.length ?? 0}局 (${idx + 1}/${replays.length})`;
               return `<option value="${escHtml(r.uuid)}" ${r.uuid === rep.uuid ? 'selected' : ''}>${escHtml(lbl)}</option>`;
             }).join('')}
           </select>
         </div>`
       : `<div class="card-head" style="cursor:default;">
-          <span class="card-room">${escHtml(h.roomName || '雀魂牌谱')} · ${rep.roundCount}局</span>
-          <span class="card-time">${escHtml(h.startTimeText || '')}</span>
+          <span class="card-room">${escHtml(h.roomName || '雀魂牌谱')} · ${rep.roundCount ?? rep.rounds?.length ?? 0}局</span>
+          <span class="card-time" title="开局时间（UTC+8）">${escHtml(formatTimestamp(h.startTime ?? h.start_time) || '开局时间未知')}</span>
         </div>`;
 
     const card = document.createElement('div');
@@ -2425,7 +2428,7 @@
         <button class="btn link" data-act="json" title="导出当前牌谱 JSON">导出</button>
         <button class="btn link danger-hover" data-act="clear" title="清空所有已捕获牌谱缓存">清空</button>
         <span class="footer-spacer"></span>
-        ${povBadCnt > 0 ? `<button class="btn gold" data-act="mistakes" title="一键将本场恶手导入魂天道场何切连刷">错题(${povBadCnt})</button>` : ''}
+        ${povBadCnt > 0 ? `<button class="btn gold" data-act="mistakes" title="一键将本场恶手导入喵之一手何切连刷">错题(${povBadCnt})</button>` : ''}
         <button class="btn primary" data-act="detail" ${isLoading || !(scoreRec && scoreRec.data) ? 'disabled' : ''}>${isReviewOpen ? '收起复盘' : '详细复盘'}</button>
       `;
     }

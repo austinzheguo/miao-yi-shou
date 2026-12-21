@@ -1,0 +1,65 @@
+/* Review after reveal only. Independent of the scaled main table. */
+.lx-launch{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:10px 13px;margin:6px 0 10px;border:1px solid #598c86;border-radius:10px;background:linear-gradient(110deg,#143d42,#183843);color:#ffdc95;cursor:pointer;font:inherit}
+.lx-launch:hover{border-color:#ffd48a}.lx-launch span{font-size:13px;color:#a0ded5}
+.lx-cue{margin:8px 0;padding:7px 10px;background:#15393e;color:#aadfd1;border-radius:7px}.lx-cue small{display:block}
+#lensDialog{position:fixed;inset:0;padding:0;margin:auto;border:1px solid #567478;border-radius:20px;width:min(1050px,96vw);max-width:96vw;max-height:94dvh;overflow:hidden;color:#e8f2f0;background:#0d202d;box-shadow:0 30px 85px #0009;font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;text-align:left}
+#lensDialog[open]{display:flex;flex-direction:column}
+#lensDialog::backdrop{background:#020a12ae}
+#lensDialog *{box-sizing:border-box}
+#lensDialog button,#lensDialog select{padding:6px 11px;border-radius:8px;border:1px solid #42606b;background:#1c3747;color:#d9eeee;cursor:pointer;font:inherit;font-size:14px;line-height:1.45}
+#lensDialog button:hover:not(:disabled),#lensDialog button.lx-on{color:#ffe5a8;background:#3d483f;border-color:#dcbe81}
+#lensDialog button:focus-visible,#lensDialog select:focus-visible{outline:2px solid #fae1a5;outline-offset:3px}
+#lensDialog button:disabled{cursor:default}
+#lensDialog header,.lx-meta,.lx-tools,.lx-top,.lx-key,.lx-run{display:flex;align-items:center;gap:10px}
+#lensDialog header{flex:none;justify-content:space-between;background:linear-gradient(110deg,#1a3b48,#102934);padding:12px 24px;border-bottom:1px solid #33535b}
+#lensDialog header b{font-size:19px;color:#ffde98}#lensDialog header span{margin-left:14px;color:#a3c3c6;font-size:13px}
+#lensDialog header button{font-size:23px;padding:0 11px}
+.lx-body{overflow:auto;overscroll-behavior:contain;padding:18px 22px 24px;scrollbar-gutter:stable}
+.lx-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.lx-table{background:radial-gradient(ellipse at 40% 35%,#125755,#0c353b);padding:14px 20px 16px;border-radius:14px;border:1px solid #487473}
+.lx-meta{justify-content:space-between;margin-bottom:9px;flex-wrap:wrap}.lx-meta b{font-size:17px;color:#ffe09c}.lx-meta span{font-size:14px}
+.lx-river{display:grid;grid-template-columns:128px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #ffffff28}
+#lensDialog small,.lx-note{font-size:13px;color:#aac6cb;line-height:1.65}
+.lx-seat b,.lx-seat small{display:block;font-size:14px}.lx-risk b{color:#ffdb91}
+.lx-flow,.lx-groups,.lx-groups span,.lx-hand,.lx-waits,.lx-waits span{display:flex;gap:2px;align-items:center}.lx-flow,.lx-waits{flex-wrap:wrap}.lx-groups{gap:7px}
+#lensDialog .lx-table button{display:block;position:relative;min-width:0;margin:0;padding:0;border:0;background:none;border-radius:4px;line-height:1}
+#lensDialog .tile{width:100%!important;height:auto!important;aspect-ratio:7/10;display:block!important;min-width:0!important;margin:0!important;box-shadow:none!important;border-radius:3px;transform:none!important;pointer-events:none}
+#lensDialog .tile img{width:100%!important;height:100%!important;display:block}
+.lx-flow button,.lx-groups i{width:clamp(21px,2.6vw,27px);flex:none;position:relative}
+#lensDialog .lx-reach{box-shadow:0 3px 0 #fd784e}
+.lx-called:after{position:absolute;right:0;bottom:-2px;border:1px solid #0f3e41;background:white;border-radius:50%;content:"";width:5px;height:5px}
+.lx-last{outline:2px solid #ffd97c}
+.lx-lit:before,.lx-flow button:hover:before{content:"";position:absolute;inset:0;background:#23e5cb5e;box-shadow:inset 0 0 0 2px #00ffe5;border-radius:4px;z-index:1}
+.lx-key{color:#c8e5e0;font-size:12px;justify-content:center;text-align:center;margin:5px 0 18px}
+.lx-hand{justify-content:center;gap:3px}.lx-hand button{flex:0 1 49px}.lx-draw{margin-left:8px!important}
+.lx-hand button:hover:not(:disabled),.lx-picked{transform:translateY(-7px);outline:2px solid #ffdc90;box-shadow:0 4px 0 #ffdc90}
+.lx-tools{flex-wrap:wrap;gap:7px}.lx-tools select{max-width:100%}
+.lx-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lx-pair article,.lx-section{padding:15px 17px;border-radius:12px;border:1px solid #354f60;background:#132b3b;min-width:0}
+.lx-pair article:nth-child(2){background:#123635;border-color:#42796e}
+#lensDialog p{margin:7px 0}.lx-top b{display:block;font-size:17px;color:#ffe1a4}
+.lx-top em{margin-left:auto;font:600 15px "Segoe UI",sans-serif;color:#a5e7d4}
+#lensDialog .lx-top button{width:42px;padding:2px;flex:none}
+.lx-waits{gap:6px 10px;margin:8px 0}.lx-waits span{font-size:12px}
+#lensDialog .lx-waits .tile{width:22px!important}
+#lensDialog h3{font-size:17px;color:#ffdd95;margin:0 0 8px}
+#lensDialog h3 small{font-weight:400;margin-left:8px}.lx-reasons>div,.lx-path{display:grid;align-items:start;grid-template-columns:112px 1fr;gap:10px;border-top:1px solid #36505a;padding:9px 0}
+.lx-reasons b{color:#97e1c9}.lx-route{margin:8px 0 0}.lx-route>div{padding:10px 0}.lx-path{font-size:14px;color:#bfe9dd}
+.lx-lesson{background:#252f35}.lx-lesson>small{display:block;margin-bottom:10px}.lx-lesson p{color:#ffdf9b}
+.lx-evidence:empty{display:none}.lx-run{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-top:1px solid #36505a}.lx-run small{grid-column:1/-1}.lx-run b{color:#f8d798}
+@media(max-width:880px){
+ .lx-river{grid-template-columns:1fr auto;gap:4px}.lx-seat{grid-column:1/-1;display:flex;justify-content:space-between}
+ .lx-body{padding:12px}.lx-table{padding:12px}
+}
+@media(max-width:620px){
+ #lensDialog{width:100vw;max-width:100vw;max-height:98dvh;border-radius:14px;font-size:14px}
+ #lensDialog header{padding:8px 12px}#lensDialog header span{display:none}
+ .lx-pair,.lx-river,.lx-reasons>div,.lx-run,.lx-path{grid-template-columns:1fr;gap:4px}.lx-flow button,.lx-groups i{width:clamp(17px,5.8vw,25px)}
+ .lx-hand{gap:1px}.lx-body{padding:8px;scrollbar-gutter:auto}.lx-table{padding:9px}.lx-meta{gap:2px}.lx-pair article,.lx-section{padding:11px}
+ #lensDialog .lx-tools button{font-size:13px;padding:6px}.lx-key{font-size:11px}
+}
+
+.lx-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;color:#b8d0d5;font-size:13px}
+.lx-group button{font-size:12px;padding:4px 8px;cursor:pointer;border-radius:7px;color:#ffdfa0;background:#213b45;border:1px solid #52696d}
+.lx-group button:hover{border-color:#ffd790}
+#lensDialog .lx-preview{display:block;margin-top:9px;padding-top:6px;border-top:1px solid #36505a}

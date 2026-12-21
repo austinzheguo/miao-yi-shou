@@ -1,1 +1,7 @@
 *.bat text eol=crlf
+scripts/konten-dojo.user.js text eol=lf
+# Generated sprites contain large inline PNGs. Keep their exact build output.
+static/tiles/painted-sumi.svg binary
+docs/logo.svg binary
+static/tiles/sumi.svg text eol=lf
+docs/logo-small.svg text eol=lf

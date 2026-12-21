@@ -1,0 +1,39 @@
+.pd-card {
+  flex:none;
+  border:1px solid #476960;
+  border-radius:9px;
+  margin:0 0 9px;
+  padding:9px 10px;
+  background:linear-gradient(140deg,#173c3c,#112a34);
+  color:#d9eae8;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.pd-card header,.pd-parts {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:3px 8px;
+}
+.pd-card header { color:#b8d6d0; margin-bottom:4px; }
+.pd-card header b { color:#ffe2a6; font-size:13px; }
+.pd-card header span:last-child { margin-left:auto; }
+.pd-parts { margin:4px 0; }
+.pd-parts span {
+  flex:1 1 auto;
+  display:flex;
+  justify-content:space-between;
+  gap:6px;
+  background:#0b242c;
+  border-radius:5px;
+  padding:3px 7px;
+}
+.pd-parts b,.pd-card .pd-pass { color:#a5eed4; }
+.pd-card p { margin:4px 0 0; }
+.pd-card small,.pd-missing { color:#b5cecc; }
+.pd-card small { display:block; font-size:11px; margin-top:3px; }
+.pd-card summary { cursor:pointer; color:#bddeea; }
+.pd-card details { border-top:1px solid #ffffff19; margin-top:5px; padding-top:5px; }
+.pd-card summary:focus-visible { outline:2px solid #ffe2a6; outline-offset:2px; }

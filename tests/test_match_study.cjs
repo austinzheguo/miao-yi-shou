@@ -135,6 +135,13 @@ test("an empty ready response never erases a prior result or marks a new compari
   assert.doesNotMatch(view(),/已算/);
   pz._terminalMode="public";
   next=pair();
+  assert.match(view(), /固定 200 组/);
+  for (const r of [next.first,next.second]) {
+    r.n_rollouts=200;r.n_attempted=205;r.continued*=50;
+    r.score_total*=50;r.adjustment_total*=50;
+    r.counts=r.counts.map(n=>n*50);
+    r.pairs=r.pairs.map(([a,b,n,d,s])=>[a,b,n*50,d*50,s*50]);
+  }
   await ui.start(pz,{});
   assert.equal(pz.match_results[key].first,next.first);
   assert.doesNotMatch(view(),/均未成对完成/);

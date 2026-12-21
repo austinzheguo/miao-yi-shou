@@ -1,0 +1,149 @@
+/* Local, read-only progress report. Keep controls above the scroll area. */
+#growthDialog {
+  --gr-gold:#ffdd98; --gr-mint:#9de6d0; --gr-muted:#b1c8d2;
+  --gr-panel:#122936; --gr-line:#84b2c234;
+  width:min(1150px,96vw); max-width:100vw; max-height:94dvh;
+  margin:auto; padding:0; color:#edf5f7; background:#0b1e2b; color-scheme:dark;
+  border:1px solid #476673; border-radius:16px; box-shadow:0 15px 80px #0009;
+  font:13px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; overflow:hidden;
+}
+#growthDialog::backdrop {background:#030e1adb;backdrop-filter:blur(5px)}
+#growthDialog[open] {display:flex;flex-direction:column}
+#growthDialog :is(select,button) {font-size:13px;min-height:34px;padding:6px 12px;background:#1b394b;border:1px solid #6490a45c;white-space:normal}
+#growthDialog :is(select,button):hover:not(:disabled) {background:#294f63;border-color:#8bbcc7}
+#growthDialog button:disabled {cursor:default;opacity:.45}
+#growthDialog button.gr-cta {background:#f2d298;color:#223034;font-weight:700}
+#growthDialog button.gr-cta:hover:not(:disabled) {background:#ffe6b5}
+#growthDialog h2 {font-size:20px;font-weight:650;letter-spacing:.04em;color:#fff1d2}
+#growthDialog h3 {font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;margin:0 0 8px}
+#growthDialog h4 {font-size:14px;color:var(--gr-mint)}
+#growthDialog small,.gr-caption,.gr-muted {font-size:12px;color:var(--gr-muted);font-weight:400}
+.gr-body p {margin:7px 0}
+.gr-body p:last-child {margin-bottom:0}
+.gr-title,.gr-controls,.gr-coverage,.gr-actions,.gr-sizes,.gr-ranks {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.gr-title,.gr-controls {flex:none;padding:15px 19px 0}
+.gr-controls {padding:11px 19px;flex-wrap:wrap;border-bottom:1px solid var(--gr-line)}
+.gr-controls:empty,.gr-status:empty {display:none}
+.gr-controls select {min-width:0;max-width:100%;text-overflow:ellipsis}
+.gr-actions {justify-content:flex-start;flex-wrap:wrap;gap:6px}
+.gr-sizes {gap:4px}
+#growthDialog :is(.gr-sizes,.gr-modes) button[aria-pressed=true] {background:#304445;color:var(--gr-gold);border-color:#e7c17c}
+.gr-body {overflow:auto;min-height:0;overscroll-behavior:contain;padding:15px 18px 19px}
+.gr-body :is(p,b,small,strong) {user-select:text}
+.gr-body:focus-visible {outline:2px solid var(--gr-mint);outline-offset:-2px}
+.gr-body section,.gr-context,.gr-empty {
+  background:var(--gr-panel);border:1px solid var(--gr-line);border-radius:12px;padding:15px 16px;min-width:0;
+}
+.gr-body .gr-coverage {background:linear-gradient(105deg,#153841,#112c3b);gap:12px;flex-wrap:wrap}
+.gr-coverage>div:first-child {flex:1 1 315px}
+.gr-coverage b {color:var(--gr-mint);font-size:16px}
+.gr-coverage .gr-caption {margin-bottom:4px}
+.gr-strip {display:flex;background:#284858;height:5px;overflow:hidden;border-radius:4px;margin:9px 0 6px}
+.gr-strip i {display:block;background:#77cfbb}
+.gr-strip .gr-rank1 {background:#8fbfdc}
+.gr-strip .gr-rank2 {background:#e7c482}
+.gr-strip .gr-rank3 {background:#dc9c88}
+.gr-headline,.gr-split,.gr-lower,.gr-delta {display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.gr-headline strong {display:block;font-size:24px;font-weight:650;color:var(--gr-gold)}
+.gr-headline strong span {font-size:13px;color:#d7e7e9;font-weight:400}
+.gr-headline p,.gr-ranks {color:#cfe2e7;font-size:13px;margin:5px 0}
+.gr-modes {display:flex;align-items:center;gap:12px;margin-top:16px}
+.gr-modes>div,.gr-recurrence {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.gr-modes>div {flex:none}
+.gr-recurrence {margin-top:10px;text-align:center;background:#173645;border-radius:8px;padding:8px 4px;gap:0}
+.gr-recurrence span {font-size:12px;color:var(--gr-muted);padding-inline:3px}
+.gr-recurrence span:last-child {border-left:1px solid #8bafc354}
+.gr-recurrence b {color:var(--gr-mint);display:block;font-size:15px}
+.gr-recurrence span:last-child b {color:#e9cc99}
+.gr-split,.gr-lower {grid-template-columns:minmax(360px,2fr) minmax(0,3fr)}
+#growthDialog .gr-scenes>div,#growthDialog .gr-scenes>button,
+#growthDialog .gr-train>div,#growthDialog .gr-train>button {
+  display:grid;gap:4px;align-items:center;grid-template-columns:1fr 28% 18%;text-align:right;
+  background:none;color:#d3e8ee;border:1px solid transparent;width:100%;padding:7px 8px;
+}
+#growthDialog .gr-train>div,#growthDialog .gr-train>button {grid-template-columns:1.65fr repeat(4,1fr)}
+#growthDialog :is(.gr-scenes,.gr-train)>div {font-size:12px;color:var(--gr-muted);padding-block:4px}
+#growthDialog :is(.gr-scenes,.gr-train)>button {border-top-color:#83c5cb13}
+#growthDialog :is(.gr-scenes,.gr-train)>button:hover {background:#204355}
+#growthDialog :is(.gr-scenes,.gr-train)>button[aria-pressed=true] {color:#fff3d1;border:1px solid #ffc55a72;background:#aa864425}
+#growthDialog :is(.gr-scenes,.gr-train)>:is(div,button)>:first-child {text-align:left}
+.gr-scenes em {font-size:10px;color:var(--gr-gold);font-style:normal;padding-left:5px;white-space:nowrap}
+.gr-delta {gap:4px;margin-top:10px;grid-template-columns:1fr 1fr 1.2fr}
+.gr-delta>span {font-size:12px;color:var(--gr-muted);padding:9px;background:#071a2866;border-radius:7px;overflow-wrap:anywhere}
+.gr-delta b {display:block;color:#f0f4f6;font-size:16px;font-weight:600;line-height:1.45}
+.gr-delta .gr-good b {color:var(--gr-mint)}
+.gr-delta .gr-warm b {color:#ffbc9e}
+.gr-trend {margin-top:10px}
+.gr-trend>div {display:grid;grid-template-columns:100px 1fr 52px 19% 14% 10%;align-items:center;gap:7px;text-align:right;min-height:30px;font-size:12px}
+.gr-trend>div:first-child {grid-template-columns:100px 1fr 19% 14% 10%}
+.gr-trend>div>:first-child {text-align:left;color:var(--gr-muted)}
+.gr-trend small {overflow-wrap:anywhere}
+.gr-trend b {font-weight:500;color:var(--gr-mint)}
+.gr-track {height:8px;background:linear-gradient(to right,#78cdb8 var(--gr-fill),#254855 var(--gr-fill));border-radius:3px}
+.gr-absent {background:repeating-linear-gradient(-50deg,#294753 0 4px,#193442 4px 8px)}
+.gr-pop {background:linear-gradient(to left,#9eb9d7 var(--gr-cover),#2a4456 var(--gr-cover)) right bottom/100% 2px no-repeat;padding-bottom:2px}
+.gr-body p.gr-why {font-size:13px;line-height:1.7;color:#e4f4ed;background:#1c4149;padding:10px 12px;border-radius:8px;margin-top:10px}
+.gr-practice>div {margin-top:8px;padding:10px 0;border-top:1px solid var(--gr-line)}
+.gr-practice .gr-actions,.gr-train .gr-actions {margin-top:9px}
+.gr-context {margin-top:12px;padding-block:11px;font-size:13px}
+.gr-context summary {cursor:pointer;color:#c2dce3}
+.gr-context summary:hover {color:var(--gr-gold)}
+.gr-matrix {display:grid;grid-template-columns:repeat(3,1fr);text-align:right;max-width:470px;padding:9px 0;gap:6px}
+.gr-matrix :nth-child(3n+1) {text-align:left}
+.gr-matrix b {color:var(--gr-mint)}
+.gr-empty {padding:35px 16px;text-align:center;margin-block:12px}
+#growthDialog .gr-empty h3 {justify-content:center}
+.gr-status,.gr-alert {padding:9px 16px;color:#ffd4aa}
+@media (max-width:900px){
+  .gr-split,.gr-lower {grid-template-columns:1fr}
+  .gr-headline {gap:7px}
+  .gr-body section {padding:13px}
+}
+@media (max-width:710px){
+  #growthDialog {width:100vw;max-height:100dvh;border-radius:0;border:none}
+  .gr-headline {grid-template-columns:1fr 1fr}
+  .gr-headline section:first-child {grid-column:1/-1}
+  .gr-title {padding:9px 10px 0}
+  #growthDialog h2 {font-size:16px}
+  .gr-controls {padding:7px 10px;gap:6px}
+  .gr-controls select,.gr-sizes {width:100%}
+  #growthDialog .gr-sizes button {flex:1;padding-inline:2px;white-space:nowrap}
+  .gr-modes {display:grid;gap:6px;margin-top:12px}
+  #growthDialog .gr-modes button {padding-inline:4px}
+  #growthDialog .gr-title button {padding:4px 7px;font-size:12px}
+  .gr-body {padding:9px}
+}
+@media (max-width:525px){
+  #growthDialog {font-size:12px}
+  #growthDialog h3 {font-size:14px}
+  #growthDialog h2 {font-size:15px;letter-spacing:0}
+  #growthDialog :is(button,select) {font-size:12px}
+  .gr-body section,.gr-context {padding:11px 9px}
+  .gr-coverage b {font-size:14px;display:block}
+  .gr-coverage .gr-muted {display:block;text-indent:-1em;padding-left:1em}
+  .gr-headline strong span {display:block}
+  .gr-recurrence span {font-size:11px}
+  .gr-recurrence b {font-size:14px}
+  .gr-delta {grid-template-columns:1fr 1fr}
+  .gr-delta>span:last-child {grid-column:span 2}
+  .gr-trend>div {grid-template-columns:81px minmax(12px,1fr) 42px 22% 14% 10%;gap:4px}
+  .gr-trend>div:first-child {grid-template-columns:81px 1fr 22% 14% 10%}
+  #growthDialog .gr-trend :is(small,b,span) {font-size:11px}
+  #growthDialog :is(.gr-train,.gr-scenes)>:is(button,div) {padding-inline:4px}
+  #growthDialog .gr-train>:is(button,div) {grid-template-columns:1.6fr repeat(4,1fr);font-size:11px}
+}
+@media (max-width:370px){
+  .gr-actions {gap:4px}
+  .gr-recurrence span {padding:0}
+  #growthDialog .gr-title button {padding:4px 5px}
+  .gr-trend>div,.gr-trend>div:first-child {grid-template-columns:81px 1fr 24% 14% 10%}
+  .gr-track {display:none}
+}
+@media (max-height:430px){
+  .gr-controls {padding-block:4px}
+  .gr-controls select {width:38%}
+  .gr-sizes {flex:1}
+}

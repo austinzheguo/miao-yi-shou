@@ -31,36 +31,153 @@ const StudyPlan = (() => {
     return true;
   }
 
-  function groups(entries) {
-    const out=new Map(), candidates=[], seen=new Set();
+  const roomIds=new Map([
+    [2,"铜之间"],[3,"铜之间"],[5,"银之间"],[6,"银之间"],[8,"金之间"],[9,"金之间"],
+    [11,"玉之间"],[12,"玉之间"],[15,"王座之间"],[16,"王座之间"]
+  ]);
+  const modes=new Map([["4p-red-east","东风"],["4p-red-half","半庄"]]);
+  const span=[50,100,200];
+  const account=k=>typeof k==="string" && /^[0-9a-f]{24}$/.test(k)?k:"";
+  const seconds=s=>Number.isSafeInteger(s) && s>=1483228800 && s<4102444800?s:0;
+  const stamp=e=>Number.isSafeInteger(e.created_at)?e.created_at:0;
+  const alias=(id,seat)=>typeof id==="string" && id.trim()?seat+"#"+id.trim().toLowerCase():"";
+  const byStart=(a,b)=>b.start-a.start || stamp(b.entry)-stamp(a.entry);
+  function clock(value){
+    if(!seconds(value))return "";
+    return new Date((value+8*3600)*1000).toISOString().slice(0,16).replace("T"," ");
+  }
+  function roomName(e){
+    const label=String(e.room||"").replace("銀","银").replace("銅","铜").replace("の間","之间");
+    return roomIds.get(e.room_id) || /(?:王座|玉|金|银|铜)之间|友人场|比赛场|活动场/.exec(label)?.[0] || "";
+  }
+  function tableMode(e){
+    if(modes.has(e.game_mode))return e.game_mode;
+    if(roomIds.has(e.room_id))return [2,5,8,11,15].includes(e.room_id)?"4p-red-east":"4p-red-half";
+    if(/东风|東風/.test(e.room))return "4p-red-east";
+    if(/半庄|半荘/.test(e.room))return "4p-red-half";
+    return "";
+  }
+
+  // A snapshot is a fixed chronological population. Build the UUID index before
+  // intersecting with local games, never take "the latest 200 available files".
+  function snapshots(catalogs){
+    const bySeat=new Map(), items=[];
+    for(const c of Array.isArray(catalogs)?catalogs:[]){
+      const key=account(c?.account_key), room=roomIds.get(c?.room_id);
+      if(!key || !room || !modes.has(c.game_mode) || !Array.isArray(c.records))continue;
+      const records=[], seen=new Set();
+      for(const r of c.records){
+        const id=alias(r?.uuid,r?.seat);
+        if(!id || !seconds(r.start_time) || !Number.isInteger(r.seat) || r.seat<0 || r.seat>3)continue;
+        const uuid=id.slice(2);
+        if(seen.has(uuid))continue;
+        seen.add(uuid);
+        records.push({id,start:r.start_time});
+      }
+      if(!records.length)continue;
+      records.sort((a,b)=>b.start-a.start);
+      const snapshot={key,room,mode:c.game_mode,roomId:c.room_id,
+        date:/^\d{4}-\d{2}-\d{2}$/.test(c.as_of)?c.as_of:clock(records[0].start).slice(0,10),
+        size:records.length, newest:records[0].start};
+      items.push(snapshot);
+      records.forEach(({id,start},index)=>{
+        // A collision between identities is ambiguous. Never merge those seats.
+        bySeat.set(id,bySeat.has(id)?null:{snapshot,start,index});
+      });
+    }
+    return {bySeat,items};
+  }
+
+  function groups(entries,catalogs=[]) {
+    const {bySeat,items}=snapshots(catalogs);
+    const out=new Map(), candidates=[], parent=new Map();
+    // Union aliases first so an intervening linked report collapses both copies
+    // even when it happens to be older than the two original archives.
+    function root(id){
+      let k=id;
+      while(parent.has(k))k=parent.get(k);
+      if(k!==id)parent.set(id,k);
+      return k;
+    }
     for (const e of entries) {
       if (e?.category!=="majsoul" || e.source!=="majsoul" || e.ruleset!=="mjsoul" ||
           !e.id || !Array.isArray(e.seats) || !Number.isInteger(e.pov_seat) ||
           e.pov_seat<0 || e.pov_seat>3) continue;
       const seat=e.seats.find(s=>s?.seat===e.pov_seat);
       if (!hasLedger(seat)) continue;
-      const name=String(seat.name || e.pov_name || "").trim();
-      const unknown=e.seat_detected===false || !name ||
-        /^(?:玩家|席位?|player|AI|CPU|匿名|NoName|[ABCD])\s*\d*$/i.test(name);
-      candidates.push({entry:e,seat,name,unknown});
+      const uuid=alias(e.ms_uuid,e.pov_seat), link=alias(e.report_key,e.pov_seat);
+      const id=root("entry:"+e.id);
+      for(const other of [uuid,link]){
+        if(other && root(other)!==id)parent.set(root(other),id);
+      }
+      let key=e.seat_detected===false?"":account(e.account_key);
+      const match=bySeat.get(uuid);
+      const t=seconds(e.start_time);
+      const room=roomName(e);
+      const mode=tableMode(e);
+      const snap=match?.snapshot;
+      // Only a converted report with a known, matching POV may borrow identity.
+      // A disagreement about the account/room/time excludes the snapshot join.
+      const joined=snap && (key?key===snap.key:e.converted && e.seat_detected===true) &&
+        (!t || t===match.start) && (!room || room===snap.room) &&
+        (!e.room_id || e.room_id===snap.roomId) && (!mode || mode===snap.mode);
+      if(joined)key=snap.key;
+      candidates.push({id,key,entry:e,seat,start:t||(joined?match.start:0),
+        snapshot:joined?snap:null, index:joined?match.index:-1,
+        room:room||(joined?snap.room:"未知房间"),mode:mode||(joined?snap.mode:"unknown")});
     }
-    // Existing archives may contain both a report and the matching native replay.
-    // Prefer a known POV, then the native source. Different seats stay independent.
-    candidates.sort((a,b)=>Number(a.unknown)-Number(b.unknown) ||
-      Number(!!a.entry.converted)-Number(!!b.entry.converted) || b.entry.created_at-a.entry.created_at);
-    for(const {entry:e,seat,name,unknown} of candidates) {
-      const aliases=[e.ms_uuid,e.report_key].filter(Boolean).map(id=>e.pov_seat+"#"+id);
-      aliases.push("entry:"+e.id);
-      const duplicate=aliases.some(id=>seen.has(id));
-      aliases.forEach(id=>seen.add(id));
-      if(duplicate) continue;
-      const key=unknown?"game:"+e.id:"name:"+name;
-      if (!out.has(key)) out.set(key,{name:name||"未命名视角",unknown,games:[]});
-      out.get(key).games.push({entry:e,seat});
+    candidates.sort((a,b)=>Number(!!b.key)-Number(!!a.key) ||
+      Number(!!a.entry.converted)-Number(!!b.entry.converted) || stamp(b.entry)-stamp(a.entry));
+    const seen=new Set();
+    for(const game of candidates) {
+      const canonical=root(game.id);
+      if(seen.has(canonical))continue;
+      seen.add(canonical);
+      const id=game.key?"account:"+game.key:"game:"+game.entry.id;
+      if(!out.has(id))out.set(id,{id,key:game.key,unknown:!game.key,games:[],
+        snapshots:items.filter(s=>s.key===game.key)});
+      out.get(id).games.push(game);
     }
     const result=[...out.values()];
-    for (const g of result) g.games.sort((a,b)=>b.entry.created_at-a.entry.created_at);
+    for(const g of result){
+      g.games.sort(byStart);
+      g.name=g.games.map(x=>String(x.seat.name || x.entry.pov_name || "").trim()).find(Boolean)||"未命名视角";
+    }
     return result.sort((a,b)=>Number(a.unknown)-Number(b.unknown)||b.games.length-a.games.length);
+  }
+
+  function scope(group,room="all",mode="all",range="all"){
+    const rooms=[...new Set(group.games.map(g=>g.room))];
+    if(!rooms.includes(room))room="all";
+    const table=group.games.filter(g=>room==="all" || g.room===room);
+    const lengths=[...new Set(table.map(g=>g.mode))];
+    if(!lengths.includes(mode))mode="all";
+    const local=table.filter(g=>mode==="all" || g.mode===mode);
+    const dated=local.filter(g=>g.start);
+    const periods=[{id:"all",name:"全部 "+local.length+" 场",games:local}];
+    if(local.length>5)periods.push({id:"recent",name:"最近入库 5 场",
+      games:[...local].sort((a,b)=>stamp(b.entry)-stamp(a.entry)).slice(0,5)});
+    for(const n of span){
+      if(dated.length)periods.push({id:"local-"+n,name:"本机开局近 "+n+" 场",games:dated.slice(0,n)});
+    }
+    const coverage=[];
+    for(const s of group.snapshots){
+      if((room!=="all" && s.room!==room) || (mode!=="all" && s.mode!==mode))continue;
+      const name=s.room.replace("之间","")+(s.mode==="4p-red-half"?"南":"东");
+      const windows=[];
+      for(const n of span){
+        if(s.size<n)continue;
+        const w={id:"snap-"+s.roomId+"-"+n,name:name+"快照近 "+n+" 场",n,
+          games:local.filter(g=>g.snapshot===s && g.index<n).sort((a,b)=>a.index-b.index)};
+        periods.push(w);windows.push(w);
+      }
+      if(windows.length)coverage.push({name,date:s.date,windows,
+        newer:local.filter(g=>g.mode===s.mode && g.room===s.room && g.start>s.newest).length});
+    }
+    const single=local.find(g=>g.entry.id===range);
+    const selected=periods.find(p=>p.id===range) || (single?{id:range,games:[single]}:periods[0]);
+    return {rooms,lengths,room,mode,local,periods,coverage,missing:local.length-dated.length,
+      games:selected.games,range:selected.id};
   }
 
   function summarize(games,progress,day) {
@@ -69,10 +186,11 @@ const StudyPlan = (() => {
     for (const {entry:e,seat} of games) {
       for (const [id,stats] of Object.entries(seat?.by_topic || {})) {
         if (!Object.hasOwn(labels,id) || !validStats(stats)) continue;
-        if (!map.has(id)) map.set(id,{id,n:0,bad:0,games:0,ready:0});
+        if (!map.has(id)) map.set(id,{id,n:0,bad:0,games:0,opportunityGames:0,ready:0});
         const t=map.get(id);
         n+=stats.decisions; t.n+=stats.decisions;
         bad+=stats.bad_count; t.bad+=stats.bad_count;
+        t.opportunityGames++;
         if(stats.bad_count) t.games++;
       }
       for (const b of Array.isArray(seat?.bads)?seat.bads:[]) {
@@ -152,6 +270,6 @@ const StudyPlan = (() => {
     }
     return selected;
   }
-  return {labels,groups,summarize,plan,history,hasLedger};
+  return {labels,groups,scope,clock,modes,summarize,plan,history,hasLedger};
 })();
 if(typeof module!=="undefined" && module.exports) module.exports=StudyPlan;

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-魂天道场 · Epsilon-Prism v760 牌谱全自动复盘引擎 (review_paipu.py)
+喵之一手 · Miai C 2612 牌谱全自动复盘引擎 (review_paipu.py)
 
 支持格式：
-  1. 雀魂牌谱 JSON (魂天道场油猴脚本导出)
+  1. 雀魂牌谱 JSON (喵之一手油猴脚本导出)
   2. 天凤牌谱 JSON (tenhou.net/6 格式)
   3. 天凤牌谱 XML / .mjlog (<mjloggm> 格式，支持 gzip 压缩)
 
 特性：
   - 自动识别本家视角，无需手动选人
-  - 统一复用魂天道场「操作分 + 运气分」评分体系
+  - 统一复用喵之一手「操作分 + 运气分」评分体系
   - 为本地服务 `/api/review_all_seats` 提供四家总览与逐局恶手明细
 
 用法：
@@ -41,13 +41,13 @@ from board_utils import (
     luck_tag_for,
     seats_by_rank,
 )
-from prism_scoring import (
+from move_scoring import (
     REPORT_FIELDS, SCORE_VERSION, DecisionStats, grade_decision as _grade_decision,
 )
 from replay_settlement import LEDGER_VERSION, by_seat, normalize_scores
 from review_topics import PublicTable, decision_topic
-from prism_engine import (
-    PrismModel,
+from mahjong_engine import (
+    MiaiModel,
     TILE_NAMES_37,
     PlayerView,
     mjai_to_deaka,
@@ -842,19 +842,79 @@ def _convert_tenhou_json(data: dict) -> dict:
     }
 
 
+def _dojo_start(rd: dict) -> dict:
+    """Reconcile old round-level fields and MJAI once, before scoring or replay."""
+    start = dict(rd["events"][0])
+
+    def number(name, *values, maximum=255, default=0):
+        # Zero is explicit. Do not let a malformed or conflicting field
+        # silently fall back to another source (especially for deposits).
+        parsed = set()
+        for value in values:
+            if value is None:
+                continue
+            if isinstance(value, str) and value.isdecimal():
+                value = int(value)
+            if type(value) is not int or not 0 <= value <= maximum:
+                raise ValueError(f"本机牌谱的 {name} 无效")
+            parsed.add(value)
+        if len(parsed) > 1:
+            raise ValueError(f"本机牌谱的 {name} 不一致")
+        return next(iter(parsed), default)
+
+    winds = ("E", "S", "W", "N")
+
+    def wind(value):
+        return winds.index(value) if value in winds else value
+
+    chang = number("chang/round_wind/bakaze", rd.get("chang"), wind(rd.get("round_wind")),
+                   wind(start.get("bakaze")), maximum=3)
+    oya = number("oya", rd.get("oya"), start.get("oya"), maximum=3, default=None)
+    kyoku = number("kyoku", start.get("kyoku"), maximum=4, default=None)
+    ju = number("ju/kyoku", rd.get("ju"), kyoku - 1 if kyoku is not None else None,
+                maximum=3, default=oya or 0)
+    start.update(
+        bakaze=winds[chang], kyoku=ju + 1, oya=ju if oya is None else oya,
+        honba=number("ben/honba", rd.get("ben"), rd.get("honba"), start.get("honba")),
+        kyotaku=number("liqibang/kyotaku", rd.get("liqibang"), rd.get("kyotaku"), start.get("kyotaku")),
+    )
+    # A partial legacy header can also leave scores and the opening
+    # indicator on the round. Supply them to the masked PlayerView too.
+    opening_points = None
+    for scores in (rd.get("scores_start"), start.get("scores")):
+        if scores is None:
+            continue
+        if not isinstance(scores, list) or any(
+            type(x) is not int and not (isinstance(x, str) and re.fullmatch(r"-?[0-9]+", x))
+            for x in scores
+        ):
+            raise ValueError("本机牌谱的开局点数无效")
+        points = [int(x) for x in scores]
+        if opening_points is not None and points != opening_points:
+            raise ValueError("本机牌谱的开局点数不一致")
+        opening_points = points
+    if opening_points is not None:
+        start["scores"] = opening_points
+    if start.get("dora_marker") is None and rd.get("dora_markers"):
+        start["dora_marker"] = rd["dora_markers"][0]
+    return start
+
+
 def _convert_dojo_mjai(data: dict) -> dict:
     players = list(data.get("players") or ["席0", "席1", "席2", "席3"])
     while len(players) < 4:
         players.append(f"席{len(players)}")
     rounds_out = []
     for i, rd in enumerate(data.get("rounds") or [], 1):
-        evs = list(rd.get("events") or [])
-        if not evs or evs[0].get("type") != "start_kyoku":
-            continue
-        sk = evs[0]
-        chang = int(rd.get("chang", {"E": 0, "S": 1, "W": 2, "N": 3}.get(sk.get("bakaze", "E"), 0)))
-        ju = int(rd.get("ju", int(sk.get("kyoku", 1)) - 1))
-        ben = int(rd.get("ben", int(sk.get("honba", 0))))
+        events = rd.get("events") if isinstance(rd, dict) else None
+        if not isinstance(events, list) or not events or not isinstance(events[0], dict) or (
+                events[0].get("type") != "start_kyoku"):
+            raise ValueError(f"本机牌谱第 {i} 局缺少 start_kyoku")
+        if any(not isinstance(ev, dict) or not isinstance(ev.get("type"), str) for ev in events):
+            raise ValueError(f"本机牌谱第 {i} 局的事件格式无效")
+        sk = _dojo_start(rd)
+        evs = [sk, *events[1:]]
+        chang, ju, ben = "ESWN".index(sk["bakaze"]), sk["kyoku"] - 1, sk["honba"]
         deltas = rd.get("deltas")
         if deltas is None:
             # Older saves may carry each transfer only on the MJAI result.
@@ -868,9 +928,9 @@ def _convert_dojo_mjai(data: dict) -> dict:
             "chang": chang,
             "ju": ju,
             "ben": ben,
-            "liqibang": int(rd.get("liqibang", int(sk.get("kyotaku", 0)))),
-            "oya": int(rd.get("oya", int(sk.get("oya", 0)))),
-            "scores_start": [int(x) for x in (rd.get("scores_start") or sk.get("scores") or [])],
+            "liqibang": sk["kyotaku"],
+            "oya": sk["oya"],
+            "scores_start": list(sk.get("scores") or []),
             "dora_markers": list(rd.get("dora_markers") or ([sk["dora_marker"]] if sk.get("dora_marker") else [])),
             "ura_markers": list(rd.get("ura_markers") or []),
             "deltas": [int(x) for x in deltas],
@@ -880,7 +940,7 @@ def _convert_dojo_mjai(data: dict) -> dict:
     final_scores = [int(x) for x in data["final_scores"]] if data.get("final_scores") else None
     return {
         "source": "dojo",
-        "room": str(data.get("room") or "道场实战"),
+        "room": str(data.get("room") or "喵之一手实战"),
         "ruleset": "mjsoul" if data.get("ruleset") == "mjsoul" else "tenhou",
         "game_mode": data.get("game_mode"),
         "players": players[:4],
@@ -904,7 +964,7 @@ def load_paipu_bytes(raw_bytes: bytes) -> dict:
     elif fmt == "tenhou_xml":
         game = _convert_tenhou_xml(raw_bytes)
     else:
-        raise ValueError("不支持的牌谱格式（支持雀魂 JSON / 天凤 JSON / 天凤 .mjlog/.xml / 道场 MJAI）")
+        raise ValueError("不支持的牌谱格式（支持雀魂 JSON / 天凤 JSON / 天凤 .mjlog/.xml / 喵之一手 MJAI）")
     game.setdefault("ruleset", "mjsoul" if game["source"] == "雀魂" else "tenhou")
     if game.get("game_mode") not in ("4p-red-east", "4p-red-half"):
         game["game_mode"] = "4p-red-east" if _length_label(game["room"]) == "东风" else "4p-red-half"
@@ -917,15 +977,209 @@ def load_paipu_bytes(raw_bytes: bytes) -> dict:
 
 
 # =====================================================================
-# 3. Epsilon-Prism v760 Evaluation + Exact 魂天道场 Play Score & Luck Score
+# 3. Miai C 2612 Evaluation + Exact 喵之一手 Play Score & Luck Score
 # =====================================================================
-def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[PrismModel] = None) -> dict:
+def reaction_marker(events, at):
+    """Return the indicator unveiled *by* an open/added kan discard.
+
+    The replay index remains the discard boundary. Only fold a single
+    unambiguous indicator from the same actor's rinshan into that response.
+    In particular, never borrow a later draw's marker or a closed kan's.
+    """
+    if not 3 <= at < len(events) or events[at].get("type") != "dora":
+        return None
+    kan, draw, cut = events[at-3:at]
+    seat = kan.get("actor")
+    if (kan.get("type") not in ("daiminkan", "kakan")
+            or draw.get("type") != "tsumo" or cut.get("type") != "dahai"
+            or type(seat) is not int or seat not in range(4)
+            or draw.get("actor") != seat or cut.get("actor") != seat
+            or events[at].get("dora_marker") not in TILE_NAMES_37
+            or at + 1 < len(events) and events[at+1].get("type") == "dora"):
+        return None
+    return events[at]
+
+
+def _seat_positions(evs: list, encoded: list, pov: int, game_mode: Optional[str]):
+    """Build private, time-bounded requests and the corresponding actual moves."""
+    state = PlayerView(pov, quick_eval=False)
+    table = PublicTable(pov, game_mode)
+    state.update(json.dumps({"type": "start_game", "id": pov}))
+
+    turn = 0
+    skip_next_tsumo_turn = False
+    positions = []
+    moves = []
+
+    def record(actual_idx, kind, event_index, move=None, markers=()):
+        # The bridge reads only the copied event prefix. Keep later draws
+        # and decisions out of this seat's evaluation, even in a batch.
+        view = copy(state)
+        view.events = state.events.copy()
+        # The projector emits the reaction at the discard. For a verified
+        # reveal, its marker already precedes the discard in this private
+        # stream. An ambiguous reveal is preserved only in the later history.
+        view.game_mode=game_mode
+        view.review_prefix=True
+        view.decision_end=len(view.events)
+        view.events.extend(json.dumps(m,separators=(",",":")) for m in markers if m["type"]=="dora")
+        positions.append((view, pov, "konten"))
+        # Freeze only public flags now. The hand may be over when the
+        # batch of legal options comes back from Miai C.
+        moves.append((actual_idx, max(1, turn), kind, event_index, move,
+                      table.pressure, table.avoid_four))
+
+    for idx_e, ev in enumerate(evs):
+        table.observe(ev)
+        et = ev["type"]
+        actor = ev.get("actor", -1)
+        ev_json = encoded[idx_e]
+        if et == "dora" and reaction_marker(evs, idx_e):
+            continue  # folded into the previous discard, never process twice
+        reveal = et == "dahai" and reaction_marker(evs, idx_e + 1)
+        if et == "tsumo" and actor == pov:
+            if not skip_next_tsumo_turn:
+                turn += 1
+            skip_next_tsumo_turn = False
+        elif et == "reach" and actor == pov:
+            # The next discard belongs to the same decision.
+            if idx_e + 1 < len(evs):
+                nxt = evs[idx_e + 1]
+                if nxt["type"] == "dahai" and nxt["actor"] == pov:
+                    record(100 + mjai_to_idx37(nxt["pai"]), "reach", idx_e, nxt)
+        elif et == "dahai" and actor == pov:
+            if not state._declaring:
+                record(mjai_to_idx37(ev["pai"]), "dahai", idx_e, ev)
+            # The author's choice ends at the draw. Reveal only after
+            # recording it, so later prefixes match the live event stream.
+            if reveal:
+                state.update(encoded[idx_e + 1])
+        elif et in ("dahai", "kakan", "ankan") and actor != pov:
+            if reveal:
+                state.update(encoded[idx_e + 1])
+            state.update_events([ev_json], encode_last=True)
+            # Include possible chankan even when the discard-only native
+            # mask is absent. Forced passes are removed by grade_decision.
+            if et != "dahai" or (state.cached_mask is not None and int(np.sum(state.cached_mask)) > 1):
+                react_idx = 45
+                trumped = False
+                # Scan immediate reactions (skipping dora/reach_accepted markers,
+                # and checking ALL consecutive hora events for Double/Triple Ron)
+                k = idx_e + 1
+                while k < len(evs) and evs[k]["type"] in ("dora", "reach_accepted"):
+                    k += 1
+                # A delayed marker accompanies the discard for everyone
+                # responding to it. A kan itself can first be robbed.
+                markers = evs[idx_e + 1:k] if et == "dahai" and not reveal else ()
+                nxt = None
+                if k < len(evs):
+                    nxt = evs[k]
+                    nt = nxt["type"]
+                    if nt == "hora":
+                        hora_actors = set()
+                        while k < len(evs) and evs[k]["type"] == "hora":
+                            hora_actors.add(evs[k].get("actor"))
+                            k += 1
+                        if pov in hora_actors:
+                            react_idx = 43
+                        elif not (state.cached_mask is not None and state.cached_mask[43]):
+                            # Another player Ron'd, trumping pov's chi/pon/kan opportunity
+                            trumped = True
+                    elif nxt.get("actor") == pov:
+                        if nt == "chi":
+                            react_idx = chi_action_idx(nxt["pai"], nxt["consumed"])
+                        elif nt == "pon":
+                            react_idx = 41
+                        elif nt == "daiminkan":
+                            react_idx = 42
+                    elif nt in ("pon", "daiminkan") and not (state.cached_mask is not None and state.cached_mask[43]):
+                        # Another player Pon/Daiminkan'd, trumping pov's chi opportunity
+                        trumped = True
+                if not trumped:
+                    record(react_idx, "hora" if react_idx == 43 else "call",
+                           idx_e + 1, nxt, markers)
+            continue
+        elif et in ("chi", "pon") and actor == pov:
+            turn += 1
+        elif et in ("ankan", "kakan") and actor == pov:
+            record(42, "kan", idx_e, ev)
+            skip_next_tsumo_turn = True
+        elif et == "hora" and actor == pov and ev.get("target") == pov:
+            record(43, "hora", idx_e)
+        elif et == "ryukyoku" and idx_e > 0:
+            # Only nine terminals can be declared immediately after a draw.
+            prev = evs[idx_e - 1]
+            if prev["type"] == "tsumo" and prev.get("actor") == pov and turn == 1:
+                record(44, "kyushu", idx_e)
+        state.update(ev_json)
+
+    return positions, moves
+
+
+def _round_decisions(rd: dict, seats, model: MiaiModel, game_mode: Optional[str]) -> dict:
+    """Batch one hand at a time. Only the serialized input log is shared."""
+    evs = rd["events"]
+    encoded = [json.dumps(ev, separators=(",", ":")) for ev in evs]
+    positions, moves = [], []
+    decisions = {seat: [] for seat in seats}
+    for pov in seats:
+        views, actions = _seat_positions(evs, encoded, pov, game_mode)
+        positions.extend(views)
+        moves.extend(actions)
+
+    if not positions:
+        return decisions
+    # A seat can have no choices, or more than one per turn. Use the
+    # original request's POV, never an assumed stride or a count of grades.
+    for result, (_, pov, _), action in zip(model.evaluate_batch(positions), positions, moves, strict=True):
+        actual, at_turn, kind, event_index, move, pressure, avoid_four = action
+        decision = _grade_decision(result, actual, at_turn, kind, move)
+        if decision:
+            category = "pass" if actual == 45 else kind
+            topic = decision_topic(result["candidates"], pressure)
+            decision.update(ev_idx=event_index, round_idx=rd["idx"], kind=category,
+                            topic=topic, avoid_four=avoid_four)
+            if kind in ("reach", "dahai") and isinstance(move.get("tsumogiri"), bool):
+                decision["actual_tsumogiri"] = move["tsumogiri"]
+            cs=result["candidates"]
+            if cs and "miai_prob" in cs[0]:
+                opts=[dict(label=c["label"],idx=c["idx"],type=c["mjai"]["type"],
+                           tile=c["mjai"].get("pai"),prob=c["miai_prob"],gap=c["training_loss"]) for c in cs]
+                actual_pos=next(i for i,c in enumerate(opts) if c["label"]==decision["actual_label"] and c["idx"]==actual)
+                decision.update(primary=model.tag, miai_prob=opts[actual_pos]["prob"],miai_top=opts[0]["prob"],
+                                options=opts,actual_pos=actual_pos)
+            if (0 < event_index < len(evs) and evs[event_index-1]["type"] == "dahai"
+                    and evs[event_index]["type"] == "dora"):
+                if reaction_marker(evs, event_index):
+                    decision["reaction_dora"] = evs[event_index]["dora_marker"]
+                else:
+                    decision["pending_teacher"] = True
+            decisions[pov].append(decision)
+    return decisions
+
+
+def _evaluate_seats(game: dict, seats, model: Optional[MiaiModel], *, decision_rows=None) -> dict:
     if game.get("ledger_version") != LEDGER_VERSION:
         normalize_scores(game)
     if model is None:
-        model = PrismModel.get()
-    pov = game["pov_seat"] if seat is None else int(seat) % 4
+        model = MiaiModel.get()
+    rounds_by_seat = {seat: [] for seat in seats}
+    for rd in game["rounds"]:
+        decisions = _round_decisions(rd, seats, model, game.get("game_mode"))
+        for seat in seats:
+            rounds_by_seat[seat].append(decisions[seat])
+    return {seat: _seat_report(game, seat, model, rounds_by_seat[seat],
+                               decision_rows.setdefault(seat, []) if isinstance(decision_rows, dict) else decision_rows)
+            for seat in seats}
 
+
+def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[MiaiModel] = None,
+                  *, decision_rows: Optional[list] = None) -> dict:
+    pov = game["pov_seat"] if seat is None else int(seat) % 4
+    return _evaluate_seats(game, (pov,), model, decision_rows=decision_rows)[pov]
+
+
+def _seat_report(game, pov, model, decisions, decision_rows=None):
     round_reports = []
     total = DecisionStats()
     by_kind = {}
@@ -934,126 +1188,20 @@ def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[PrismM
     tot_deal_ins = 0
     score_curve = []
 
-    for rd in game["rounds"]:
-        evs = rd["events"]
-        state = PlayerView(pov, quick_eval=False)
-        table = PublicTable(pov, game.get("game_mode"))
-        state.update(json.dumps({"type": "start_game", "id": pov}))
-
-        turn = 0
-        skip_next_tsumo_turn = False
-        decs: List[dict] = []
-        positions = []
-        moves = []
-
-        def record(actual_idx, kind, event_index, move=None, markers=()):
-            # The bridge reads only the copied event prefix. Keep later draws
-            # and decisions out of this seat's evaluation, even in a batch.
-            view = copy(state)
-            view.events = state.events.copy()
-            view.events.extend(json.dumps(m) for m in markers if m["type"] == "dora")
-            positions.append((view, pov, "konten"))
-            # Freeze only public flags now. The hand may be over when the
-            # batch of legal options comes back from Prism.
-            moves.append((actual_idx, max(1, turn), kind, event_index, move,
-                          table.pressure, table.avoid_four))
-
-        for idx_e, ev in enumerate(evs):
-            table.observe(ev)
-            et = ev["type"]
-            actor = ev.get("actor", -1)
-            ev_json = json.dumps(ev, separators=(",", ":"))
-            if et == "tsumo" and actor == pov:
-                if not skip_next_tsumo_turn:
-                    turn += 1
-                skip_next_tsumo_turn = False
-            elif et == "reach" and actor == pov:
-                # The next discard belongs to the same decision.
-                if idx_e + 1 < len(evs):
-                    nxt = evs[idx_e + 1]
-                    if nxt["type"] == "dahai" and nxt["actor"] == pov:
-                        record(100 + mjai_to_idx37(nxt["pai"]), "reach", idx_e, nxt)
-            elif et == "dahai" and actor == pov:
-                if not state._declaring:
-                    record(mjai_to_idx37(ev["pai"]), "dahai", idx_e, ev)
-            elif et in ("dahai", "kakan", "ankan") and actor != pov:
-                state.update_events([ev_json], encode_last=True)
-                # Include possible chankan even when the discard-only native
-                # mask is absent. Forced passes are removed by grade_decision.
-                if et != "dahai" or (state.cached_mask is not None and int(np.sum(state.cached_mask)) > 1):
-                    react_idx = 45
-                    trumped = False
-                    # Scan immediate reactions (skipping dora/reach_accepted markers,
-                    # and checking ALL consecutive hora events for Double/Triple Ron)
-                    k = idx_e + 1
-                    while k < len(evs) and evs[k]["type"] in ("dora", "reach_accepted"):
-                        k += 1
-                    # A delayed marker accompanies the discard for everyone
-                    # responding to it. A kan itself can first be robbed.
-                    markers = evs[idx_e + 1:k] if et == "dahai" else ()
-                    nxt = None
-                    if k < len(evs):
-                        nxt = evs[k]
-                        nt = nxt["type"]
-                        if nt == "hora":
-                            hora_actors = set()
-                            while k < len(evs) and evs[k]["type"] == "hora":
-                                hora_actors.add(evs[k].get("actor"))
-                                k += 1
-                            if pov in hora_actors:
-                                react_idx = 43
-                            elif not (state.cached_mask is not None and state.cached_mask[43]):
-                                # Another player Ron'd, trumping pov's chi/pon/kan opportunity
-                                trumped = True
-                        elif nxt.get("actor") == pov:
-                            if nt == "chi":
-                                react_idx = chi_action_idx(nxt["pai"], nxt["consumed"])
-                            elif nt == "pon":
-                                react_idx = 41
-                            elif nt == "daiminkan":
-                                react_idx = 42
-                        elif nt in ("pon", "daiminkan") and not (state.cached_mask is not None and state.cached_mask[43]):
-                            # Another player Pon/Daiminkan'd, trumping pov's chi opportunity
-                            trumped = True
-                    if not trumped:
-                        record(react_idx, "hora" if react_idx == 43 else "call",
-                               idx_e + 1, nxt, markers)
-                continue
-            elif et in ("chi", "pon") and actor == pov:
-                turn += 1
-            elif et in ("ankan", "kakan") and actor == pov:
-                record(42, "kan", idx_e, ev)
-                skip_next_tsumo_turn = True
-            elif et == "hora" and actor == pov and ev.get("target") == pov:
-                record(43, "hora", idx_e)
-            elif et == "ryukyoku" and idx_e > 0:
-                # Only nine terminals can be declared immediately after a draw.
-                prev = evs[idx_e - 1]
-                if prev["type"] == "tsumo" and prev.get("actor") == pov and turn == 1:
-                    record(44, "kyushu", idx_e)
-            state.update(ev_json)
-
+    for rd, decs in zip(game["rounds"], decisions, strict=True):
         stats = DecisionStats()
-        for result, (actual, at_turn, kind, event_index, move, pressure, avoid_four) in zip(
-            model.evaluate_batch(positions), moves, strict=True
-        ):
-            decision = _grade_decision(result, actual, at_turn, kind, move)
-            if decision:
-                category = "pass" if actual == 45 else kind
-                topic = decision_topic(result["candidates"], pressure)
-                decision.update(ev_idx=event_index, round_idx=rd["idx"], kind=category,
-                                topic=topic, avoid_four=avoid_four)
-                if kind in ("reach", "dahai") and isinstance(move.get("tsumogiri"), bool):
-                    decision["actual_tsumogiri"] = move["tsumogiri"]
-                decs.append(decision)
-                stats.add(decision)
-                total.add(decision)
-                if category not in by_kind:
-                    by_kind[category] = DecisionStats()
-                by_kind[category].add(decision)
-                if topic not in by_topic:
-                    by_topic[topic] = DecisionStats()
-                by_topic[topic].add(decision)
+        for decision in decs:
+            if decision_rows is not None:
+                decision_rows.append(decision.copy())
+            category, topic = decision["kind"], decision["topic"]
+            stats.add(decision)
+            total.add(decision)
+            if category not in by_kind:
+                by_kind[category] = DecisionStats()
+            by_kind[category].add(decision)
+            if topic not in by_topic:
+                by_topic[topic] = DecisionStats()
+            by_topic[topic].add(decision)
         bads = [d for d in decs if d["is_bad"]]
 
         # Keep the cost of our own riichi out of an opponent's tsumo payment.
@@ -1065,7 +1213,7 @@ def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[PrismM
             tot_wins += 1
         elif pov in ron_losers:
             tot_deal_ins += 1
-        lk = compute_kyoku_luck(evs, pov, hora_info, rd["settlement_deltas"], rd["ura_markers"])
+        lk = compute_kyoku_luck(rd["events"], pov, hora_info, rd["settlement_deltas"], rd["ura_markers"])
         luck_sc = lk["score"]
         score_curve.append(rd["scores_start"][pov])
 
@@ -1124,14 +1272,27 @@ def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[PrismM
     }
 
 
-def evaluate_all_seats(raw_or_game, model: Optional[PrismModel] = None) -> dict:
+def evaluate_all_seats(raw_or_game, model: Optional[MiaiModel] = None, *, decision_rows=None, recorded=None) -> dict:
     """Evaluate all 4 seats of a Majsoul/Tenhou paipu for the Tampermonkey companion & Dojo URL import."""
     game = raw_or_game if isinstance(raw_or_game, dict) else load_paipu_bytes(raw_or_game)
-    if model is None:
-        model = PrismModel.get()
     seats_out = []
-    for s in range(4):
-        rep = evaluate_game(game, seat=s, model=model)
+    if recorded is None:
+        reports = _evaluate_seats(game, range(4), model, decision_rows=decision_rows)
+        version = SCORE_VERSION
+    else:
+        # The caller supplies the in-memory record. Never trust grades embedded
+        # in an arbitrary imported replay or run a different teacher at settlement.
+        import miai_live
+        from types import SimpleNamespace
+        grouped = {rd["idx"]: [[] for _ in range(4)] for rd in game["rounds"]}
+        for seat, row in recorded:
+            if row["primary"] != miai_live.TAG:
+                raise ValueError("不支持混用不同模型的对战分数。")
+            grouped[row["round_idx"]][seat].append(row)
+        reports = {seat: _seat_report(game, seat, SimpleNamespace(tag=miai_live.TAG),
+                   [hands[seat] for hands in grouped.values()]) for seat in range(4)}
+        version = miai_live.VERSION
+    for s, rep in reports.items():
         seats_out.append({
             "seat": s,
             "name": rep["pov_name"],
@@ -1152,8 +1313,8 @@ def evaluate_all_seats(raw_or_game, model: Optional[PrismModel] = None) -> dict:
         })
     seats_out.sort(key=lambda x: x["rank"])
     return {
-        "model_tag": model.tag,
-        "score_version": SCORE_VERSION,
+        "model_tag": reports[0]["model_tag"],
+        "score_version": version,
         "ledger_version": LEDGER_VERSION,
         "game_mode": game.get("game_mode", "4p-red-half"),
         "ruleset": game.get("ruleset", "tenhou"),
@@ -1168,7 +1329,7 @@ def evaluate_all_seats(raw_or_game, model: Optional[PrismModel] = None) -> dict:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="雀魂 / 天凤牌谱 Epsilon-Prism v760 全自动复盘工具")
+    parser = argparse.ArgumentParser(description="雀魂 / 天凤牌谱 Miai C 2612 全自动复盘工具")
     parser.add_argument("input", type=Path, help="牌谱文件路径（支持雀魂 JSON / 天凤 JSON / 天凤 .mjlog/.xml）")
     parser.add_argument("--seat", type=int, default=None, help="可选覆盖座位号 0-3（默认自动识别本家）")
     args = parser.parse_args()

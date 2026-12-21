@@ -1,4 +1,4 @@
-// The ranked overlay never changes Prism's candidates, values or practice score.
+// The ranked overlay never changes Miai C's candidates, values or practice score.
 const RankPanel = (() => {
   const pos = ["自家","下家","对家","上家"];
   const places = ["","一","二","三","四"];
@@ -39,10 +39,10 @@ const RankPanel = (() => {
       <p class="rk-tip">四升三 <b>+${diff(2)}</b> · 三升二 +${diff(1)} · 二升一 +${diff(0)} ${unit}</p>
       <p>若一位率和素点收益不变，最终四位率每增加 1 个百分点，二位率要增加约 <strong>${(diff(2)/diff(1)).toFixed(2)}</strong> 个百分点才能抵消。</p>
       <p>${celestial?"魂珠只按最终顺位结算。":"上表仅含顺位分。终局另加（持点 − 25,000）÷ 1,000，向上取整。估算未计保底和升降段重置。"}</p>
-      <small>本机练习设置，按对局场次切换东风或半庄。Prism 按天凤半庄训练，四升三的训练收益是三升二的 3 倍。调整设置只改变段位试算。</small>
+      <small>本机练习设置，按对局场次切换东风或半庄。调整设置只改变段位试算。</small>
       <div class="rk-links"><a href="https://mahjongsoul.com/news/46/" target="_blank" rel="noreferrer">段位场规则</a>
       <a href="https://game8.jp/jantama/631616" target="_blank" rel="noreferrer">段位点表</a>
-      <a href="https://github.com/KoutaChan/Epsilon/releases/tag/epsilon-prism-v760" target="_blank" rel="noreferrer">模型说明</a></div>`;
+      <a href="https://riichi.miai.moe/" target="_blank" rel="noreferrer">模型说明</a></div>`;
   }
   function updateProfile(key,value) {
     if (key==="level" && RankPoints.levels.includes(value)) {
@@ -120,7 +120,7 @@ const RankPanel = (() => {
           <td>${signed(ctx.scores[0]-ctx.scores[seat])}</td><td class="rk-rise">${cell(ron)}</td>
           <td class="${danger?"rk-fall":""}">${ctx.rank===4?(early?"自己":pos[seat]):cell(danger)}</td></tr>`;
       }).join("")}</tbody></table>
-      <small>¹ 自己减对方。已计 ${ctx.honba} 本场、${ctx.pot} 根供托，表内为所需基础打点。— 表示单倍役满内达不到。按单家和牌试算，未判断手牌能否做成。${ctx.east?"东风战按东四起判断终局，Prism 仍按半庄训练。":""}</small>
+      <small>¹ 自己减对方。已计 ${ctx.honba} 本场、${ctx.pot} 根供托，表内为所需基础打点。— 表示单倍役满内达不到。按单家和牌试算，未判断手牌能否做成。${ctx.east?"东风战按东四起判断终局。":""}</small>
       ${state.canReach?`<label class="rk-check"><input type="checkbox" data-rk="deposit"${deposit?" checked":""}> 立直成立后再看风险（先扣 1,000 点）</label>`:""}
       ${pressure(ctx,state)}
       <details class="rk-try"${state.trial?" open":""}><summary>试算一手牌 · 和牌、放铳与流局</summary>
@@ -199,7 +199,9 @@ const RankPanel = (() => {
     }).join("");
     return `<div class="rk-line"><b>${heading}${first.ruleset==="mjsoul"?" · 雀魂":first.ruleset==="tenhou"?" · 天凤":""}</b><span>${working?"推演中 · ":""}已结算 ${n} 盘/项</span></div>
       <table class="rk-samples"><thead><tr><th>打法</th><th>局收支</th><th>前二</th><th>${labels[0]}</th></tr></thead><tbody>${rows}</tbody></table>
-      ${pairedText}<small>${note}同一批样本中的差异会波动，不能据此改判妙手。</small>
+      ${pairedText}
+      ${!pz._legacyScores && typeof pairedIncomeLine === "function" ? pairedIncomeLine(second, first) : ""}
+      <small>${note}同一批样本中的差异会波动，不能据此改判妙手。</small>
       <details class="rk-try"${pz._rankIntervals?" open":""}><summary>名次计数与 95% 抽样区间</summary>
       <table class="rk-counts"><thead><tr><th>打法</th><th>一</th><th>二</th><th>三</th><th>四</th><th>${labels[0]}区间</th></tr></thead><tbody>${lines}</tbody></table>
       <small>每行独立计算 Wilson 区间，未计对手建模误差。两打法使用相同局面，单行区间不能检验配对差异。</small></details>`;
@@ -264,8 +266,7 @@ const RankPanel = (() => {
         body.querySelector('[data-rk="compare"]')?.focus({preventScroll:true});
         return;
       }
-      if (key==="count") pz._terminalN=Number(el.value);
-      else if (key==="scope") pz._terminalMode=el.value;
+      if (key==="scope") pz._terminalMode=el.value;
       else if (key==="target" || key==="route") {
         state[key]=Number(el.value);
         if (key==="route") {

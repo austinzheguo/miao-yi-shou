@@ -9,7 +9,7 @@ __pycache__/
 upstream/
 weights/
 .djl/
-.prism/
+.local/
 *.jar
 *.class
 *.whl
@@ -31,6 +31,7 @@ logs/
 .vscode/
 
 # Local paipu, scorecards & temporary files
+/static/data/trend_verified.json
 replays/
 牌谱/
 对局文件/
@@ -47,3 +48,17 @@ traffic/
 *.log
 .DS_Store
 Thumbs.db
+
+# Local runtime binaries, personal data and database sidecars
+*.safetensors
+*.dll
+*.exe
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.pem
+*.key
+*.pfx

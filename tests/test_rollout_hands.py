@@ -10,7 +10,7 @@ from intent_analyzer import (
     _collect_paired_world, _empty_stats, _summarize_rollout_stats, analyze_puzzle_options,
 )
 from majsoul_bridge import _synthesize_wall_from_events
-from prism_engine import tile136_to_mjai
+from mahjong_engine import tile136_to_mjai
 from rollout_hands import PublicRolloutSampler, original_hand_world
 
 

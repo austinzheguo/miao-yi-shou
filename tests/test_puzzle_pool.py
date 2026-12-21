@@ -19,7 +19,7 @@ def snapshot(turn=9, gap=.6):
 class PuzzlePoolTests(unittest.TestCase):
     def setUp(self):
         model = SimpleNamespace(hw_profile={"prefetch_depth": 1, "batch_rounds": 1})
-        with patch("puzzle_gen.PrismModel.get", return_value=model):
+        with patch("puzzle_gen.MiaiModel.get", return_value=model):
             self.bank = PuzzleBank()
         self.bank._sample_target_turn = Mock(return_value=9)
         self.bank._finalize_puzzle_obj = Mock(return_value=({}, {}))

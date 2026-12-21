@@ -4,11 +4,16 @@ let paipuLibEntries = [];
 let paipuLibExpandedId = null;
 let paipuLibSeatByEntry = Object.create(null);
 let paipuPendingRefreshOnFocus = false;
-const PRISM_REVIEW_MODEL = "Epsilon-Prism v760";
+const MIAI_REVIEW_MODEL = "Miai C 2612";
 const paipuRescoring = new Set();
 
+function liveMiaiScores(entry) {
+  return entry?.source==="dojo" && entry.model_tag==="Miai C 2612" && entry.score_version==="miai-c-2612-policy-1";
+}
+
 function currentReplayScores(entry) {
-  return entry?.model_tag === PRISM_REVIEW_MODEL && entry.score_version === PRISM_SCORE_VERSION;
+  if(liveMiaiScores(entry))return true;
+  return entry?.model_tag === MIAI_REVIEW_MODEL && entry.score_version === MIAI_SCORE_VERSION;
 }
 
 function currentReplayLedger(entry) {
@@ -24,19 +29,26 @@ function replayScoreLabel(entry) {
 }
 
 // Old library entries contain each seat's luck score without its label.
-function replayLuckLabel(seat) {
+function replayLuckLabel(seat, compact = false) {
   const n = seat?.overall_luck;
   if (!Number.isFinite(n)) return "—";
-  // Same thresholds as board_utils.luck_tag_for, also for pre-Prism archives.
+  // Same thresholds as board_utils.luck_tag_for, also for pre-Miai C archives.
   const tag = n >= 90 ? "天选" : n >= 75 ? "好调" : n >= 60 ? "平常"
     : n >= 45 ? "小背" : n >= 30 ? "恶调" : "天谴";
-  return `${n} · ${tag}`;
+  return compact ? `${n}<span class="pl-luck-tag"> · ${tag}</span>` : `${n} · ${tag}`;
 }
 
-function renderScorePair(seat, current) {
+function renderScorePair(seat, current, lead) {
+  // The turn counts supplement the archived seat scores. A hit rate is not a play score.
+  const stats = lead ? `<div class="pl-turn-counts">
+    <span title="命中首选的手数 / 已核对的决策数">首选 ${paipuHtml(lead.hit)}/${paipuHtml(lead.count)}</span>
+    <span>恶手 ${paipuHtml(lead.bad)} 手</span>
+    ${lead.waiting ? `<span class="pl-pending">待核 ${paipuHtml(lead.waiting)} 手</span>` : ""}
+  </div>` : "";
   return `<div class="pl-score-pair">
-    <span>操作分 <b>${formatPracticeScore(seat.overall_play)}</b>${current ? "" : "（旧算法）"}</span>
-    <span title="按配牌、摸牌及和牌等情况估算，独立于操作分">运气分 <b>${replayLuckLabel(seat)}</b></span>
+    <span title="${current ? PRACTICE_HELP : "沿用旧版存档评分"}">操作分 <b>${formatPracticeScore(seat.overall_play)}</b>${current ? "" : "（旧算法）"}</span>
+    <span title="${replayLuckLabel(seat)}　按配牌、摸牌及和牌等情况估算，独立于操作分">运气分 <b>${replayLuckLabel(seat, true)}</b></span>
+    ${stats}
   </div>`;
 }
 
@@ -52,19 +64,23 @@ function categoryReport(groups) {
   if (!rows.length) return "";
   return '<details class="rk-panel pl-categories"><summary>分项成绩 · '+rows.length+' 类决策</summary>'+
     '<table><thead><tr><th>动作</th><th>手数</th><th>操作分</th><th>妙手</th><th>恶手</th></tr></thead><tbody>'+
-    rows.join("")+'</tbody></table><small>按实际动作分类。立直与宣言切牌合计一手，能鸣而不鸣计入跳过。样本少时优先看具体错题。总分由全部有效决策的平均损失换算。</small></details>';
+    rows.join("")+'</tbody></table><small>按实际动作分类。立直与宣言切牌合计一手，能鸣而不鸣计入跳过。样本少时优先看具体错题。总分由全部有效决策的平均训练差换算。</small></details>';
 }
 
-function renderSeatStats(seat, current, regrade="") {
-  const pair = renderScorePair(seat, current);
+function renderSeatStats(seat, current, regrade="", live=false, lead=null) {
+  const pair = renderScorePair(seat, current, lead);
   if (!current) return pair;
   const count = Number.isInteger(seat.decisions) ? seat.decisions : 0;
+  if(live)return `<div class="tm-strip"><b>全局复盘</b><span>${count} 手 · 恶手 ${seat.bad_count??0} 手</span></div>
+    ${pair}${categoryReport(seat.by_kind)}<div class="pl-bad-row" style="display:block;line-height:1.7">
+    一致率 ${formatPracticeRate(seat.match_rate)} · 妙手率 ${formatPracticeRate(seat.good_rate)} · 恶手率 ${formatPracticeRate(seat.mistake_rate)}
+    <details><summary>评分说明</summary>${PlayReview.help}</details></div>`;
   return `${pair}${categoryReport(seat.by_kind)}<div class="pl-bad-row" style="display:block;line-height:1.7;" title="${PRACTICE_HELP} ${GAP_HELP}">
-    ${count} 手有效决策 · 平均损失 ${formatMeanLoss(seat.mean_loss)}<br>
+    ${count} 手有效决策 · 平均训练差 ${Number.isFinite(seat.mean_loss)?(seat.mean_loss*200).toFixed(3):"—"}<br>
     一致率 ${formatPracticeRate(seat.match_rate)} · 妙手率 ${formatPracticeRate(seat.good_rate)} · 恶手率 ${formatPracticeRate(seat.mistake_rate)}
     <details style="color:#9ec4b6;">
       <summary style="cursor:pointer;">评分说明</summary>
-      ${GAP_HELP} ${PRACTICE_HELP} 平均损失按原始价值差计算。运气分由道场按配牌、摸牌及和牌等情况估算，不计入操作分。${PRISM_MODE_NOTE}
+      ${GAP_HELP} ${PRACTICE_HELP} 运气分由系统按配牌、摸牌及和牌等情况估算，不计入操作分。${MIAI_MODE_NOTE}
       ${regrade}
     </details>
   </div>`;
@@ -82,27 +98,15 @@ window.addEventListener("focus", () => {
   }
 });
 
-function setReplayProvider() {
-  const mode = document.getElementById("plProvider").value;
-  document.getElementById("plPrivacy").hidden = mode !== "studio";
-  document.getElementById("plProviderNote").textContent = mode === "studio"
-    ? "点击复盘会把未入库的雀魂链接发给牌谱工房。Prism 在本机评分。"
-    : "在已登录的网页版雀魂打开回放。需要复盘脚本，可获取完整牌山。";
-  try { localStorage.setItem("dojo-replay-provider", mode); } catch (_) {}
-  replayStatus("");
-}
-
-function replayStatus(text, failed = false, recovery = false) {
+function replayStatus(text, failed = false) {
   const el = document.getElementById("plImportStatus");
   el.hidden = !text;
   el.textContent = text;
   el.classList.toggle("failure", failed);
-  document.getElementById("plRecovery").hidden = !recovery;
 }
 
 function setReplayBusy(busy) {
   document.getElementById("plUrlInput").disabled = busy;
-  document.getElementById("plProvider").disabled = busy;
   const btn = document.getElementById("plUrlBtn");
   btn.disabled = busy;
   btn.textContent = busy ? "处理中…" : "复盘";
@@ -123,8 +127,16 @@ async function openImportedReplay(data) {
   paipuLibExpandedId = entry.id;
   paipuLibSeatByEntry[entry.id] = entry.pov_seat;
   setPaipuLibFilter(_isTenhouEntry(entry) ? "tenhou" : _isDojoReviewEntry(entry) ? "play" : "majsoul");
-  await refreshPaipuLibrary();
-  const label = data.cached ? "已打开本地记录" : "Prism 复盘完成";
+  // Publish the verified entry first. Study schedules and the rest of the
+  // archive can refresh without blocking use of the new recommendations.
+  if(entry.lead || !data.cached){
+    paipuLibEntries=[entry,...paipuLibEntries.filter(e=>e.id!==entry.id)].sort(newestGameFirst);
+    renderPaipuLibrary();
+    void refreshPaipuLibrary();
+  }else{
+    await refreshPaipuLibrary();
+  }
+  const label = data.cached ? "已打开本地记录" : "复盘完成";
   const pov = Array.isArray(entry.seats) && entry.seats.find(s => s?.seat === entry.pov_seat);
   replayStatus(label + " · 操作分 " + replayScoreLabel(entry) + " · 运气分 " + replayLuckLabel(pov)
     + " · 恶手 " + entry.bad_count);
@@ -163,13 +175,26 @@ async function associateReport(entryId) {
   }
 }
 
-async function importReportFile(file) {
+function chooseOriginal(entryId) {
+  const input=document.createElement("input");
+  input.type="file";
+  input.accept=".json,.gz";
+  input.onchange=()=>{
+    const file=input.files[0];
+    if(file && confirm("将用这份原生牌谱重新评分，核对对局号、座位、局序、开局点数与各局牌山后替换当前转换谱。若核对失败，保留现有记录。继续吗？")){
+      importReportFile(file,entryId);
+    }
+  };
+  input.click();
+}
+
+async function importReportFile(file, upgradeId="") {
   if (document.getElementById("plUrlBtn").disabled) return;
   onMainModeChange("paipu");
   setReplayBusy(true);
-  replayStatus("正在本机读取牌谱并用 Prism 复盘…");
+  replayStatus("正在本机读取牌谱并复盘…");
   try {
-    const data = await replayRequest("/api/paipu/import_report", {
+    const data = await replayRequest("/api/paipu/import_report"+(upgradeId?"?upgrade_id="+encodeURIComponent(upgradeId):""), {
       headers: { "Content-Type": "application/octet-stream" }, body: file,
     });
     await openImportedReplay(data);
@@ -190,13 +215,10 @@ async function importPaipuFromUrl() {
   }
   const report = /mjai\.ekyu\.moe\//i.test(raw);
   const majsoul = !report && /maj-soul|mahjongsoul|雀魂牌[谱譜]|paipu=/i.test(raw);
-  const mode = document.getElementById("plProvider").value;
-  const online = majsoul && mode === "studio";
-  const provider = report ? "report" : (online ? "studio" : "local");
+  const provider = report ? "report" : "local";
   setReplayBusy(true);
-  replayStatus(report ? "正在下载检讨报告并用 Prism 复盘…"
-    : online ? "正在查找本地记录，缺失时由牌谱工房取谱并交给本机 Prism 评分…"
-    : majsoul ? "正在检查本地记录…" : "正在获取天凤牌谱并用 Prism 复盘…");
+  replayStatus(report ? "正在下载检讨报告并复盘…"
+    : majsoul ? "正在检查本地记录…" : "正在获取天凤牌谱并复盘…");
   try {
     const data = await replayRequest("/api/paipu/import_url", {
       headers: { "Content-Type": "application/json" },
@@ -217,18 +239,43 @@ async function importPaipuFromUrl() {
     input.value = "";
     await openImportedReplay(data);
   } catch (e) {
-    replayStatus(e instanceof TypeError ? "无法连接本机道场，请检查启动窗口。" : e.message, true, online);
+    replayStatus(e instanceof TypeError ? "无法连接本机服务，请检查启动窗口。" : e.message, true);
   } finally {
     setReplayBusy(false);
   }
 }
 
-try {
-  if (localStorage.getItem("dojo-replay-provider") === "web") {
-    document.getElementById("plProvider").value = "web";
-    setReplayProvider();
+// Older running servers can still return insertion order after the UI updates.
+function librarySeconds(value) {
+  if (typeof value === "string" && /^\d{10}(?:\d{3})?$/.test(value)) value = Number(value);
+  if (!Number.isSafeInteger(value)) return 0;
+  if (value >= 1e12) value = Math.floor(value / 1000);
+  return value >= 1483228800 && value < 4102444800 ? value : 0;
+}
+
+function libraryStart(entry) {
+  const native = librarySeconds(entry.start_time);
+  if (native) return native;
+  const link = entry.linked_start;
+  if (entry.converted && entry.ms_uuid && link?.uuid === entry.ms_uuid) {
+    return librarySeconds(link.start_time);
   }
-} catch (_) {}
+  return 0;
+}
+
+function libraryTime(entry) {
+  const snapshot = entry.category === "puzzle" || entry.category === "play" || entry.source === "dojo";
+  return libraryStart(entry) || (snapshot ? librarySeconds(entry.created_at) : 0);
+}
+
+function newestGameFirst(a, b) {
+  return libraryTime(b) - libraryTime(a) || librarySeconds(b.created_at) - librarySeconds(a.created_at);
+}
+
+function libraryClock(sec) {
+  if (!sec) return "";
+  return new Date((sec + 8 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ");
+}
 
 let libraryGeneration = 0;
 async function refreshPaipuLibrary() {
@@ -242,12 +289,13 @@ async function refreshPaipuLibrary() {
       throw new Error(typeof d?.detail==="string" ? d.detail : "牌谱库读取失败，请检查本机服务后重试。");
     }
     if(version!==null)ReviewDesk.sync(d,version);
-    paipuLibEntries = d.entries.filter(e=>e?.id);
+    paipuLibEntries = d.entries.filter(e=>e?.id).sort(newestGameFirst);
+    if(typeof SequenceReview !== "undefined")SequenceReview.sync(d.sequence_featured);
     renderPaipuLibrary();
   } catch (e) {
     if(seq!==libraryGeneration)return;
     // Keep the last good library visible. Never start a session with stale progress.
-    const msg=e instanceof TypeError ? "未能连接本机道场，请检查启动窗口后重试。" : e.message;
+    const msg=e instanceof TypeError ? "未能连接本机服务，请检查启动窗口后重试。" : e.message;
     if(version!==null){
       ReviewDesk.sync({study_error:msg},version);
       ReviewDesk.refresh();
@@ -260,8 +308,8 @@ async function refreshPaipuLibrary() {
 async function rescorePaipuEntry(entryId) {
   const current = paipuLibEntries.find(e => e.id === entryId);
   if (current?.category !== "majsoul" || paipuRescoring.has(entryId)) return;
-  if (gState?.live_eval && gState.live_eval.score_version !== PRISM_SCORE_VERSION) {
-    showToast("请在对局结束后重启道场，再使用新算法重评");
+  if (gState?.live_eval && !gState.live_eval.primary && gState.live_eval.score_version !== MIAI_SCORE_VERSION) {
+    showToast("请在对局结束后重启喵之一手，再使用新算法重评");
     return;
   }
   paipuRescoring.add(entryId);
@@ -277,9 +325,10 @@ async function rescorePaipuEntry(entryId) {
       throw new Error(typeof data.detail === "string" ? data.detail : "请稍后重试");
     }
     // Keep the updated scores visible even if the follow-up refresh goes offline.
-    paipuLibEntries = paipuLibEntries.map(e => e.id === entryId ? data.entry : e);
-    await refreshPaipuLibrary();
-    showToast("Prism 已更新四家评分和错题");
+    paipuLibEntries = paipuLibEntries.map(e => e.id === entryId ? data.entry : e).sort(newestGameFirst);
+    const elapsed=Number.isFinite(data.review_ms)?" · 本机用时 "+(data.review_ms/1000).toFixed(1)+" 秒":"";
+    showToast("已更新四家评分和错题"+elapsed);
+    void refreshPaipuLibrary();
   } catch (err) {
     showToast("重新评分失败，" + (err instanceof TypeError ? "请检查本地服务是否已启动" : err.message));
   } finally {
@@ -295,10 +344,15 @@ function handlePaipuClick(event) {
   const entryId = btn.closest("[data-entry-id]").dataset.entryId;
   const { action, seat, index } = btn.dataset;
   switch (action) {
+    case "miai-mistakes": return openSavedMajsoulEntry(entryId, "miai_mistakes", Number(seat));
+    case "lead": return MiaiReview.open(false,btn.dataset.ref,btn.dataset.filter||"low");
+    case "sequence": return SequenceReview.open(entryId, Number(seat));
+    case "south": return SouthTraining.open(entryId, Number(seat));
     case "expand": return togglePaipuExpand(entryId);
     case "seat": return setPaipuSeat(entryId, Number(seat));
     case "rescore": return rescorePaipuEntry(entryId);
     case "associate": return associateReport(entryId);
+    case "upgrade": return chooseOriginal(entryId);
     case "delete": return deletePaipuEntry(entryId);
     case "mistakes":
     case "play":
@@ -327,6 +381,8 @@ function setPaipuLibFilter(cat) {
   const sel = document.getElementById("plFilterSel");
   if (sel && sel.value !== cat) sel.value = cat;
   renderPaipuLibrary();
+  const list = document.getElementById("paipuLibList");
+  if (list) list.scrollTop = 0;
 }
 
 function togglePaipuExpand(entryId) {
@@ -367,6 +423,7 @@ async function deletePaipuEntry(entryId) {
     const res = await fetch(`/api/paipu/${encodeURIComponent(entryId)}`, { method: "DELETE" });
     if (!res.ok) throw new Error(await res.text());
     paipuLibEntries = paipuLibEntries.filter(e => e.id !== entryId);
+    if (typeof SequenceReview !== "undefined") SequenceReview.removed(entryId);
     if (paipuLibExpandedId === entryId) paipuLibExpandedId = null;
     renderPaipuLibrary();
     showToast("已删除该牌谱");
@@ -395,7 +452,7 @@ async function openSavedDojoEntry(entryId, targetTab) {
   }
 }
 
-async function openSavedMajsoulEntry(entryId, mode, povSeat = null, itemIndex = null) {
+async function openSavedMajsoulEntry(entryId, mode, povSeat = null, itemIndex = null, origin = null) {
   const ticket = beginSavedPuzzleOpen();
   try {
     const res = await fetch("/api/paipu/open_majsoul", {
@@ -418,10 +475,22 @@ async function openSavedMajsoulEntry(entryId, mode, povSeat = null, itemIndex = 
       await loadMajsoulPlayTurn(job.job_id, 0, "original",bad?.study_key);
       return;
     }
-    await startMajsoulMistakeJob(job);
+    if(job.live_miai||job.miai_mistakes)job.returnToLibrary=entryId;
+    let start=0;
+    if(origin){
+      if(!origin.button.closest("dialog[open]")||!origin.button.isConnected)return;
+      const pos=origin.back;
+      start=job.items.findIndex(it=>it.round_idx===pos.hand&&it.ev_idx===pos.event&&
+        it.actual===pos.actual&&it.best===pos.best);
+      if(start<0)throw Error("无法核对原巡，请重新载入这场牌谱。");
+      job.returnToReview=pos;
+      origin.button.closest("dialog").close();
+    }
+    await startMajsoulMistakeJob(job,start);
   } catch (e) {
     if (!savedPuzzleOpenCurrent(ticket)) return;
     console.error(e);
+    if(origin)throw e;
     showToast("打开雀魂牌谱失败：" + (e.message || e));
   }
 }
@@ -431,7 +500,7 @@ function _isTenhouEntry(e) {
 }
 
 function _isDojoReviewEntry(e) {
-  return e.category === "majsoul" && (e.source === "dojo" || String(e.room || "").startsWith("道场"));
+  return e.category === "majsoul" && (e.source === "dojo" || /^(?:道场|喵之一手)/.test(String(e.room || "")));
 }
 
 function _shortDate(timeStr) {
@@ -505,8 +574,8 @@ function renderPaipuLibrary() {
       : "";
 
     if (e.category === "majsoul") {
-      const scoreModel = e.model_tag || "旧版存档（未标记模型）";
       const current = currentReplayScores(e);
+      const live = liveMiaiScores(e);
       const isOpen = paipuLibExpandedId === e.id;
       const seats = Array.isArray(e.seats) ? e.seats.filter(s=>Number.isInteger(s?.seat)) : [];
       // The list always represents the saved point of view. Seat switches
@@ -514,14 +583,21 @@ function renderPaipuLibrary() {
       const pov = seats.find(s => s.seat === e.pov_seat) || e;
       const activeSeat = isOpen ? (paipuLibSeatByEntry[e.id] ?? e.pov_seat) : e.pov_seat;
       const sObj = seats.find(s => s.seat === activeSeat) || seats[0] || { seat: e.pov_seat ?? 0, bads: [], bad_count: 0 };
+      const started = libraryClock(libraryStart(e));
+      const dateLabel = started ? started.slice(5) : _isDojoReviewEntry(e) && e.time_str ? "存档 " + e.time_str : "开局时间未知";
+      const times = "开局 " + (started ? started + "（UTC+8）" : "时间未知") + " · 入库 " + (e.time_str || "—") + "（本机）";
+      const sequence = e.source==="majsoul" && e.ruleset==="mjsoul" && currentReplayLedger(e) && Number.isInteger(sObj.seat)
+        ? `<button type="button" class="pl-mini-btn sq-launch" data-action="sequence" data-seat="${sObj.seat}" ${disabled} aria-haspopup="dialog" title="按所选视角逐局盲练，不显示后续选择和结算">连续复盘</button>` : "";
+      const lead=sObj.seat===e.pov_seat?e.lead:null;
+      const leadBtn=(mode,text)=>`<button type="button" class="pl-mini-btn gold" data-action="lead" data-ref="${paipuHtml(lead.ref)}" data-filter="${mode}" ${disabled}>${text}</button>`;
       const bads = Array.isArray(sObj.bads) ? sObj.bads : [];
       let badsHtml = "";
       if (isOpen) {
         const updated = currentReplayLedger(e);
         const button = `<button class="pl-mini-btn green" data-action="rescore" ${disabled}
-          title="使用 ${PRISM_REVIEW_MODEL} 更新四家评分和错题，保留原始牌谱">${busy ? "评分中…" : "用 Prism 重新评分"}</button>`;
-        const rescore = updated && !busy ? "" : `
-          <div class="pl-bad-row" title="当前评分模型 · ${paipuHtml(scoreModel)}">
+          title="更新四家评分和错题，保留原始牌谱">${busy ? "评分中…" : "重新评分"}</button>`;
+        const rescore = live || updated && !busy ? "" : `
+          <div class="pl-bad-row">
             <span aria-live="polite">${busy ? "正在计算四家评分…" : current ? "旧版记录，重评可更新结算与复习分类" : "手动重评会更新四家操作分和错题"}</span>
             ${button}
           </div>`;
@@ -531,16 +607,17 @@ function renderPaipuLibrary() {
         const rows = bads.length
           ? bads.map((b, bi) => {
             if(!b || typeof b!=="object") return "";
-            // Only the gap is archived. Its scale is known for tagged Prism records,
+            // Only the gap is archived. Its scale is known for tagged Miai C records,
             // even if the older match score used a different aggregation.
-            const prism = e.model_tag === PRISM_REVIEW_MODEL;
-            const rating = candidateRating(b.q_loss, 0, !prism);
+            const scored = currentReplayScores(e);
+            const rating = live ? {text:(100/(1+b.q_loss)).toFixed(1),tip:"训练差 "+Number(b.q_loss).toFixed(3)}
+              : candidateRating(b.q_loss, 0, !scored);
             return `
               <div class="pl-bad-row">
                 <span class="pl-bad-txt" title="${paipuHtml(b.label)} ${paipuHtml(b.turn)}巡：实打 ${paipuHtml(b.actual)} → AI ${paipuHtml(b.best)}">
                   <b>${paipuHtml(b.label)} ${paipuHtml(b.turn)}巡</b> ${paipuHtml(b.actual)}→${paipuHtml(b.best)}
                 </span>
-                <span style="color:#f87171;white-space:nowrap;" title="${paipuHtml(rating.tip)}">${prism ? "单手分 " : ""}${paipuHtml(rating.text)}</span>
+                <span style="color:#f87171;white-space:nowrap;" title="${paipuHtml(rating.tip)}">${scored||live ? "单手分 " : ""}${paipuHtml(rating.text)}</span>
                 <button class="pl-mini-btn gold" data-action="puzzle" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>何切</button>
                 <button class="pl-mini-btn green" data-action="play" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>接管</button>
               </div>`;
@@ -549,31 +626,35 @@ function renderPaipuLibrary() {
         const associate = e.converted && (e.report_key || String(e.ms_uuid).startsWith("review-"))
           ? '<button class="pl-mini-btn" data-action="associate" title="在上方粘贴同一局的分享地址，再点这里。仅保存在本机。">' +
             (e.report_key ? "更改关联" : "关联链接") + "</button>" : "";
+        const upgrade = e.converted && e.ms_uuid && !String(e.ms_uuid).startsWith("review-")
+          ? '<button class="pl-mini-btn" data-action="upgrade" title="选择本机同场雀魂原生 JSON">补原谱</button>' : "";
         const sourceNote = e.converted
           ? '<div class="pl-converted">' + (e.seat_detected ? "" : "未识别视角，请选择座位。") +
-            "转换牌谱仅重建已知摸牌，未知牌山由本机补全。" + associate + "</div>" : "";
+            "转换牌谱仅重建已知摸牌，未知牌山由本机补全。" + associate + upgrade + "</div>" : "";
         const standing = _isTenhouEntry(e) || _isDojoReviewEntry(e) ? "" :
           `<details class="rk-history" data-seat="${Number(sObj.seat)}"><summary>顺位回顾</summary></details>`;
-        badsHtml = `<div class="pl-bads-box">${sourceNote}${rescore}<div class="pl-seat-pills">${seatPills}</div>${renderSeatStats(sObj, current, updated && !busy ? button : "")}${standing}${rows}</div>`;
+        badsHtml = `<div class="pl-bads-box"><div class="sq-times">${paipuHtml(times)}</div>${sourceNote}${rescore}${lead?leadBtn("all","逐巡复盘"):""}<div class="pl-seat-pills">${seatPills}</div>${renderSeatStats(sObj, current, updated && !busy ? button : "",live,lead)}${rows}${standing}</div>`;
       }
       const isTenhou = _isTenhouEntry(e);
       const isDojo = _isDojoReviewEntry(e);
       const badgeCls = isDojo ? "pl" : (isTenhou ? "th" : "ms");
       const badgeTxt = isDojo ? "全局" : (isTenhou ? "天凤" : "雀魂");
-      const fullTip = `${e.room || badgeTxt} · ${e.rank ?? "—"}位 ${e.score ?? "—"} · 操作 ${replayScoreLabel(e)} · 运气分 ${replayLuckLabel(pov)} · 恶手 ${e.bad_count ?? "—"} · ${e.time_str || ""} · ${scoreModel}`;
+      const fullTip = `${e.room || badgeTxt} · ${e.rank ?? "—"}位 ${e.score ?? "—"} · 操作分 ${replayScoreLabel(e)} · 运气分 ${replayLuckLabel(pov)} · 恶手 ${e.bad_count ?? "—"}`;
       return `<div class="pl-item pl-item-row${paipuCleanMode ? " clean-mode" : ""}" data-entry-id="${paipuHtml(e.id)}">
-        <div class="pl-row-main">
+        <div class="pl-row-main pl-game">
           <span class="pl-badge ${badgeCls}">${badgeTxt}</span>
-          <span class="pl-row-info" title="${paipuHtml(fullTip)}">
-            ${dtStr ? `<span class="pl-row-date">${dtStr}</span><span class="pl-row-dot">·</span>` : ""}<b>${paipuHtml(e.rank ?? "—")}位 ${paipuHtml(e.score ?? "—")}</b>
+          <span class="pl-row-info" title="${paipuHtml(fullTip + " · " + times)}">
+            <span class="pl-row-date${started ? "" : " unknown"}">${paipuHtml(dateLabel)}</span><span class="pl-row-dot">·</span><b>${paipuHtml(e.rank ?? "—")}位 ${paipuHtml(e.score ?? "—")}</b>
           </span>
           <span class="pl-item-btns">
-            ${sObj.bad_count > 0 ? `<button class="pl-mini-btn gold" data-action="mistakes" data-seat="${Number(sObj.seat)}" ${disabled}>错题(${paipuHtml(sObj.bad_count)})</button>` : ""}
+            ${sequence}
+            ${sequence && e.game_mode==="4p-red-half" ? `<button type="button" class="pl-mini-btn sq-launch" data-action="south" data-seat="${sObj.seat}" ${disabled} aria-haspopup="dialog">南场追分</button>` : ""}
+            ${lead?(lead.bad?`<button type="button" class="pl-mini-btn gold" data-action="miai-mistakes" data-seat="${Number(sObj.seat)}" ${disabled} title="逐手重练本场恶手">错题(${paipuHtml(lead.bad)})</button>`:leadBtn("all","逐巡")):sObj.bad_count > 0 ? `<button class="pl-mini-btn gold" data-action="mistakes" data-seat="${Number(sObj.seat)}" ${disabled}>错题(${paipuHtml(sObj.bad_count)})</button>` : ""}
             <button class="pl-mini-btn" data-action="expand">${isOpen ? "收起▴" : "详情▾"}</button>
             ${delBtn}
           </span>
         </div>
-        ${isOpen ? badsHtml : renderScorePair(pov, current)}
+        ${isOpen ? badsHtml : renderScorePair(pov, current, lead)}
       </div>`;
     }
 

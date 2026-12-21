@@ -1,0 +1,202 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="300" viewBox="0 0 70 100" preserveAspectRatio="none">
+  <title>喵之一手 · 靛蓝白瓷</title>
+  <defs>
+    <linearGradient id="enamel" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".46" stop-color="#fdfdfe"/><stop offset="1" stop-color="#f7f8f9"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#abb0b6"/><stop offset=".64" stop-color="#999fa5"/><stop offset="1" stop-color="#777d83"/>
+    </linearGradient>
+    <g id="shell">
+      <rect x=".25" y=".4" width="69.5" height="99.4" rx="9.7" fill="#132043"/>
+      <rect x=".35" y="4.3" width="69.3" height="95.4" rx="9.65" fill="url(#edge)"/>
+      <rect x="1.35" y="9" width="67.3" height="89.1" rx="8.2" fill="url(#enamel)" stroke="#d1d5d9" stroke-width=".9"/>
+    </g>
+    <g id="man">
+      <path d="M21 84 Q29 84 38 82 L57 78 Q65 76 70 75 Q78 75 80 79 Q80 81 76 81 Q60 80 43 85 L31 88 Q25 89 21 84Z"/>
+      <path d="M41 69 Q46 70 48 74 Q44 79 45 87 L43 90 Q38 87 39 81 L39 76Z M56 63 Q63 61 64 67 Q59 79 51 84 Q55 75 55 69Z"/>
+      <path fill-rule="evenodd" d="M35 90 Q39 88 42 89 L57 86 Q62 83 66 88 Q63 92 63 105 L59 109 L55 108 L41 112 Q38 115 36 111 Q38 99 35 90Z M42 93 L42 107 L56 104 L57 90Z"/>
+      <path d="M40 99 Q47 96 59 95 L58 98.5 L41 102Z M46 90 L53 88 L52 119 L46 121 Q48 100 46 90Z"/>
+      <path d="M18 116 Q26 118 46 113 Q71 107 79 114 Q85 119 81 125 Q78 130 68 132 Q63 133 55 126 Q65 127 72 122 Q76 118 70 116 Q60 112 40 119 L27 123 Q22 123 18 116Z"/>
+      <path d="M29 105 Q35 105 35 111 Q33 119 35 128 Q35 132 31 129 Q27 124 29 117 Q31 109 29 105Z M36 122 Q46 121 57 118 L56 116 Q63 116 65 122 Q66 127 59 123 L42 127Z"/>
+    </g>
+    <!-- Numerals are balanced against the red character below, not centred in equal boxes. -->
+    <path id="m1" d="M18 41 Q31 43 43 39 Q68 29 75 34 Q83 36 82 41 Q81 44 75 42 Q64 38 53 41 L32 46 Q23 48 18 41Z"/>
+    <path id="m2" d="M31 34 Q42 33 57 26 Q64 22 67 26 Q71 30 64 32 Q52 35 39 38 Q34 39 31 34Z M17 51 Q30 52 50 45 Q64 39 73 42 Q83 45 81 50 Q80 53 75 51 Q64 46 53 49 L31 55 Q22 57 17 51Z"/>
+    <path id="m3" d="M32 29 Q42 30 56 24 Q64 20 67 23 Q71 27 65 29 L40 34 Q35 34 32 29Z M31 41 Q44 41 57 35 Q64 32 65 37 Q64 40 56 41 Q42 46 36 45Z M18 54 Q28 55 45 50 Q64 42 75 48 Q81 50 81 55 Q80 59 74 56 Q63 49 51 52 L32 58 Q24 61 18 54Z"/>
+    <path id="m4" fill-rule="evenodd" d="M13 32 Q18 33 22 34 L47 29 L66 25 Q73 24 84 32 Q90 36 83 43 Q78 53 69 55 L64 52 L41 56 Q35 60 31 56 Q23 44 13 32Z M27 38 L36 51 Q42 49 39 35Z M45 34 Q45 44 39 51 L51 48 L51 33Z M59 32 L58 43 Q62 46 68 45 L67 48 Q74 41 74 36 Q69 32 59 32Z"/>
+    <g id="m5">
+      <path d="M25 22 Q32 22 33 28 Q29 37 15 46 L4 51 Q24 34 25 22Z M23 37 L31 34 L30 57 Q28 64 23 56Z"/>
+      <path d="M32 29 Q43 29 60 20 Q69 16 79 20 Q83 26 76 25 Q64 23 47 32 Q39 36 32 29Z"/>
+      <path d="M46 30 L54 27 L48 50 L41 51Z M34 40 Q42 41 58 34 Q66 30 69 36 L65 48 L57 47 L60 38 L41 44Z"/>
+      <path d="M27 54 Q58 42 75 49 Q89 53 88 60 Q86 63 80 59 Q60 46 34 58Z"/>
+    </g>
+    <path id="m6" d="M37 19 Q50 18 51 28 Q51 33 46 35 Q41 35 37 19Z M17 42 Q32 43 54 34 Q65 30 73 34 Q83 39 80 44 Q78 46 73 44 Q63 38 50 41 L31 46 Q22 49 17 42Z M37 45 Q44 45 46 50 Q38 60 14 62 Q32 54 37 45Z M51 45 Q64 46 70 54 Q74 60 69 62 Q65 62 59 55Z"/>
+    <path id="m7" d="M32 19 Q42 18 46 26 L43 43 L48 42 L65 28 Q70 24 78 28 Q82 33 76 34 Q65 34 42 47 Q44 56 60 52 L67 52 Q72 56 65 59 Q39 63 36 50 Q24 56 13 53 L35 44 L36 27Z"/>
+    <path id="m8" d="M34 39 Q42 37 45 44 Q37 55 14 58 L7 58 Q29 50 34 39Z M35 24 Q46 19 50 28 Q58 43 89 52 Q94 55 90 56 Q75 56 62 51 Q54 48 43 31Z"/>
+    <path id="m9" d="M37 18 Q48 16 51 21 L48 34 L60 30 Q68 27 74 34 Q66 44 66 51 Q70 55 82 50 L86 40 L90 54 Q88 63 66 60 Q55 58 59 48 L63 36 L46 41 Q37 57 11 62 Q30 52 35 43 Q22 48 17 40 Q27 41 38 36 Q43 25 37 18Z"/>
+    <!-- Winds use a longer central stroke than the number tiles. -->
+    <g id="east">
+      <path d="M24 46 Q35 48 58 40 Q69 37 72 42 Q72 45 63 46 L35 51 Q29 52 24 46Z"/>
+      <path fill-rule="evenodd" d="M19 58 Q23 57 29 59 L61 53 Q72 49 78 55 Q85 60 80 63 Q77 66 70 79 Q68 84 63 81 L37 85 Q35 89 31 83 Q28 70 19 58Z M34 64 L38 80 L61 76 Q66 68 68 59Z"/>
+      <path d="M33 70 L62 65 L69 69 L34 75Z M39 23 Q53 24 59 30 Q61 32 55 38 Q53 53 54 86 L54 121 Q53 134 46 126 L41 118 L34 110 L43 112 L45 92 L44 44 Q45 34 39 23Z"/>
+      <path d="M44 79 L53 79 Q38 99 17 106 L6 108 Q29 96 44 79Z M53 80 Q63 88 78 95 Q88 98 96 107 L75 105 Q67 104 51 82Z"/>
+    </g>
+    <g id="red-dragon">
+      <path fill-rule="evenodd" d="M10 50 Q17 47 25 51 L71 43 Q80 39 90 51 Q85 60 77 78 Q73 86 68 81 L31 86 Q28 94 22 85 Q17 62 10 50Z M25 58 L31 79 L67 73 L74 51Z"/>
+      <path d="M40 17 Q50 13 59 23 Q54 34 55 106 Q54 121 48 128 Q43 122 44 111 Q47 58 44 32Z"/>
+    </g>
+    <g id="green-dragon" transform="translate(3 3) scale(.94 .95)">
+      <path d="M17 33 L40 25 L49 30 Q37 57 6 69 Q28 52 33 36 L22 40Z M11 43 Q24 43 24 51 L19 54Z M43 37 Q50 39 56 45 Q70 60 83 66 L96 60 Q66 47 56 34 L49 32Z"/>
+      <path d="M65 20 Q76 21 75 27 L58 37 L56 32Z M80 31 Q89 34 88 39 L73 46 L70 43Z"/>
+      <path d="M21 65 L39 59 L45 63 L40 79 L26 82 L24 89 L41 85 L47 89 Q43 113 31 119 L20 107 L30 108 Q34 105 35 94 L17 99 L14 94 L21 77 L33 74 L34 67 L25 71Z"/>
+      <path d="M51 61 L65 56 L71 62 Q66 71 70 71 L79 69 L86 75 Q61 85 60 65 L55 67 L47 80 L43 80Z M44 83 L70 77 L77 83 Q66 109 39 116 Q57 103 64 86 L51 90Z M46 91 Q55 91 70 98 Q85 104 94 115 Q94 122 85 118 L47 94Z"/>
+    </g>
+    <!-- Open counters make the three compact winds legible in a river. -->
+    <g id="wind-s">
+      <path d="M32 18 Q37 17 40 24 L36 39 Q42 34 46 36 Q51 38 47 40 L35 44 L31 54 L26 56 L29 45 Q22 50 17 45 L29 39 Q34 24 32 18"/>
+      <path d="M7 60 Q13 58 17 65 L23 78 Q24 86 19 83 L13 73 Z M14 59 Q30 54 46 47 Q53 43 59 56 Q56 72 46 86 Q43 91 38 86 L31 80 L41 82 Q50 70 51 51 L23 61 Q18 63 14 59"/>
+      <path d="M23 57 Q29 56 32 62 L28 64Z M40 52 L46 55 L37 61 L34 61Z M24 65 L40 59 Q49 61 41 64 L35 65 L35 68 L42 67 L43 70 L35 72 Q34 81 32 80 L30 73 Q25 76 23 73 L30 70 L30 67 L26 68 Z"/>
+    </g>
+    <g id="wind-w">
+      <path d="M8 36 Q29 32 47 28 Q54 25 60 31 Q62 35 55 34 Q43 32 14 38 Q9 39 8 36 M22 38 Q30 37 30 44 Q28 65 21 68 Q26 52 22 38 M35 36 Q42 34 43 40 Q37 61 49 55 Q56 59 49 61 Q30 69 35 36"/>
+      <path fill-rule="evenodd" d="M9 52 Q14 51 17 54 L50 45 Q57 44 61 52 L51 77 Q49 82 46 77 Q38 75 22 80 Q19 84 17 77 Q14 61 9 52 M18 58 L22 74 L46 70 L52 49Z"/>
+    </g>
+    <g id="wind-n">
+      <path d="M20 31 Q25 30 29 37 L28 76 Q27 87 24 84 L21 72 L12 81 Q7 83 6 74 L22 65 V53 Q12 59 10 51 L22 48 Q23 39 20 31 M35 24 Q41 20 46 28 L42 54 Q52 47 54 41 Q61 42 61 48 L42 59 Q40 72 43 75 Q48 78 56 74 L60 61 Q60 71 64 76 Q65 84 46 82 Q33 82 35 68 Q40 31 35 24"/>
+    </g>
+    <g id="pip">
+      <circle r="10.5"/>
+      <circle r="8.45" fill="none" stroke="white" stroke-width="1"/>
+      <circle r="2.4" fill="white"/><circle r="1.25"/>
+      <ellipse id="seed" cy="-5.18" rx="1.43" ry="1.75" fill="#fff"/>
+      <use href="#seed" transform="rotate(0)"/><use href="#seed" transform="rotate(60)"/><use href="#seed" transform="rotate(120)"/><use href="#seed" transform="rotate(180)"/><use href="#seed" transform="rotate(240)"/><use href="#seed" transform="rotate(300)"/>
+    </g>
+    <g id="flower">
+      <circle r="16.4"/><circle r="13.8" stroke="white" stroke-width="1.35" fill="none"/>
+      <path id="petal" d="M0 -4 C-2 -6 -5 -10 0 -11.6 C5 -10 2 -6 0 -4" fill="white"/>
+      <use href="#petal" transform="rotate(0)"/><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(225)"/><use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/>
+      <circle r="2.85" fill="#fff"/><circle r="1.2"/>
+    </g>
+    <g id="sun">
+      <circle r="27.5" fill="#112044"/>
+      <circle r="25.25" stroke="#fff" stroke-width="1.35" fill="none"/>
+      <path id="ray" fill="white" d="M0 -14 Q-4.7 -24 0 -23.7 Q4.7 -24 0 -14"/>
+      <use href="#ray" transform="rotate(0)"/><use href="#ray" transform="rotate(18)"/><use href="#ray" transform="rotate(36)"/><use href="#ray" transform="rotate(54)"/><use href="#ray" transform="rotate(72)"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(108)"/><use href="#ray" transform="rotate(126)"/><use href="#ray" transform="rotate(144)"/><use href="#ray" transform="rotate(162)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(198)"/><use href="#ray" transform="rotate(216)"/><use href="#ray" transform="rotate(234)"/><use href="#ray" transform="rotate(252)"/><use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(288)"/><use href="#ray" transform="rotate(306)"/><use href="#ray" transform="rotate(324)"/><use href="#ray" transform="rotate(342)"/>
+      <circle r="12.7" fill="#911b1d" stroke="white" stroke-width="1.5"/>
+      <path id="lotus" d="M0 -2.8 Q-5.8 -10 0 -11.3 Q5.8 -10 0 -2.8" fill="#fff"/>
+      <use href="#lotus" transform="rotate(0)"/><use href="#lotus" transform="rotate(45)"/><use href="#lotus" transform="rotate(90)"/><use href="#lotus" transform="rotate(135)"/><use href="#lotus" transform="rotate(180)"/><use href="#lotus" transform="rotate(225)"/><use href="#lotus" transform="rotate(270)"/><use href="#lotus" transform="rotate(315)"/>
+      <circle r="1.55" fill="white"/>
+    </g>
+    <g id="joint">
+      <path d="M-4 -14 Q-7 -16 -4.6 -17.9 Q0 -20.8 4.6 -17.9 Q7 -16 4 -14 L3.6 -3 Q8 -.4 3.6 2.7 L4 14 Q7.3 16.8 4 18.3 Q0 20.8 -4 18.3 Q-7.3 16.8 -4 14 L-3.6 2.7 Q-8 -.4 -3.6 -3Z"/>
+      <path d="M0 -15.7V-4.4 M0 4.2V15.7" stroke="#fff" stroke-linecap="round" stroke-width="2.25"/>
+      <path d="M-2 -15.2 Q0 -17 2 -15.2 M-2 15.2 Q0 17 2 15.2" stroke="white" stroke-width="1.05" fill="none"/>
+    </g>
+    <g id="knot">
+      <use href="#joint" transform="translate(-22.5 0) scale(.93 .93)"/><use href="#joint" transform="translate(22.5 0) scale(.93 .93)"/>
+      <g transform="translate(-9 2) rotate(44)"><use href="#joint" transform="translate(0 0) scale(.87 .62)"/></g>
+      <g transform="translate(9 2) rotate(-44)"><use href="#joint" transform="translate(0 0) scale(.87 .62)"/></g>
+      <circle cy="-7" r="4.8"/>
+    </g>
+    <g id="eye">
+      <ellipse cy="-37" rx="4.4" ry="8.7" fill="#10151b"/>
+      <path d="M-4 -40 L0 -50 L4 -40" fill="#10151b"/>
+      <ellipse cy="-38" rx="3" ry="4.15" fill="#fff"/>
+      <ellipse cy="-38" rx="1.55" ry="2.2" fill="#112044"/>
+    </g>
+    <g id="fan">
+      <path d="M0 0 L-32 -21 Q-21 -49 0 -42 Q22 -48 32 -21Z" fill="#10151b"/>
+      <use href="#eye" transform="rotate(-48)"/><use href="#eye" transform="rotate(-36)"/><use href="#eye" transform="rotate(-24)"/><use href="#eye" transform="rotate(-12)"/><use href="#eye" transform="rotate(0)"/><use href="#eye" transform="rotate(12)"/><use href="#eye" transform="rotate(24)"/><use href="#eye" transform="rotate(36)"/><use href="#eye" transform="rotate(48)"/>
+      <use href="#eye" transform="rotate(-48) scale(.88 .75)"/><use href="#eye" transform="rotate(-32) scale(.88 .75)"/><use href="#eye" transform="rotate(-16) scale(.88 .75)"/><use href="#eye" transform="rotate(0) scale(.88 .75)"/><use href="#eye" transform="rotate(16) scale(.88 .75)"/><use href="#eye" transform="rotate(32) scale(.88 .75)"/><use href="#eye" transform="rotate(48) scale(.88 .75)"/>
+      <use href="#eye" transform="rotate(-44) scale(.79 .54)"/><use href="#eye" transform="rotate(-22) scale(.79 .54)"/><use href="#eye" transform="rotate(0) scale(.79 .54)"/><use href="#eye" transform="rotate(22) scale(.79 .54)"/><use href="#eye" transform="rotate(44) scale(.79 .54)"/>
+    </g>
+    <g id="bird">
+      <use href="#fan" transform="translate(35 62) scale(.84 .98)"/>
+      <path d="M33 77 L31 88 L25 92 M31 88 L35 91 M39 77 L42 89 L38 92 M42 89 L48 91" fill="none" stroke="#911b1d" stroke-linecap="round" stroke-width="1.9"/>
+      <path d="M30 58 L17 48 M30 60 L14 54 M29 62 L13 59" fill="none" stroke="#911b1d" stroke-width="1.25"/>
+      <path d="M27 56 L31 51 L29 48 L33 50 L36 47 L36 51 Q42 52 39 60 Q37 64 44 76 L39 82 L30 81 L25 74 Q37 65 34 58Z" stroke="#00522c" fill="#fdfdfd" stroke-width="1.65" stroke-linejoin="round"/>
+      <circle cx="34" cy="54" r="1.5" fill="#112044"/>
+      <path id="wing" d="M33 63 C24 62 11 68 7 81 Q19 79 34 76Z" fill="#00522c"/>
+      <use href="#wing" transform="translate(70 0) scale(-1 1)"/>
+      <g fill="none" stroke="white" stroke-width="1.25">
+        <path id="wing-lines" d="M13 77 Q22 67 31 65 M18 77 Q23 71 31 68 M24 76 Q26 73 31 71"/>
+        <use href="#wing-lines" transform="translate(70 0) scale(-1 1)"/>
+      </g>
+    </g>
+  </defs>
+  <view id="tile-1m" viewBox="0 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(0 0)"><use href="#shell"/><use href="#m1" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-2m" viewBox="76 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(76 0)"><use href="#shell"/><use href="#m2" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-3m" viewBox="152 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(152 0)"><use href="#shell"/><use href="#m3" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-4m" viewBox="228 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(228 0)"><use href="#shell"/><use href="#m4" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-5m" viewBox="304 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(304 0)"><use href="#shell"/><use href="#m5" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-6m" viewBox="380 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(380 0)"><use href="#shell"/><use href="#m6" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-7m" viewBox="456 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(456 0)"><use href="#shell"/><use href="#m7" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-8m" viewBox="532 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(532 0)"><use href="#shell"/><use href="#m8" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-9m" viewBox="608 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(608 0)"><use href="#shell"/><use href="#m9" transform="translate(1 6) scale(.68 .665)" fill="#09090b"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#911b1d"/></g>
+  <view id="tile-5mr" viewBox="684 0 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(684 0)"><use href="#shell"/><use href="#m5" transform="translate(1 6) scale(.68 .665)" fill="#de1916"/><use href="#man" transform="translate(0 6) scale(.70 .66)" fill="#de1916"/><circle cx="9" cy="22" r="3" fill="#de1916"/></g>
+  <view id="tile-E" viewBox="0 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(0 318)"><use href="#shell"/><use href="#east" transform="translate(3 10) scale(.64 .62)" fill="#09090b"/></g>
+  <view id="tile-S" viewBox="76 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(76 318)"><use href="#shell"/><use href="#wind-s" transform="translate(0 0) scale(1)" fill="#09090b"/></g>
+  <view id="tile-W" viewBox="152 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(152 318)"><use href="#shell"/><use href="#wind-w" transform="translate(0 0) scale(1)" fill="#09090b"/></g>
+  <view id="tile-N" viewBox="228 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(228 318)"><use href="#shell"/><use href="#wind-n" transform="translate(0 0) scale(1)" fill="#09090b"/></g>
+  <view id="tile-P" viewBox="304 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(304 318)"><use href="#shell"/></g>
+  <view id="tile-F" viewBox="380 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(380 318)"><use href="#shell"/><use href="#green-dragon" transform="translate(3 10) scale(.64 .62)" fill="#00522c"/></g>
+  <view id="tile-C" viewBox="456 318 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(456 318)"><use href="#shell"/><use href="#red-dragon" transform="translate(3 10) scale(.64 .62)" fill="#911b1d"/></g>
+  <view id="tile-1p" viewBox="0 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(0 106)"><use href="#shell"/><use href="#sun" transform="translate(35 54) scale(1)" fill="#112044"/></g>
+  <view id="tile-1s" viewBox="0 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(0 212)"><use href="#shell"/><use href="#bird" transform="translate(0 0) scale(1)"/></g>
+  <view id="tile-2p" viewBox="76 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(76 106)"><use href="#shell"/><use href="#flower" transform="translate(35 34) scale(1)" fill="#112044"/><use href="#flower" transform="translate(35 74) scale(1)" fill="#112044"/></g>
+  <view id="tile-2s" viewBox="76 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(76 212)"><use href="#shell"/><use href="#joint" transform="translate(35 34) scale(1.23 1)" fill="#00522c"/><use href="#joint" transform="translate(35 75) scale(1.23 1)" fill="#00522c"/></g>
+  <view id="tile-3p" viewBox="152 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(152 106)"><use href="#shell"/><use href="#pip" transform="translate(19 31) scale(1.17)" fill="#112044"/><use href="#pip" transform="translate(35 54) scale(1.17)" fill="#911b1d"/><use href="#pip" transform="translate(51 77) scale(1.17)" fill="#112044"/></g>
+  <view id="tile-3s" viewBox="152 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(152 212)"><use href="#shell"/><use href="#joint" transform="translate(35 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(21 75) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(49 75) scale(1.06 .99)" fill="#00522c"/></g>
+  <view id="tile-4p" viewBox="228 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(228 106)"><use href="#shell"/><use href="#pip" transform="translate(19 31) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(51 31) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(19 77) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(51 77) scale(1.16)" fill="#112044"/></g>
+  <view id="tile-4s" viewBox="228 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(228 212)"><use href="#shell"/><use href="#joint" transform="translate(21 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(49 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(21 75) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(49 75) scale(1.06 .99)" fill="#00522c"/></g>
+  <view id="tile-5p" viewBox="304 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(304 106)"><use href="#shell"/><use href="#pip" transform="translate(19 30) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(51 30) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(35 54) scale(1.16)" fill="#911b1d"/><use href="#pip" transform="translate(19 78) scale(1.16)" fill="#112044"/><use href="#pip" transform="translate(51 78) scale(1.16)" fill="#112044"/></g>
+  <view id="tile-5s" viewBox="304 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(304 212)"><use href="#shell"/><use href="#joint" transform="translate(15 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(55 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(35 54) scale(1.06 .99)" fill="#911b1d"/><use href="#joint" transform="translate(15 75) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(55 75) scale(1.06 .99)" fill="#00522c"/></g>
+  <view id="tile-6p" viewBox="380 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(380 106)"><use href="#shell"/><use href="#pip" transform="translate(23 29) scale(1.085)" fill="#112044"/><use href="#pip" transform="translate(47 29) scale(1.085)" fill="#112044"/><use href="#pip" transform="translate(23 56) scale(1.085)" fill="#911b1d"/><use href="#pip" transform="translate(47 56) scale(1.085)" fill="#911b1d"/><use href="#pip" transform="translate(23 79) scale(1.085)" fill="#911b1d"/><use href="#pip" transform="translate(47 79) scale(1.085)" fill="#911b1d"/></g>
+  <view id="tile-6s" viewBox="380 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(380 212)"><use href="#shell"/><use href="#joint" transform="translate(16 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(35 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(54 34) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(16 75) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(35 75) scale(1.06 .99)" fill="#00522c"/><use href="#joint" transform="translate(54 75) scale(1.06 .99)" fill="#00522c"/></g>
+  <view id="tile-7p" viewBox="456 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(456 106)"><use href="#shell"/><use href="#pip" transform="translate(16 25) scale(0.935)" fill="#112044"/><use href="#pip" transform="translate(35 35) scale(0.935)" fill="#112044"/><use href="#pip" transform="translate(54 45) scale(0.935)" fill="#112044"/><use href="#pip" transform="translate(24 63) scale(0.935)" fill="#911b1d"/><use href="#pip" transform="translate(46 63) scale(0.935)" fill="#911b1d"/><use href="#pip" transform="translate(24 84) scale(0.935)" fill="#911b1d"/><use href="#pip" transform="translate(46 84) scale(0.935)" fill="#911b1d"/></g>
+  <view id="tile-7s" viewBox="456 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(456 212)"><use href="#shell"/><use href="#joint" transform="translate(35 27) scale(1.04 .655)" fill="#911b1d"/><use href="#joint" transform="translate(16 54) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(35 54) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(54 54) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(16 81) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(35 81) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(54 81) scale(1.04 .655)" fill="#00522c"/></g>
+  <view id="tile-8p" viewBox="532 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(532 106)"><use href="#shell"/><use href="#pip" transform="translate(24 23) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(46 23) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(24 44) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(46 44) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(24 65) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(46 65) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(24 86) scale(0.965)" fill="#112044"/><use href="#pip" transform="translate(46 86) scale(0.965)" fill="#112044"/></g>
+  <view id="tile-8s" viewBox="532 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(532 212)"><use href="#shell"/><use href="#knot" transform="translate(35 34) scale(1)" fill="#00522c"/><use href="#knot" transform="translate(35 75) scale(1 -1)" fill="#00522c"/></g>
+  <view id="tile-9p" viewBox="608 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(608 106)"><use href="#shell"/><use href="#pip" transform="translate(14 31) scale(0.95)" fill="#112044"/><use href="#pip" transform="translate(35 31) scale(0.95)" fill="#112044"/><use href="#pip" transform="translate(56 31) scale(0.95)" fill="#112044"/><use href="#pip" transform="translate(14 54) scale(0.95)" fill="#911b1d"/><use href="#pip" transform="translate(35 54) scale(0.95)" fill="#911b1d"/><use href="#pip" transform="translate(56 54) scale(0.95)" fill="#911b1d"/><use href="#pip" transform="translate(14 77) scale(0.95)" fill="#112044"/><use href="#pip" transform="translate(35 77) scale(0.95)" fill="#112044"/><use href="#pip" transform="translate(56 77) scale(0.95)" fill="#112044"/></g>
+  <view id="tile-9s" viewBox="608 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(608 212)"><use href="#shell"/><use href="#joint" transform="translate(16 27) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(35 27) scale(1.04 .655)" fill="#911b1d"/><use href="#joint" transform="translate(54 27) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(16 54) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(35 54) scale(1.04 .655)" fill="#911b1d"/><use href="#joint" transform="translate(54 54) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(16 81) scale(1.04 .655)" fill="#00522c"/><use href="#joint" transform="translate(35 81) scale(1.04 .655)" fill="#911b1d"/><use href="#joint" transform="translate(54 81) scale(1.04 .655)" fill="#00522c"/></g>
+  <view id="tile-5pr" viewBox="684 106 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(684 106)"><use href="#shell"/><use href="#pip" transform="translate(19 30) scale(1.16)" fill="#de1916"/><use href="#pip" transform="translate(51 30) scale(1.16)" fill="#de1916"/><use href="#pip" transform="translate(35 54) scale(1.16)" fill="#de1916"/><use href="#pip" transform="translate(19 78) scale(1.16)" fill="#de1916"/><use href="#pip" transform="translate(51 78) scale(1.16)" fill="#de1916"/></g>
+  <view id="tile-5sr" viewBox="684 212 70 100" preserveAspectRatio="none"/>
+  <g transform="translate(684 212)"><use href="#shell"/><use href="#joint" transform="translate(15 34) scale(1.06 .99)" fill="#de1916"/><use href="#joint" transform="translate(55 34) scale(1.06 .99)" fill="#de1916"/><use href="#joint" transform="translate(35 54) scale(1.06 .99)" fill="#de1916"/><use href="#joint" transform="translate(15 75) scale(1.06 .99)" fill="#de1916"/><use href="#joint" transform="translate(55 75) scale(1.06 .99)" fill="#de1916"/></g>
+</svg>

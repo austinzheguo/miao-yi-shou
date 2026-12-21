@@ -1,7 +1,7 @@
 import json
 import random
 import re
-from math import sqrt
+from math import ceil, floor, sqrt
 from statistics import stdev
 from collections import Counter
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -10,10 +10,11 @@ import riichienv
 
 from board_utils import seats_by_rank
 from match_rollout import MatchStats
+from rollout_control import ROLLOUTS
 from rollout_hands import PublicRolloutSampler, original_hand_world
 
-from prism_engine import (
-    PrismModel,
+from mahjong_engine import (
+    MiaiModel,
     TILE_NAMES_37,
     PlayerView,
     match_idx_to_legal,
@@ -297,6 +298,30 @@ def _win_hand_points(event, honba, first_hora):
     return int(deltas[event["actor"]] - sum(deltas) - (300 * honba if first_hora else 0))
 
 
+def _paired_income(st, reference, reference_idx):
+    """Difference of net settlements in the same worlds, never a difference of Q values."""
+    own, base = st["round_deltas"], reference["round_deltas"]
+    n = len(own)
+    if (n < 2 or n != len(base) or st.get("paired_count") != n
+            or reference.get("paired_count") != n):
+        return None
+    diff = [x - y for x, y in zip(own, base, strict=True)]
+    mean = sum(diff) / n
+    se = stdev(diff) / sqrt(n)
+    pair = {"reference_idx": reference_idx, "n": n, "mean": round(mean),
+            "different": sum(x != 0 for x in diff), "interval": None}
+    # Approximate pointwise 95% paired t interval. Use rounded-up critical
+    # values at the lower degrees-of-freedom bound of each sample-size band.
+    # With few trials or no observed variance a range implies false precision.
+    if n >= 20 and se > 0:
+        critical = next(t for minimum, t in (
+            (201, 1.972), (101, 1.984), (61, 2.001), (41, 2.022),
+            (31, 2.043), (26, 2.060), (21, 2.086), (20, 2.094),
+        ) if n >= minimum)
+        pair["interval"] = [floor(mean - critical * se), ceil(mean + critical * se)]
+    return pair
+
+
 def _summarize_rollout_stats(
     ranked_options: List[dict],
     stats: Dict[int, dict],
@@ -304,6 +329,9 @@ def _summarize_rollout_stats(
     is_oya: bool,
 ) -> Dict[int, Dict[str, Any]]:
     out: Dict[int, Dict[str, Any]] = {}
+    # A restricted rerun may omit the first choice. Don't relabel its first
+    # option as Miai C's favorite unless the model actually ranked it there.
+    reference_idx = next((o["action_idx"] for o in ranked_options if o.get("q_diff") == 0), None)
     # Older aggregate stats lack ranks. They cannot be inferred from the
     # POV's own point changes, and comparisons require every option.
     have_ranks = all("rank_counts" in row and sum(row["rank_counts"]) == len(row["round_deltas"])
@@ -355,6 +383,10 @@ def _summarize_rollout_stats(
             "top_yaku": top_yaku,
             "is_fold": n >= 40 and win_rate < 6.0 and deal_in_rate <= 12.0,
         }
+        if reference_idx is not None and aidx != reference_idx:
+            pair = _paired_income(st, stats[reference_idx], reference_idx)
+            if pair:
+                entry["paired_income"] = pair
         if have_ranks:
             # Copy counts so subsequent chunks cannot change an earlier preview.
             entry["placement"] = {
@@ -371,7 +403,7 @@ def _summarize_rollout_stats(
 
 def _empty_stats():
     return {
-        "attempted": 0, "hand_points": [], "deal_ins": 0, "win_pts_list": [],
+        "attempted": 0, "paired_count": 0, "hand_points": [], "deal_ins": 0, "win_pts_list": [],
         "round_deltas": [], "riichis": 0, "calls": 0, "yaku_cnt": Counter(),
         "rank_counts": [0, 0, 0, 0], "only_fourth": Counter(),
     }
@@ -382,11 +414,14 @@ def _collect_paired_world(stats, games):
     if (len(games) != len(stats) or not all(g["done"] for g in games)
             or {g["opt_idx"] for g in games} != stats.keys()):
         return
+    paired = all(len(g["result"]["round_deltas"]) == 1 for g in games)
     # Compare alternatives within this exact world. If both finish fourth
     # (or neither does), that pair contributes no discordant observation.
     above_fourth = [g["opt_idx"] for g in games if g.get("end_rank") in (1, 2, 3)]
     for g in games:
         total, sample = stats[g["opt_idx"]], g["result"]
+        if paired:
+            total["paired_count"] = total.get("paired_count", 0) + 1
         if "end_rank" in g:
             total["rank_counts"][g["end_rank"] - 1] += 1
             if g["end_rank"] == 4:
@@ -404,15 +439,17 @@ def analyze_puzzle_options(
     pov_seat: int,
     board: dict,
     ranked_options: List[dict],
-    n_rollouts: int = 50,
+    n_rollouts: int = ROLLOUTS,
     cancel_check: Optional[Callable[[], bool]] = None,
     on_partial: Optional[Callable[[Dict[int, Dict[str, Any]], int, int], None]] = None,
     force_all_options: bool = False,
     perspective: str = "public",
     ruleset: str = "tenhou",
     horizon: str = "hand",
+    rollout_model: str = "miai",
+    control=None,
 ) -> Optional[Dict[int, Dict[str, Any]]]:
-    """Run batched Epsilon-Prism v760 Monte Carlo rollouts with Common Random Numbers for each option.
+    """Run batched paired Monte Carlo rollouts with Common Random Numbers for each option.
 
     Supports immediate cancellation via cancel_check() and auto-scales batch size for GPU vs CPU.
     Returns dict keyed by action_idx (or None if cancelled).
@@ -426,7 +463,10 @@ def analyze_puzzle_options(
     terminal = MatchStats(ranked_options, pov_seat, perspective, ruleset) if horizon == "match" else None
     sampler = (PublicRolloutSampler(base_env.game_mode, kyoku_events, pov_seat, ruleset=ruleset)
                if perspective == "public" else None)
-    model = PrismModel.get()
+    if rollout_model != "miai":
+        raise ValueError("推演仅使用 Miai C。")
+    from miai_policy import Policy, batch_budget
+    model = Policy(base_env.game_mode)
     is_oya = int(base_env.oya) == pov_seat
 
     # 1) Exact 0ms static ukeire for discard options
@@ -440,35 +480,30 @@ def analyze_puzzle_options(
         static_info[aidx].update(perspective=perspective, ruleset=ruleset)
 
     # 2) Run N_rollouts x N_options in hardware-optimal chunks
-    base_seed = random.randint(1, 2_000_000_000)
+    base_seed = (control.resume["seed"] if control and control.resume else random.randint(1, 2_000_000_000))
     stats = {opt["action_idx"]: _empty_stats() for opt in ranked_options}
 
     # One sampled world per trial, cloned for every candidate.
     # Send partial counts after each chunk.
-    chunk_cap = model.hw_profile["rollout_chunk_cap"]
     continuation = random.Random(base_seed ^ 0xC4A52B)
-    if terminal:
-        # Keep initial progress responsive even in a long East 1 continuation.
-        size = 16 if chunk_cap <= 0 else max(4, min(16, chunk_cap // 2))
-        chunk_ranges = [(s, min(n_rollouts, s + size)) for s in range(0, n_rollouts, size)]
-    elif chunk_cap <= 0:
-        if on_partial is not None and n_rollouts > 120:
-            step_r = 100
-            chunk_ranges = [(s, min(n_rollouts, s + step_r)) for s in range(0, n_rollouts, step_r)]
-        elif on_partial is not None and n_rollouts > 24:
-            chunk_ranges = [(0, 20), (20, n_rollouts)]
-        else:
-            chunk_ranges = [(0, n_rollouts)]
-    else:
-        cs = max(10, min(20, chunk_cap // max(1, len(ranked_options))))
-        chunk_ranges = [(s, min(n_rollouts, s + cs)) for s in range(0, n_rollouts, cs)]
+    offset = control.begin(stats, terminal, continuation, base_seed, n_rollouts) if control else 0
+    size = max(1, batch_budget() // len(ranked_options))
+    fixed = control is not None and control.fixed
     # A full hand with reactions/riichi can exceed 95 ticks. Retain a safety
     # limit but never count unresolved games as draws or as zero-point results.
     max_ticks = 256
 
     # Retain the old force_all_options argument for callers, but avoid
     # comparing differently sized samples even in the quick preview.
-    for start_r, end_r in chunk_ranges:
+    while (control.valid if fixed else offset) < n_rollouts:
+        # Keep the RNG offset separate from the number of usable pairs.
+        # On resume, consume only fresh worlds and never overfill the last batch.
+        start_r = offset
+        remaining = n_rollouts - (control.valid if fixed else start_r)
+        count = min(size, remaining, 2 if start_r == 0 else size)
+        if fixed:
+            count = min(count, control.budget - start_r)
+        end_r = offset = start_r + count
         if cancel_check is not None and cancel_check():
             return None
         for option in ranked_options:
@@ -521,14 +556,16 @@ def analyze_puzzle_options(
                 })
             return out_g
 
-        worlds = list(model._encode_pool.map(_build_world_games, range(start_r, end_r)))
+        worlds = list(MiaiModel.get()._encode_pool.map(_build_world_games, range(start_r, end_r)))
+        if not model.prime(worlds, cancel_check):
+            return None
         games = [g for world in worlds for g in world]
-        if not games and start_r == 0 and not terminal:
+        if not games and start_r == 0 and not terminal and not fixed:
             # The public constraints are not satisfiable within our sampling
             # budget. Do not spend a long deep job retrying or invent a draw.
             break
 
-        # 3) Step all games in this chunk together using batched Epsilon-Prism v760 GPU/CPU inference!
+        # 3) Step all games in this chunk together using batched inference.
         for tick in range(max_ticks):
             if cancel_check is not None and cancel_check():
                 return None
@@ -568,7 +605,7 @@ def analyze_puzzle_options(
 
                     if evs:
                         g["states"][p].queue_events(evs)
-                    # Every seat uses deterministic first-choice Prism. Sampling
+                    # Every seat uses deterministic first-choice play. Sampling
                     # easier bots independently would add noise between options.
                     batch_items.append((g["states"][p], p, "konten", legal))
                     batch_refs.append((gi, p, obs, legal))
@@ -611,6 +648,9 @@ def analyze_puzzle_options(
                     continue
 
                 g["done"] = True
+                if rollout_model == "miai":
+                    # The next hand constructs new, independent PlayerViews.
+                    g.pop("states", None)
                 if terminal:
                     continue
                 st = g["result"] = _empty_stats()
@@ -697,13 +737,17 @@ def analyze_puzzle_options(
         if terminal:
             if not terminal.advance(worlds, model, continuation, cancel_check):
                 return None
-            if on_partial is not None and end_r < n_rollouts:
-                on_partial(terminal.report(), end_r, n_rollouts)
-            continue
-        for world in worlds:
-            _collect_paired_world(stats, world)
-        if on_partial is not None and end_r < n_rollouts:
-            on_partial(_summarize_rollout_stats(ranked_options, stats, static_info, is_oya), end_r, n_rollouts)
+        else:
+            for world in worlds:
+                _collect_paired_world(stats, world)
+        if control or on_partial is not None and end_r < n_rollouts:
+            report = (terminal.report() if terminal else
+                      _summarize_rollout_stats(ranked_options, stats, static_info, is_oya))
+            if control and control.commit(end_r, stats, terminal, continuation, report):
+                return report
+            progress = control.valid if fixed else end_r
+            if on_partial is not None and progress < n_rollouts:
+                on_partial(report, progress, n_rollouts)
 
     if terminal:
         return terminal.report()

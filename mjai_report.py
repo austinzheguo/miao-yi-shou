@@ -61,7 +61,7 @@ def fetch_report(raw_url: str) -> dict:
     request = urllib.request.Request(parse_report_url(raw_url), headers={
         "Accept": "application/json, text/html",
         "Accept-Encoding": "identity",
-        "User-Agent": "Konten-Dojo-Prism/4.1.0",
+        "User-Agent": "Meow-Dojo-Miai/4.1.0",
     })
     try:
         with urllib.request.build_opener(_NoRedirect).open(request, timeout=20) as response:

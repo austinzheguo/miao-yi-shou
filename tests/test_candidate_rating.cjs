@@ -15,11 +15,11 @@ for (const file of ["table.js", "paipu_lib.js"]) {
   vm.runInContext(src, ui, { filename: file });
 }
 
-test("Prism ratings display one decimal but preserve the full bar width", () => {
+test("Miai ratings display one decimal but preserve the full bar width", () => {
   const rating = ui.candidateRating(2, 0.51);
   assert.equal(rating.text, "40.2 / 100");
   assert.equal(rating.width, 100 / (1 + (2 - 0.51)));
-  assert.match(rating.tip, /单手分.*不代表胜率.*评价差 1\.49.*原始损失 0\.00745/);
+  assert.match(rating.tip, /单手分.*不代表胜率.*评价差 1\.49.*训练差 1\.49/);
   assert.equal(ui.candidateRating(-3, -3).text, "100.0 / 100");
   assert.equal(ui.candidateRating(0, -1).text, "50.0 / 100");
   assert.match(ui.candidateRating(0, -0.3999).tip, /差 < 0\.40/);
@@ -58,16 +58,16 @@ function renderArchive(model_tag, score_version, q_loss) {
   return library.innerHTML;
 }
 
-test("archived gaps convert only for an explicit Prism v760 tag", () => {
-  for (const version of [undefined, "prism-v2"]) {
-    const html = renderArchive("Epsilon-Prism v760", version, 1.5);
+test("archived gaps convert only for an explicit Miai 2612 tag", () => {
+  for (const version of ["miai-c-2612-policy-1"]) {
+    const html = renderArchive("Miai C 2612", version, 1.5);
     assert.match(html, /单手分 40\.0 \/ 100/);
-    assert.match(html, /title="[^"]*评价差 1\.50[^"]*原始损失 0\.00750/);
+    assert.match(html, /title="[^"]*评价差 1\.50[^"]*训练差 1\.50/);
   }
   for (const tag of [undefined, "", "Mortal-S42"]) {
-    const html = renderArchive(tag, "prism-v2", 1.5);
+    const html = renderArchive(tag, "miai-c-2612-policy-1", 1.5);
     assert.match(html, />差 1\.50<\/span>/);
     assert.doesNotMatch(html, /单手分/);
   }
-  assert.match(renderArchive("Epsilon-Prism v760", "prism-v2", null), /单手分 —/);
+  assert.match(renderArchive("Miai C 2612", "miai-c-2612-policy-1", null), /单手分 —/);
 });

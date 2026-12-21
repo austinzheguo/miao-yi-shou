@@ -16,7 +16,7 @@ import threading
 import time
 
 import paipu_store
-from prism_engine import Q_BAD_MIN, is_near_best
+from mahjong_engine import Q_BAD_MIN, is_near_best
 
 
 _INTERVALS = (1, 3, 7, 14, 30)

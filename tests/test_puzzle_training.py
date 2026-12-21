@@ -3,8 +3,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from prism_engine import TILE_NAMES_37
-from prism_scoring import SCORE_VERSION
+from mahjong_engine import TILE_NAMES_37
+from move_scoring import SCORE_VERSION
 from puzzle_gen import PuzzleBank
 
 
@@ -13,7 +13,7 @@ def bank_with(candidates):
         tag="test", is_cuda=False, hw_profile={"prefetch_depth": 1, "batch_rounds": 1},
         evaluate_state=Mock(return_value={"candidates": candidates}),
     )
-    with patch("puzzle_gen.PrismModel.get", return_value=model):
+    with patch("puzzle_gen.MiaiModel.get", return_value=model):
         bank = PuzzleBank()
     bank.start_worker = Mock()  # Inspect the job before the worker consumes it.
     return bank
@@ -56,7 +56,7 @@ class DeepAnalysisTests(unittest.TestCase):
             self.assertEqual([o["option_key"] for o in args[4]], [1, 2, 4, 6, 8, 0])
             self.assertTrue(kwargs["force_all_options"])
             self.assertEqual(kwargs["perspective"], "original")
-            self.assertEqual(kwargs["n_rollouts"], 500)
+            self.assertEqual(kwargs["n_rollouts"], 200)
         self.bank.start_deep_analysis(self.pid, picked_option_key=8)
         self.assertEqual([o["option_key"] for o in self.bank._pending_jobs[0]["ranked"]], [1, 2, 4, 6, 8])
         self.assertEqual(len(preview["ranked"]), 5)

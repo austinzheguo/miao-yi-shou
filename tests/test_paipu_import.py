@@ -34,7 +34,7 @@ def response(obj):
     return io.BytesIO(json.dumps(obj).encode())
 
 
-def score(game, model):
+def score(game, model, *, decision_rows=None):
     return {"seats": [{"seat": i, "name": n, "rank": i + 1, "overall_play": 80}
                       for i, n in enumerate(game["players"])],
             "room": game["room"], "pov_seat": game["pov_seat"], "model_tag": "offline"}
@@ -49,13 +49,23 @@ class PaipuImportTests(unittest.TestCase):
         self.enterContext(patch.multiple(server, _paipu_cache=OrderedDict(),
                                           _remote_import_lock=threading.Lock()))
         self.enterContext(patch("socket.create_connection", side_effect=AssertionError("network")))
-        self.enterContext(patch("majsoul_fetch.time.sleep"))
         self.builder = self.enterContext(patch("urllib.request.build_opener"))
         self.open = self.builder.return_value.open
         self.open.side_effect = AssertionError("unexpected fetch")
         self.enterContext(patch.object(server, "get_puzzle_bank"))
-        self.enterContext(patch.object(server.PrismModel, "get"))
+        self.enterContext(patch.object(server.MiaiModel, "get"))
         self.score = self.enterContext(patch.object(server, "evaluate_all_seats", side_effect=score))
+
+    def test_upgrade_wrong_file_cannot_import_or_overwrite(self):
+        entry = server._archive_import(record(), GAME)["entry"]
+        saved = store.load_entry_bytes(entry["id"])
+        self.score.reset_mock()
+        for raw in (b'{"uuid":"wrong","rounds":[]}', json.dumps(record()).encode()):
+            with self.assertRaises(ValueError):
+                server._import_local_replay(raw, entry["id"])
+            self.assertEqual(store.load_entry_bytes(entry["id"]), saved)
+        self.score.assert_not_called()
+        self.open.assert_not_called()
 
     def test_default_provider_only_normalizes_and_checks_local(self):
         req = server.ImportPaipuUrlReq(url="“雀魂牌谱：" + LINK.replace(":", r"\:") + "&unused=ignore”")
@@ -69,36 +79,14 @@ class PaipuImportTests(unittest.TestCase):
         self.open.assert_not_called()
         self.score.assert_not_called()
 
-    def test_studio_then_cache_preserves_original(self):
-        self.open.side_effect = [
-            response({"status": "queued", "request_id": "test_1", "request_token": TOKEN}),
-            response({"status": "ready"}), response(record())]
-        result = server._import_remote_replay(LINK, "studio")
-        self.assertFalse(result["cached"])
-        entry = result["entry"]
-        self.assertEqual(entry["ms_uuid"], GAME)
-        self.assertEqual(entry["pov_seat"], 2)
-        self.assertIn("半庄", entry["room"])
+    def test_old_provider_cannot_forward_and_local_cache_still_wins(self):
+        self.assertTrue(server._import_remote_replay(LINK,"studio")["needs_provider"])
+        entry = server._archive_import(record(), GAME)["entry"]
         before = store.load_entry_bytes(entry["id"])
-        index = store.INDEX_PATH.read_bytes()
-        self.assertNotIn(b"discard_this", before[1])
-        self.assertNotIn(TOKEN.encode(), before[1] + index)
-        self.assertEqual(json.loads(before[1])["dojo_majsoul"]["uuid"], GAME)
-        requests = [call.args[0] for call in self.open.call_args_list]
-        self.assertEqual([r.full_url for r in requests], [majsoul_fetch.SERVICE + path for path in
-                         ("/desktop/requests", "/requests/test_1", "/requests/test_1/result")])
-        self.assertEqual(json.loads(requests[0].data), {"share_url": LINK})
-        self.assertIsNone(requests[0].get_header("Authorization"))
-        self.assertEqual(requests[2].get_header("Authorization"), "Request " + TOKEN)
-        for provider in ("local", "studio"):
-            cached = server._import_remote_replay(LINK.replace("_a123", "_a456"), provider)
-            self.assertTrue(cached["cached"])
-            self.assertEqual(cached["entry"], entry)
-        self.assertTrue(server._archive_import({"log": []}, GAME, "studio")["cached"])
-        self.assertEqual(store.load_entry_bytes(entry["id"]), before)
-        self.assertEqual(store.INDEX_PATH.read_bytes(), index)
-        self.assertEqual(self.open.call_count, 3)
-        self.score.assert_called_once()
+        for mode in ("local","studio"):
+            self.assertEqual(server._import_remote_replay(LINK, mode)["entry"], entry)
+        self.assertEqual(store.load_entry_bytes(entry["id"]),before)
+        self.open.assert_not_called()
 
     def test_report_uses_log_digest_and_local_scoring(self):
         self.open.side_effect = [response({"player_id": 1, "split_logs": [record()],
@@ -170,7 +158,7 @@ class PaipuImportTests(unittest.TestCase):
                 server._import_remote_replay(url, "studio")
             self.assertEqual(err.exception.status_code, 400)
         self.open.assert_not_called()
-        for link, provider in ((LINK, "studio"), (REPORT, "report")):
+        for link, provider in ((REPORT, "report"),):
             self.open.reset_mock()
             self.open.side_effect = urllib.error.HTTPError(
                 link, 302, "redirect", {"Location": "https://example.invalid/"}, io.BytesIO())
@@ -183,20 +171,11 @@ class PaipuImportTests(unittest.TestCase):
             self.assertFalse(server._remote_import_lock.locked())
         self.score.assert_not_called()
 
-    def test_rate_limit_and_bad_data_do_not_archive_or_leak(self):
-        self.open.side_effect = [
-            response({"status": "failed", "error": {"code": "540", "details": TOKEN}}),
-            response({"status": "failed", "error": {"code": "QUOTA_EXCEEDED"}}),
-            response({"status": "ready", "request_id": "../other", "request_token": TOKEN}),
-            io.BytesIO(b"<html>")]
-        for expected in (502, 429, 502, 502):
-            with self.assertRaises(server.HTTPException) as err:
-                server._import_remote_replay(LINK, "studio")
-            self.assertEqual(err.exception.status_code, expected)
-            self.assertNotIn(TOKEN, err.exception.detail)
-            self.assertFalse(server._remote_import_lock.locked())
+    def test_unrecognized_provider_cannot_send_a_replay(self):
+        for provider in ("studio","web","other"):
+            self.assertTrue(server._import_remote_replay(LINK,provider)["needs_provider"])
         self.assertEqual(store.list_entries(), [])
-        self.score.assert_not_called()
+        self.open.assert_not_called()
 
     def test_mapping_invalid_log_and_write_failure(self):
         broken = record()
@@ -242,7 +221,7 @@ class PaipuImportTests(unittest.TestCase):
 
     def test_concurrent_fetch_rejected(self):
         with server._remote_import_lock, self.assertRaises(server.HTTPException) as err:
-            server._import_remote_replay(LINK, "studio")
+            server._import_remote_replay(REPORT, "report")
         self.assertEqual(err.exception.status_code, 409)
         self.open.assert_not_called()
 

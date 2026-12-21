@@ -30,7 +30,7 @@ test("toggle a replay between per-action points, percentage and gap without chan
     mean_delta: 650, robust_ev: 400, robust_win_pts: 7300, win_rate: 10, deal_in_rate: 5,
   };
   await ui.applyImportedJson({
-    model: "Epsilon-Prism v760", mode: "single", turn: 3,
+    model: "Miai C 2612", mode: "single", turn: 3,
     mortal_options: [
       { action_idx: 45, mjai_type: "none", letter:"A", label:"跳过", q:1, intent },
       { action_idx: 41, mjai_type: "pon", letter:"B", label:"碰", q:-0.49, is_actual:true,
@@ -65,13 +65,13 @@ test("old adjusted results are identified and incomplete samples are never wins"
   assert.match(ui.renderRolloutMetrics({n_rollouts:20, robust_win_pts:3900, robust_ev:20}), /旧折算 20 盘/);
   assert.match(ui.renderRolloutMetrics({n_rollouts:0}), /暂无已结算样本/);
   assert.match(ui.renderRolloutMetrics({n_rollouts:9, n_attempted:10, mean_delta:0}), /排除 1 盘/);
-  assert.equal(ui.rolloutSummary({1:{n_rollouts:80},9:{n_rollouts:20}},80).label,"20–80 盘/项");
+  assert.equal(ui.rolloutSummary({1:{n_rollouts:80},9:{n_rollouts:20}},80).label,"20–80 组/项");
   assert.doesNotMatch(ui.puzzleMetricControls("gap",true), /单手分/);
 });
 
 function freeSnapshot() {
   return {
-    model: "Epsilon-Prism v760", score_version: "prism-v2", mode: "free",
+    model: "Miai C 2612", score_version: "miai-c-2612-policy-1", mode: "free",
     self: { hand: ["1m", "2m", "3m", "4m", "5m", "6m", "7m"] },
     replay: { seed: 12 }, ranked_count: 5, ranked_keys: [1, 2, 3, 4, 7],
     round: { seat_ranks: [3, 4, 1, 2] },
@@ -112,8 +112,8 @@ test("a near-top free discard outside the preview stays green, and a distant act
   await assert.rejects(ui.applyImportedJson({...saved, ranked_keys: [2,2,55]}, "puzzle"), /推演选项/);
 });
 
-test("free reaction buttons have no dependency on Prism ranking", async () => {
-  const input = { model: "Epsilon-Prism v760", mode: "free", mortal_options: [
+test("free reaction buttons have no dependency on Miai ranking", async () => {
+  const input = { model: "Miai C 2612", mode: "free", mortal_options: [
     {action_idx:45, mjai_type:"none", label:"跳过", q:1},
     {action_idx:39, mjai_type:"chi", label:"吃 5m", consumed:["4m","6m"], q:0.5},
     {action_idx:38, mjai_type:"chi", label:"吃 3m", consumed:["1m","2m"], q:0.2},
@@ -174,7 +174,7 @@ test("uncertainty is visible even with zero wins and missing simulations are not
 });
 
 test("practice uses the requested format even when a call offers only two actions", async () => {
-  const call = { model: "Epsilon-Prism v760", score_version: "prism-v2", stage_key: "call",
+  const call = { model: "Miai C 2612", score_version: "miai-c-2612-policy-1", stage_key: "call",
     requested_num_choices: 4, mortal_options: [
       {action_idx:45, mjai_type:"none", label:"跳过", q:1, letter:"A"},
       {action_idx:41, mjai_type:"pon", label:"碰", q:0, letter:"B"},

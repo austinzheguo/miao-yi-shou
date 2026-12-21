@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from dojo_rules import make_env
-from prism_engine import tile136_to_mjai
+from mahjong_engine import tile136_to_mjai
 from rollout_hands import PublicRolloutSampler, _declaration_weight, _sample_hand, _waits
 
 
