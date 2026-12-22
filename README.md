@@ -1,65 +1,110 @@
-# <img src="static/brand/miao-64.png" width="40" alt=""> 喵之一手 · v5.10.2
+<p align="center">
+  <img src="static/brand/miao.png" width="88" height="88" alt="猫爪、立直棒与赤五筒">
+</p>
 
-四人日麻的本地训练工具。何切、对战、逐巡复盘和模拟推演共用 Miai C 2612。可以在牌谱里点「错题何切」，回到当时的牌桌，先独立作答，再对照解释。
+<h1 align="center">喵之一手</h1>
 
-[使用说明](docs/GUIDE.md) · [两周训练计划](docs/ADAPTIVE_PLAN.md) · [账号同步](docs/ACCOUNT_SYNC.md) · [来源与许可](NOTICE.md) · [English](README_EN.md) · [日本語](README_JA.md)
+<p align="center"><strong>从一手何切开始，打完这局，再回到犹豫的那一巡。</strong><br>
+四人日麻训练与牌谱复盘　·　Miai C 2612　·　v5.10.2</p>
 
-![白瓷彩绘的 37 种牌面，含三张赤五](docs/tiles-preview.png)
+<p align="center">
+  <a href="https://github.com/austinzheguo/miao-yi-shou/archive/refs/heads/main.zip"><strong>下载最新版 ZIP</strong></a>　·　
+  <a href="docs/INSTALL.md"><strong>安装与排错</strong></a>　·　
+  <a href="docs/GUIDE.md">使用说明</a>　·　
+  <a href="README_EN.md">English</a>　·　
+  <a href="README_JA.md">日本語</a>
+</p>
 
-## 功能
+**东一局，第 9 巡。** 你是庄家，手里一向听，对家立直，没有一张现物。切一索、八索、西还是中？
 
-- **何切训练**　试切比较向听、进张与安全牌，查看牌河高亮和错因。两周计划根据本机已核实的最近 200 场玉南和答题表现调整。
-- **全局对战**　三名电脑默认魂天难度。小局结算后可以按巡回看分歧，也可以从当巡接管牌局。
-- **牌谱复盘**　按开局时间倒序排列，展示操作分、运气分和逐巡建议。图表诊断显示 38 项指标、移动平均和参考线。
-- **模拟推演**　小局与终局各按 200 组有效配对统计。推演结果与模型的动作偏好分开显示。
-- **界面**　默认使用白瓷彩绘，另有颜体多宝塔、靛蓝白瓷、青瓷原版和本地导入。网页、Windows 图标和油猴脚本统一使用猫爪与赤五筒。
+[![何切练习，东一局第 9 巡，无现物时从一索、八索、西和中里选择](docs/screenshots/puzzle.png)](docs/screenshots/puzzle.png)
 
-## 从源码启动
+<details>
+<summary><strong>想好再点开　·　看 Miai C 怎么选，比较 200 组推演</strong></summary>
 
-本版使用 Windows x64、Python 3.12、支持 CUDA 的 PyTorch 2.11 和计算能力 8.0 或更高的 NVIDIA 显卡。如需查看旧版，请参阅 [v4.7.1 源码](https://github.com/austinzheguo/miao-yi-shou/tree/eba564d01097d91051e61c558971574892593b0c)。
+这一巡 Miai C 首选切西，策略权重为 **61.4%**。这个数字表示模型对动作的偏好。判断放铳风险，还得看当巡信息和推演结果。
 
-1. 在项目根目录打开 PowerShell，创建本机环境并安装依赖。请选用与显卡驱动兼容的 CUDA 版 PyTorch。
+| 试切 | 打完后的牌形 | 本次 200 组中的放铳次数 | 平均净点 |
+| --- | --- | ---: | ---: |
+| 一索 | 两向听，5 种 14 枚进张 | 23 | −2,118 |
+| 西 | 两向听，5 种 14 枚进张 | 13 | −1,858 |
 
-   ```powershell
-   py -3.12 -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available())"
-   ```
+两种切法都要拆对子，也都退到两向听。**既然速度相同，哪张牌能避开更多听牌形？** 西是字牌，不会放铳给顺子听牌。一索还可能撞上二三索的两面。两张牌都没有被确认安全，仍要留意单骑和双碰。
 
-2. 从 [Miai](https://riichi.miai.moe/) 和 [Mikiri v2612](https://github.com/nanomena/mikiri/tree/v2612) 项目按各自许可另行准备匹配的模型和运行库。仓库不含这些文件。四个文件都放在 `weights/miai-c-2612/` 下。
+再试切八索，看看保住一向听需要承担什么风险。在「为什么 · 试切」里点手牌就能换方案，原来的作答成绩会保留。
 
-   ```text
-   libmikiri_c.dll
-   mikiri-cli.exe
-   mikiri.json
-   riichi-4p-2612.safetensors
-   ```
+![试切一索与西，比较两组进张、牌河、对手压力和 200 组推演](docs/screenshots/compare.png)
 
-3. 在根目录校验文件并启动。校验值见 [miai_review.py](miai_review.py)。如果要启用个人图表，请在启动前将环境变量 `MIAO_ACCOUNT_ID` 设为本人雀魂账号的数字编号。可选的 `MIAO_NICKNAME` 用于训练档案。请勿在这些变量中填写密码。
+同一组候选共用采样牌山。表中数字来自这一次运行，重新推演会有波动，200 组仍可能无法可靠区分候选。讲解依据可见牌和规则生成，不能还原模型内部思路。
 
-   ```powershell
-   .\.venv\Scripts\python.exe -c "import miai_review; miai_review.check_engine()"
-   .\启动喵之一手.bat
-   ```
+</details>
 
-本机服务默认使用 [127.0.0.1:8765](http://127.0.0.1:8765/)。端口被占用时，以启动器打开的地址为准。
+## 在自己的电脑上试一手
 
-## 本机数据与可选组件
+**Windows x64 · Python 3.12 x64 · NVIDIA 显卡，计算能力 ≥ 8.0**
 
-- 首次使用可以从「牌谱」手动导入自己的对局。仓库保留训练模板和匿名讲解，未附带个人对局、原题索引、逐巡缓存或训练成绩。固定实战题需要对应的本机原谱和索引。
-- [雀魂增量同步](docs/ACCOUNT_SYNC.md) 还需要独立的「玉南批量补谱」组件，仓库未附带该组件。没有组件时仍可手动导入牌谱。
-- 更新前请关闭服务并备份 `replays/` 和 `.local/`。保留原浏览器站点数据。不应把模型、登录信息、牌谱或训练数据库提交到仓库。
+先[核对显卡](https://developer.nvidia.com/cuda/gpus)并安装驱动。首次安装需要联网，CUDA 版 PyTorch 约 2.75 GB，四人模型约 51.5 MB。日常何切和本地对战无需登录雀魂。
 
-## 开发与验证
+1. [下载项目 ZIP](https://github.com/austinzheguo/miao-yi-shou/archive/refs/heads/main.zip) 并完整解压。没有 Python 3.12 时，先按[环境准备](docs/INSTALL.md#环境准备)安装。
+2. 双击 **`安装喵之一手.bat`**。脚本在项目目录建立独立环境，安装依赖，从 [Mikiri v2612](https://github.com/nanomena/mikiri/releases/tag/v2612) 下载四人模型与运行库，校验文件并实际运行一次推理。
+3. 看到「推理自检通过」后，双击 **`启动喵之一手.bat`**。浏览器会自动打开本机牌桌。
+4. 在「牌谱」点「导入」，选择项目内的 [`docs/examples/east-1-turn-9.json`](docs/examples/east-1-turn-9.json)。也可以把文件直接拖进页面。先自己选一次，再打开「为什么 · 试切」。
 
-牌面和图标已预先构建。重新生成牌面运行 `node scripts/build_sumi_tiles.mjs`，重新生成图标运行 `node scripts/build_brand.mjs`。图标构建需要带 librsvg 的 FFmpeg。
+> [!TIP]
+> **下载中断、显卡未识别、想自己放模型？** 查看[分步安装、官方直链、目录结构与离线自检](docs/INSTALL.md)。本版使用 `riichi-4p-2612.safetensors`，程序在运行时选择策略 C。下载页的三人版和四人 H 版均不适用。
 
-完整的对战测试需要本机模型和 CUDA。同步测试使用模拟数据，无需登录雀魂。
+## 从作答到复盘
 
-```powershell
-$env:MIAI_GPU_TESTS = "1"
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests
-node --test (Get-ChildItem -File tests -Filter '*.cjs').FullName
-```
+### 何切　·　把两个选择放在一起看
 
-本项目基于 iqichen 的魂天道场独立改编。代码、素材与外部组件的来源和许可见 [NOTICE.md](NOTICE.md)。
+从 **4 选 1** 或 **自由切** 开始，按牌效、鸣牌、立直、无现物防守、南四决胜或南四避四选题。答完后，手牌会标出本次选择和模型首选。点选其他切牌，可比较进张、向听、现物和牌河。
+
+[![何切解析，显示本次选择、首选动作、单手分和已完成的 200 组推演](docs/screenshots/analysis.png)](docs/screenshots/analysis.png)
+
+### 全局　·　从这一巡接着打
+
+点「接管」保留当前手牌、牌河、点数和巡目，继续和三名默认魂天难度的电脑对战。想独立判断就收起提示，想验证思路就展开「即时提示」，或用「转何切」回到候选比较。
+
+[![同一手牌切换到全局对战，右侧同时显示牌效、立直现物和即时提示](docs/screenshots/hint.jpg)](docs/screenshots/hint.jpg)
+
+### 错题　·　从结算返回出错前
+
+在这次接管中，切一索让对家荣和，自己损失 8,000 点。**单局输赢和决策评分分开看。** 本手在出牌时就有评分，结算后可以点「错题何切」重新选，再点「返回结算」继续下一局。
+
+<p align="center">
+  <a href="docs/screenshots/settlement.png"><img src="docs/screenshots/settlement.png" width="680" alt="小局结算，显示四家操作分、运气分及第 9 巡的错题何切入口"></a>
+</p>
+
+<details>
+<summary>查看从结算跳回第 9 巡的画面</summary>
+
+![同一巡的错题何切，保留返回结算入口](docs/screenshots/retry.jpg)
+
+</details>
+
+### 牌谱与训练　·　用自己的对局找弱项
+
+| 想解决的问题 | 从哪里开始 | 可以看到什么 |
+| --- | --- | --- |
+| 哪些决策最值得回看？ | 牌谱 → 逐巡复盘 | 按牌局、主题和评价筛选。对比鸣牌与跳过、立直与默听、受压时的押退。可重打本巡或转成错题。 |
+| 最近的打法变了吗？ | 牌谱 → 图表诊断 | 38 项指标、10 至 100 场移动平均、分段参考线。默认跳过未对局日期，可单独看副露后的放铳率。 |
+| 今天练什么？ | 何切 → 训练 | 按最近 200 场已核实的玉南逐巡记录和答题表现安排 [14 天、28 组训练](docs/ADAPTIVE_PLAN.md)。已开组的题目和成绩保留。 |
+| 做过的题能否再练？ | 何切 → 错题本 | 到期后用自由切重练。连续答好会拉长复练间隔，提前练习不会推进进度。 |
+| 怎么验证代价？ | 牌谱 → 后台精算 | 每手 200 组有效配对。小局看净收支，终局看四位率。可查看阶段结果，后台分批计算。 |
+
+**个人数据从哪里来？** 可以[手动导入牌谱、对局文件和检讨报告](docs/GUIDE.md#雀魂取谱)。个人图表和排课需要配置本人的数字账号编号及可核实的对局。公开版不附带他人牌谱、固定实战题索引、训练成绩或登录凭据。[自动同步](docs/ACCOUNT_SYNC.md)另需独立的「玉南批量补谱」组件，首次体验和手动导入都用不到它。
+
+<details>
+<summary><strong>牌桌外观　·　查看 37 种白瓷彩绘牌面</strong></summary>
+
+![白瓷彩绘全套牌面，含赤五万、赤五筒和赤五索](docs/tiles-preview.png)
+
+点牌桌左下角「牌面」可以切换白瓷彩绘、颜体多宝塔、靛蓝白瓷、青瓷原版，或导入本地牌组。桌布和牌背可以单独调整。
+
+</details>
+
+## 更新、备份与来源
+
+- **更新前**关闭本机服务，备份 `replays/` 和 `.local/`，保留原浏览器站点数据。详见[迁移与恢复](docs/INSTALL.md#更新与备份)。
+- **开发与测试**见[开发者说明](docs/INSTALL.md#开发与测试)。[历史版本 v4.7.1](https://github.com/austinzheguo/miao-yi-shou/tree/eba564d01097d91051e61c558971574892593b0c)。
+- 基于 [iqichen 的魂天道场](https://github.com/iqichen/konten-dojo) 独立改编。模型来自 [Miai Mahjong by nanomena](https://riichi.miai.moe/)，推理组件来自 [Mikiri](https://github.com/nanomena/mikiri)。代码、模型与素材分别适用各自许可，详见 [NOTICE](NOTICE.md)。

@@ -6,7 +6,7 @@
 | --- | --- |
 | Original application, artwork, replay tools and userscript | [iqichen/konten-dojo v3.9.1, commit 7436798](https://github.com/iqichen/konten-dojo/tree/74367980f8fad35ee2869bb072bee339e59314b9). Copyright © 2026 iqichen. The original [MIT notice](LICENSE) is retained. The changes to the Python application, web UI and documentation in this edition are also offered under MIT. |
 | Training and performance improvements | The v5.1.0 changes draw on [iqichen/konten-dojo v4.0.2](https://github.com/iqichen/konten-dojo/tree/ac4d78f22263a4340aebf21556c636102467ef64), including tile efficiency comparisons, batched review and prefetching. Copyright © 2026 iqichen, MIT. The Miai C integration, paired income estimates and training workflow are specific to this adaptation. |
-| Miai C 2612 | [Mikiri](https://github.com/nanomena/mikiri/tree/v2612) and the [model project](https://riichi.miai.moe/). See the licenses supplied with the native projector, bindings and original weights. The local PyTorch inference path does not modify the model file. |
+| Miai C 2612 | [Mikiri](https://github.com/nanomena/mikiri/tree/v2612) and [Miai Mahjong by nanomena](https://riichi.miai.moe/). The installer downloads the unmodified four-player model, native runtime and licenses from the [official release](https://github.com/nanomena/mikiri/releases/tag/v2612). See the licenses supplied with the native projector, bindings and original weights. The local PyTorch inference path does not modify the model file. |
 
 ## Artwork
 

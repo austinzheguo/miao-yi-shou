@@ -1,5 +1,18 @@
-# 喵之一手 · Miai C 2612
+# 喵之一手 · 四人麻雀の練習と牌譜検討
 
-四人麻雀のローカルトレーニングツールです（v5.10.2）。[導入手順](README.md)に従ってモデルを別途用意してください。個人の牌譜、認証情報、任意の自動同期クライアントは含まれていません。何切る、対局、牌譜検討、シミュレーションに同じ方策モデルを使います。行動の重みと試行結果は別に表示します。
+[中文](README.md) · [English](README_EN.md) · [ZIP をダウンロード](https://github.com/austinzheguo/miao-yi-shou/archive/refs/heads/main.zip) · [詳しい導入手順（中国語）](docs/INSTALL.md)
 
-[利用ガイド](docs/GUIDE.md) · [出典とライセンス](NOTICE.md)
+何切る問題で迷った局面を、そのまま三人の AI 相手に打ち進められます。局の終了後はミスをした巡目に戻って解き直せます。画面表示は中国語で、何切る・対局・牌譜検討・シミュレーションには共通の Miai C 2612 を使用します。
+
+![東一局の第9巡。対面のリーチに対して現物がない局面](docs/screenshots/puzzle.png)
+
+## Windows での導入
+
+1. **Windows x64、64 ビット版 [Python 3.12](https://www.python.org/downloads/windows/)、[Compute Capability](https://developer.nvidia.com/cuda/gpus) 8.0 以上の NVIDIA GPU** を用意します。CUDA 12.8 版 PyTorch に対応するドライバーが必要です。Python Launcher を有効にするか、Python を PATH に追加してください。
+2. ZIP をすべて展開し、`server.py` と同じフォルダーにある **`安装喵之一手.bat`** を実行します。専用の仮想環境を作成し、依存パッケージと [Mikiri 公式配布ファイル](https://github.com/nanomena/mikiri/releases/tag/v2612)を取得します。PyTorch だけで約 2.75 GB あります。
+3. ファイル検証と GPU 推論テストが終わり、`推理自检通过` と表示されたら **`启动喵之一手.bat`** を実行します。ブラウザーが開きます。プレイ中は端末を閉じないでください。
+4. [`docs/examples/east-1-turn-9.json`](docs/examples/east-1-turn-9.json) を卓にドラッグすると見本の問題を解けます。回答後に「为什么 · 试切」で候補を比較し、「接管」で対局を引き継げます。雀魂へのログインは不要です。
+
+必要なモデルは `riichi-4p-2612.safetensors` です。アプリが実行時に方策 C を指定します。三人用と四人用 H 版は使用できません。オフラインでの確認は PowerShell で `.\.venv\Scripts\python.exe install_windows.py --check` を実行します。
+
+モデル本体・個人の牌譜・認証情報・任意の外部同期クライアントは同梱していません。更新前に `replays/` と `.local/` をバックアップしてください。[Miai Mahjong by nanomena](https://riichi.miai.moe/) · [出典とライセンス](NOTICE.md)

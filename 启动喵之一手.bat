@@ -8,7 +8,7 @@ if errorlevel 1 goto failed
 exit /b 0
 
 :missing
-echo Missing local Python environment. Please use the installed desktop shortcut.
+echo Run the installer first. See docs\INSTALL.md.
 :failed
 pause
 exit /b 1

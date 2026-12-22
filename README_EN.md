@@ -1,5 +1,18 @@
-# Meow Dojo · Miai C 2612
+# 喵之一手 · Miao Yi Shou
 
-Local four-player riichi training, v5.10.2. Follow the [setup instructions](README.md) first. The source tree excludes model binaries, private games, saved credentials and the optional batch sync client. The trainer uses one policy for puzzles, bots, simulations and replay review. Model weights are action preferences. Simulation statistics use separate paired trials.
+[中文](README.md) · [日本語](README_JA.md) · [Download ZIP](https://github.com/austinzheguo/miao-yi-shou/archive/refs/heads/main.zip) · [Installation guide in Chinese](docs/INSTALL.md)
 
-[Local setup and guide](docs/GUIDE.md) · [Credits and licenses](NOTICE.md)
+A local four-player riichi mahjong trainer. Practice discard decisions, take over a position against three bots, or replay a mistake from the hand summary. The interface is in Chinese. All modes use Miai C 2612.
+
+![A turn-nine defense problem from the included practice game](docs/screenshots/puzzle.png)
+
+## Windows setup
+
+1. Check for **Windows x64, 64-bit Python 3.12 and an NVIDIA GPU with [compute capability](https://developer.nvidia.com/cuda/gpus) 8.0 or higher**. The driver must support PyTorch with CUDA 12.8. Install [Python](https://www.python.org/downloads/windows/) with the launcher or add it to PATH.
+2. Extract the entire ZIP. Run **`安装喵之一手.bat`** in the folder containing `server.py`. The installer creates a local virtual environment, installs PyTorch and the app dependencies, downloads the [official Mikiri runtime and Miai model](https://github.com/nanomena/mikiri/releases/tag/v2612), checks file hashes and runs a test decision on the GPU. PyTorch alone is about 2.75 GB.
+3. After `推理自检通过` appears, run **`启动喵之一手.bat`**. Keep the console open while you play. The browser opens on localhost.
+4. Drag [`docs/examples/east-1-turn-9.json`](docs/examples/east-1-turn-9.json) onto the table. Choose a discard, open `为什么 · 试切` to explore alternatives, then click `接管` to play from that turn. No Mahjong Soul account is needed.
+
+For an offline check, run `.\.venv\Scripts\python.exe install_windows.py --check` in PowerShell. The required model is `riichi-4p-2612.safetensors`. The application selects bot C at runtime. The 3-player and 4-player H weights are incompatible.
+
+The source tree excludes model binaries, private games, credentials and the optional external account sync client. Back up `replays/` and `.local/` before updating. [Miai Mahjong by nanomena](https://riichi.miai.moe/) · [Credits and licenses](NOTICE.md)
