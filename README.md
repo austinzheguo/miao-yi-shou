@@ -16,7 +16,7 @@
 
 ## 从源码启动
 
-本版使用 Windows x64、Python 3.12、支持 CUDA 的 PyTorch 2.11 和计算能力 8.0 或更高的 NVIDIA 显卡。旧版的 Prism 安装方式只适用于 [v4.7.1 源码](https://github.com/austinzheguo/konten-dojo-prism/tree/eba564d01097d91051e61c558971574892593b0c)。
+本版使用 Windows x64、Python 3.12、支持 CUDA 的 PyTorch 2.11 和计算能力 8.0 或更高的 NVIDIA 显卡。如需查看旧版，请参阅 [v4.7.1 源码](https://github.com/austinzheguo/miao-yi-shou/tree/eba564d01097d91051e61c558971574892593b0c)。
 
 1. 在项目根目录打开 PowerShell，创建本机环境并安装依赖。请选用与显卡驱动兼容的 CUDA 版 PyTorch。
 
