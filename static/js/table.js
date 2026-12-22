@@ -58,7 +58,7 @@ function tileHtmlForBoard(pai, doraTiles, size="sm", extraCls="", onClickJs="", 
   cls += extraCls;
   const clickAttr = onClickJs ? `onclick="${onClickJs}"` : "";
   const source=typeof TileFaces==="undefined"?"/static/tiles/"+tileSvgName(pai):TileFaces.url(pai);
-  return `<div class="${cls}" data-tile-key="${d}" ${clickAttr} title="${pai}"><img src="${source}" alt="${pai}" /></div>`;
+  return `<div class="${cls}" data-tile-key="${d}" ${clickAttr} title="${pai}"><span class="tile-surface"><img src="${source}" alt="${pai}" /></span></div>`;
 }
 
 function initHandHoverHighlight(handId, viewId) {

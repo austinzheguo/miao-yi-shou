@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 100" preserveAspectRatio="none">
+  <title>喵之一手 · 靛蓝瓷胎</title>
+  <defs>
+    <linearGradient id="spine" x2="1" y2="0">
+      <stop stop-color="#0a1329"/>
+      <stop offset=".12" stop-color="#15254c"/>
+      <stop offset=".46" stop-color="#1b305f"/>
+      <stop offset=".83" stop-color="#14264e"/>
+      <stop offset="1" stop-color="#0b152e"/>
+    </linearGradient>
+    <linearGradient id="ceramic" x2="1" y2="0">
+      <stop stop-color="#747c88"/>
+      <stop offset=".06" stop-color="#a2a9b2"/>
+      <stop offset=".15" stop-color="#c6cbd0"/>
+      <stop offset=".52" stop-color="#aeb5be"/>
+      <stop offset=".88" stop-color="#a5acb5"/>
+      <stop offset=".97" stop-color="#878e99"/>
+      <stop offset="1" stop-color="#656e7c"/>
+    </linearGradient>
+    <linearGradient id="bevel" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".43"/>
+      <stop offset=".14" stop-color="#f4f7ff" stop-opacity="0"/>
+      <stop offset=".62" stop-color="#515969" stop-opacity=".12"/>
+      <stop offset=".97" stop-color="#343a47" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#13182a" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="lip" x2=".1" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".22" stop-color="#fbfcfd"/>
+      <stop offset=".95" stop-color="#f2f1ed"/>
+      <stop offset="1" stop-color="#c7cbd1"/>
+    </linearGradient>
+  </defs>
+  <rect x=".25" y=".35" width="69.5" height="99.4" rx="9.7" fill="url(#spine)"/>
+  <path d="M2 6Q4 .9 10 .9H60Q66 .9 68 6" stroke="#8496c5" stroke-opacity=".52" stroke-width=".6" fill="none"/>
+  <rect x=".42" y="4.65" width="69.16" height="95" rx="9.6" fill="url(#ceramic)"/>
+  <rect x=".42" y="4.65" width="69.16" height="95" rx="9.6" fill="url(#bevel)"/>
+  <path d="M1.6 12Q3.6 5.2 10 5.2H60Q66.6 5.2 68.4 12" stroke="white" stroke-opacity=".48" stroke-width=".6" fill="none"/>
+  <rect x="1.25" y="9.2" width="67.5" height="88.95" rx="8.3" fill="url(#lip)" stroke="#c7ccd1" stroke-width=".78"/>
+</svg>

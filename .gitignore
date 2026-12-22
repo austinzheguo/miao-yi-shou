@@ -62,3 +62,6 @@ Thumbs.db
 *.pem
 *.key
 *.pfx
+
+# Optional local watercolor artwork
+/static/tiles/watercolor-v5/

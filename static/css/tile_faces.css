@@ -1,33 +1,68 @@
 /* Full-body sets include their own rim. Preserve the table's hit areas and rotations. */
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key] {
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key] {
   padding:0;border:0;background:transparent;border-radius:14% / 10%;
 }
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key].lg {
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile[data-tile-key].lg {
   height:calc(var(--lg-w) * 10 / 7);
 }
 body:is([data-face=indigo],[data-face=local]) .tile[data-tile-key] img {
   object-fit:fill;
 }
 /* Rivers, exposed hands and sideways melds have different slot sizes.
-   Keep the painted face at 7:10 without resizing the slots or hit areas. */
+   Keep the native aspect ratio of each print within its own slot. */
 body:is([data-face=sumi],[data-face=duobaota]) .tile[data-tile-key] img,
 body:is([data-face=sumi],[data-face=duobaota]) #faceGrid img {object-fit:contain}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.lg:not(.tsumogiri) img {filter:none}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.tsumogiri img {filter:brightness(.79) saturate(.78)}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-away img {opacity:.54}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.meld-v:not(.called-upright) img {width:34px;height:48px}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-side img {width:35px;height:48px}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.opp-face-v img {width:30px;height:47px}
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile:is(.meld-v:not(.called-upright),.called-side,.opp-face-v) {
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.lg:not(.tsumogiri) img {filter:none}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.tsumogiri img {filter:brightness(.79) saturate(.78)}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-away img {opacity:.54}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.meld-v:not(.called-upright) img {width:34px;height:48px}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.called-side img {width:35px;height:48px}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.opp-face-v img {width:30px;height:47px}
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile:is(.meld-v:not(.called-upright),.called-side,.opp-face-v) {
   border-radius:10% / 14%;
 }
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora:not(.ron-danger)::after {
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora:not(.ron-danger)::after {
   content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   box-shadow:inset 0 0 0 2px #e9ad40,inset 0 0 8px #ffd574a8;
 }
-body:is([data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora.lg:not(.ron-danger)::after {
+body:is([data-face=watercolor],[data-face=sumi],[data-face=duobaota],[data-face=indigo],[data-face=local]) .tile.dora.lg:not(.ron-danger)::after {
   box-shadow:inset 0 0 0 2.5px #f1b945,inset 0 0 14px #ffce547a;
 }
+/* Rotate the print and its indigo shell together. The hit area, markers
+   and overlays stay on the original tile element. Other sets have their own shell. */
+.tile-surface {display:contents}
+body[data-face=watercolor] .tile-surface {
+  display:block;position:relative;flex:none;width:100%;height:100%;
+  background:url("../tiles/watercolor-shell.svg?art=1") center / 100% 100% no-repeat;
+  pointer-events:none;
+}
+/* The PNG is 720 x 960, including the old base at the bottom. Present only
+   its face through the rounded opening. Cover preserves the shape of each pip. */
+body[data-face=watercolor] :is(.tile[data-tile-key],#faceGrid) .tile-surface > img {
+  position:absolute;top:7%;left:0;width:100%;height:95%;
+  object-fit:cover;object-position:center top;transform:none;
+  clip-path:inset(2.85% 2.65% 5.05% round 10.8% / 8.05%);
+}
+body[data-face=watercolor] #lensDialog .tile .tile-surface > img {height:95%!important}
+body[data-face=watercolor] .tile-surface::after {
+  content:"";position:absolute;inset:9.55% 2.28% 2.35%;border-radius:11.7% / 8.8%;
+  background:linear-gradient(148deg,#ffffff36,transparent 25%,transparent 78%,#51596e08);
+  box-shadow:inset .6px 1.4px 1.3px #ffffffcd,inset -.55px -.9px .8px #959db038;
+  pointer-events:none;
+}
+body[data-face=watercolor] #faceGrid .tile-surface {
+  height:auto;aspect-ratio:7/10;filter:drop-shadow(0 2px 1px #0416288c)
+}
+body[data-face=watercolor] #faceGrid .tile-surface > img {filter:none}
+body[data-face=watercolor] .tile.tsumogiri .tile-surface {filter:brightness(.79) saturate(.78)}
+body[data-face=watercolor] .tile.called-away .tile-surface {opacity:.54}
+body[data-face=watercolor] .tile.tsumogiri[data-tile-key] .tile-surface img {filter:none}
+body[data-face=watercolor] .tile.called-away[data-tile-key] .tile-surface img {opacity:1}
+body[data-face=watercolor] .tile.meld-v:not(.called-upright) .tile-surface {width:34px;height:48px;transform:rotate(-90deg)}
+body[data-face=watercolor] .tile.opp-face-v .tile-surface {width:30px;height:47px;transform:rotate(-90deg)}
+body[data-face=watercolor] .tile.called-side .tile-surface {width:35px;height:48px;transform:rotate(90deg)}
+body[data-face=watercolor] .tile:is(.meld-v:not(.called-upright),.opp-face-v).left-rot .tile-surface {transform:rotate(90deg)}
+
 body[data-tile-back=navy] {--lacquer:#172648;--lacquer-light:#354976;--lacquer-dark:#0e1936;--cap:#192848}
 .back-dot.c-navy {background:#18284f;border-color:#adbed9}
 body[data-tile-back=navy] .tile.back {
@@ -105,4 +140,12 @@ body[data-face=celadon] #faceGrid img{background:#ebeae5;border-radius:7%;border
   .face-switch{gap:6px}
   #faceDialog button{padding:6px 9px}
   .face-import span,#faceDialog details{font-size:12px}
+}
+/* Keep the pack selector balanced with or without a browser-only set. */
+@media(max-width:660px){
+  #faceDialog .face-switch {gap:6px}
+  #faceDialog .face-switch button {flex:1 1 calc(33.333% - 6px);min-width:0;padding-inline:2px;white-space:nowrap}
+}
+@media(max-width:350px){
+  #faceDialog .face-switch button {font-size:12px}
 }

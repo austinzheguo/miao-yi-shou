@@ -132,7 +132,7 @@ test("the Duobaota pack shares one wan baseline and keeps dense pips round and s
   assert.ok(Math.abs(dist(seven[i],seven[j])-dist(a,b))<1e-6);
  }
 });
-test("all board and training faces use the same atlas, red fives keep ordinary matching keys",()=>{
+test("board and training share face mappings, red fives keep ordinary matching keys",()=>{
  const c=vm.createContext({TileFaces:ui});
  vm.runInContext(fs.readFileSync(path.join(root,"js","table.js"),"utf8"),c);
  for(const f of faces){
@@ -140,10 +140,11 @@ test("all board and training faces use the same atlas, red fives keep ordinary m
   const markup=c.tileHtmlForBoard(f,[normal],"lg","riichi-tile");
   assert.ok(markup.includes('data-tile-key="'+normal+'"'));
   assert.ok(markup.includes('src="'+ui.url(f)+'"'));
+  assert.match(markup,/<span class="tile-surface"><img /);
   assert.ok(markup.includes("dora "));
   assert.equal(markup.includes("red5 "),f.endsWith("r"));
-  assert.ok(ui.url(f).endsWith("#tile-"+f));
-  assert.match(ui.url(f),/\/painted-sumi\.svg/);
+  assert.ok(ui.url(f,"sumi").endsWith("#tile-"+f));
+  assert.match(ui.url(f,"sumi"),/\/painted-sumi\.svg/);
   assert.match(ui.url(f,"duobaota"),/\/sumi\.svg/);
   assert.match(ui.url(f,"indigo"),/indigo\.svg/);
   assert.match(ui.url(f,"celadon"),/riichi\.svg/);
@@ -170,4 +171,22 @@ test("import requires all 37 PNG names, accepts an optional back and ignores unr
  await assert.rejects(validate(files.concat(file("1m.png"))),/重复/);
  await assert.rejects(validate([file("1m.png",200,70),...files.slice(1)]),/竖版/);
  await assert.rejects(validate([Object.assign(new Blob(["corrupt"]),{name:"1m.png"}),...files.slice(1)]),/有效的 PNG/);
+});
+
+test("watercolor v5 uses the porcelain shell and 37 distinct names only when installed",()=>{
+ const shell=fs.readFileSync(path.join(root,"tiles","watercolor-shell.svg"),"utf8");
+ assert.match(shell,/viewBox="0 0 70 100"/);
+ assert.doesNotMatch(shell,/<script\b|<image |href="(?:https?:|file:|\/)/);
+ const browser=vm.createContext({document:{querySelector:s=>s==='meta[name="watercolor-v5"]'?{}:null}});
+ vm.runInContext(fs.readFileSync(path.join(root,"js","tile_faces.js"),"utf8"),browser);
+ const installed=vm.runInContext("TileFaces",browser);
+ const codes=[..."mps"].flatMap(s=>[..."1234567890"].map(n=>n+s)).concat([..."1234567"].map(n=>n+"z"));
+ assert.equal(new Set(faces.map(f=>ui.url(f,"watercolor"))).size,37);
+ faces.forEach((f,i)=>{
+  const pathName="tiles/watercolor-v5/"+codes[i]+".png";
+  assert.equal(ui.url(f,"watercolor"),"/static/"+pathName);
+  assert.equal(installed.url(f),"/static/"+pathName);
+  assert.equal(ui.url(f),ui.url(f,"sumi"));
+ });
+ assert.equal(ui.url("../tile","watercolor"),"");
 });

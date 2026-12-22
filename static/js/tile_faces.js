@@ -1,15 +1,18 @@
 // One face selection for the hand, rivers, melds, study cards and replay dialogs.
 const TileFaces=(()=>{
   const key="miao.tileFace.v2";
-  const packs={sumi:"白瓷彩绘",duobaota:"颜体多宝塔",indigo:"靛蓝白瓷",celadon:"青瓷原版",local:"本地牌组"};
+  const packs={watercolor:"水彩日麻",sumi:"白瓷彩绘",duobaota:"颜体多宝塔",indigo:"靛蓝白瓷",celadon:"青瓷原版",local:"本地牌组"};
   const sprites={sumi:"painted-sumi.svg?v=1",duobaota:"sumi.svg?v=4",indigo:"indigo.svg?v=1",celadon:"riichi.svg?v=celadon2"};
   const codes=[..."mps"].flatMap(s=>[..."1234567890"].map(n=>n+s)).concat([..."1234567"].map(n=>n+"z"));
   const names=Object.fromEntries(codes.map(c=>[c[1]==="z"?"ESWNPFC"[Number(c[0])-1]:c[0]==="0"?"5"+c[1]+"r":c,c+".png"]));
   const files=Object.values(names);
-  let selected="sumi",urls={},dialog,storageReady=false,working=false;
+  const installed=typeof document!=="undefined"&&!!document.querySelector('meta[name="watercolor-v5"]');
+  const defaultStyle=installed?"watercolor":"sumi";
+  let selected=defaultStyle,urls={},dialog,storageReady=false,working=false;
   const el=id=>document.getElementById(id);
   const url=(pai,style=selected)=>{
     if(!Object.hasOwn(names,pai))return "";
+    if(style==="watercolor")return "/static/tiles/watercolor-v5/"+names[pai];
     if(style==="local"&&urls[names[pai]])return urls[names[pai]];
     const file=Object.hasOwn(sprites,style)?sprites[style]:sprites.sumi;
     return "/static/tiles/"+file+"#tile-"+pai;
@@ -17,10 +20,10 @@ const TileFaces=(()=>{
   function readPref(){
     try{
       const saved=localStorage.getItem(key);
-      if(Object.hasOwn(packs,saved))return saved;
+      if(Object.hasOwn(packs,saved)&&(saved!=="watercolor"||installed))return saved;
       // Upgrade the built-in artwork once, without overriding an imported set.
-      return localStorage.getItem("miao.tileFace.v1")==="local"?"local":"sumi";
-    }catch{return "sumi";}
+      return localStorage.getItem("miao.tileFace.v1")==="local"?"local":defaultStyle;
+    }catch{return defaultStyle;}
   }
   function paint(style){
     if(!Object.hasOwn(packs,style)||style==="local"&&!urls[files[0]])return;
@@ -29,7 +32,7 @@ const TileFaces=(()=>{
     if(style==="local"&&urls["-1.png"]){
       document.body.style.setProperty("--face-back",'url("'+urls["-1.png"]+'")');
     }else document.body.style.removeProperty("--face-back");
-    document.querySelectorAll(".tile[data-tile-key] > img[alt]").forEach(img=>{
+    document.querySelectorAll(".tile[data-tile-key] img[alt]").forEach(img=>{
       const src=url(img.alt);
       if(src&&img.getAttribute("src")!==src)img.setAttribute("src",src);
     });
@@ -44,11 +47,11 @@ const TileFaces=(()=>{
   function preview(){
     dialog.querySelectorAll("[data-pack]").forEach(b=>{
       b.setAttribute("aria-pressed",String(b.dataset.pack===selected));
-      b.hidden=b.dataset.pack==="local"&&!urls[files[0]];
+      b.hidden=(b.dataset.pack==="local"&&!urls[files[0]])||(b.dataset.pack==="watercolor"&&!installed);
       b.disabled=working;
     });
     el("faceImport").disabled=!storageReady||working;
-    el("faceGrid").innerHTML=Object.keys(names).map(pai=>`<img src="${url(pai)}" alt="${pai}" title="${decisionReview.tileName(pai)}">`).join("");
+    el("faceGrid").innerHTML=Object.keys(names).map(pai=>`<span class="tile-surface"><img src="${url(pai)}" alt="${pai}" title="${decisionReview.tileName(pai)}"></span>`).join("");
   }
   async function validate(input){
     const set={},list=[...files,"-1.png"];
@@ -120,7 +123,15 @@ const TileFaces=(()=>{
   async function init(){
     dialog=el("faceDialog");
     const pref=readPref();
-    paint(pref==="local"?"sumi":pref);
+    // A missing local pack must never leave a hand with blank tiles.
+    document.addEventListener("error",event=>{
+      const img=event.target;
+      if(selected!=="watercolor"||img.tagName!=="IMG"||
+          !img.getAttribute("src")?.startsWith("/static/tiles/watercolor-v5/"))return;
+      paint("sumi");
+      el("faceStatus").textContent="水彩牌图未能载入，已暂时切回白瓷彩绘。";
+    },true);
+    paint(pref==="local"?defaultStyle:pref);
     document.querySelectorAll(".face-open").forEach(b=>b.onclick=open);
     dialog.querySelectorAll("[data-pack]").forEach(b=>b.onclick=()=>{
       choose(b.dataset.pack);

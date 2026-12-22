@@ -1197,10 +1197,25 @@ def _get_cached_paipu(paipu_id: Optional[str], content_b64: Optional[str]) -> tu
     raise HTTPException(status_code=404, detail="牌谱缓存已过期，请在雀魂页面重新点开该牌谱后再导入")
 
 
+def _watercolor_installed() -> bool:
+    """Only advertise a complete locally installed set to the renderer."""
+    folder = os.path.join(STATIC_DIR, "tiles", "watercolor-v5")
+    try:
+        with os.scandir(folder) as entries:
+            names = {entry.name for entry in entries if entry.is_file()}
+    except OSError:
+        return False
+    return all(f"{n}{suit}.png" in names for suit in "mps" for n in range(10)) and all(
+        f"{n}z.png" in names for n in range(1, 8)
+    )
+
+
 @app.get("/")
 def index():
     with open(os.path.join(STATIC_DIR, "index.html"), "r", encoding="utf-8") as f:
         html = f.read()
+    if _watercolor_installed():
+        html = html.replace("</head>", '<meta name="watercolor-v5" content="installed"></head>', 1)
     html = html.replace("</head>", '<meta name="miai-service" content="integrated"></head>', 1)
     html = re.sub(r"\?v=[^\"']+", f"?v={APP_VERSION}", html)
     html = re.sub(
