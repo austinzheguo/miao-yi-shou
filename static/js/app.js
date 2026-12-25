@@ -1,5 +1,4 @@
 const DOCK_POPOVERS = [
-  { pop: "playCfgPop", btn: "playCfgBtn" },
   { pop: "pzStatsPop", btn: "pzStatsPill" },
   { pop: "playStatsPop", btn: "playStatsPill" },
 ];
@@ -24,8 +23,9 @@ function _applyDockModeUi(dockMode) {
 
   const seg = document.getElementById("modeSeg");
   if (seg) {
-    const idxMap = { puzzle: "0", play: "1", paipu: "2" };
+    const idxMap = { puzzle: "0", play: "1", paipu: "2", progress: "3" };
     seg.setAttribute("data-idx", idxMap[dockMode] || "0");
+    if (typeof Workspace !== "undefined") Workspace.page(dockMode);
     seg.querySelectorAll(".mode-seg-btn").forEach(b => {
       b.classList.toggle("active", b.getAttribute("data-mode") === dockMode);
     });
@@ -58,6 +58,7 @@ function _applyDockModeUi(dockMode) {
 
 function onMainModeChange(val) {
   invalidateSavedPuzzleOpen();
+  if (val === "progress") return _applyDockModeUi(val);
   if (val === "paipu") {
     _applyDockModeUi("paipu");
     if (typeof refreshPaipuLibrary === "function") refreshPaipuLibrary();
@@ -66,24 +67,13 @@ function onMainModeChange(val) {
   switchTab(val === "play" ? "play" : "puzzle");
 }
 
-function togglePlayCfgPop() {
-  toggleDockPopover("playCfgPop");
-}
-
 function updatePlayCfgSummary() {
-  const lbl = document.getElementById("playCfgLabel");
-  if (!lbl) return;
-  const modeEl = document.getElementById("modeSel");
-  const mTxt = (modeEl && modeEl.value === "4p-red-east") ? "东风" : "半庄";
-  const shortMap = { konten: "魂天", saint: "雀圣", master: "雀豪", expert: "雀杰" };
-  const ds = ["diff1", "diff2", "diff3"].map(id => {
-    const el = document.getElementById(id);
-    return shortMap[el ? el.value : "konten"] || "魂天";
-  });
-  const dTxt = (ds[0] === ds[1] && ds[1] === ds[2]) ? `${ds[0]}×3` : ds.join("/");
-  const engine = typeof ModelUI === "undefined" ? "" : ModelUI.opponent();
-  lbl.textContent = [mTxt, engine, dTxt].filter(Boolean).join(" · ");
-  lbl.title = lbl.textContent;
+  const label = document.getElementById("playCfgLabel");
+  if (!label) return;
+  const levels = {konten:"魂天",saint:"雀圣",master:"雀豪",expert:"雀杰"};
+  const ai = gState?.difficulties?.map(k => levels[k] || k) || [];
+  label.textContent = !gState ? "四人赤牌" : (gState.game_mode==="4p-red-east"?"东风":"半庄") +
+    " · " + (new Set(ai).size===1 ? ai[0]+"×3" : ai.join("/"));
 }
 
 async function convertPlayToPuzzle() {
@@ -97,19 +87,15 @@ async function convertPlayToPuzzle() {
 }
 
 function switchTab(tab, generatePuzzle = true) {
-  if (activeTab === "puzzle" && tab !== "puzzle" && typeof stopDeepRolloutPoll === "function") {
-    stopDeepRolloutPoll(true);
-    if(typeof stopAutoRollout==="function")stopAutoRollout(pzData);
-  }
   activeTab = tab;
   _applyDockModeUi(tab);
   if (tab === "puzzle") {
     renderPuzzleStats();
     if (generatePuzzle && !pzData && !pzLoading && !msJob?.study) loadPuzzle();
-    else if (pzData && !pzLoading) renderPuzzle();
+    else if (pzData && !pzLoading && !document.getElementById("pzHumanHand")?.childElementCount) renderPuzzle();
   } else if (tab === "play") {
     updatePlayCfgSummary();
-    if (!gState && !busy) fetchState();
+    if (!gState && !busy) Workspace.checkMatch();
     else if (gState) render();
     if (typeof resumeMatchBots === "function") resumeMatchBots();
   }
@@ -879,17 +865,17 @@ window.addEventListener("drop", async (e) => {
 
 
 document.addEventListener("keydown", (e) => {
-  if (["matchSetup","matchReplay","lensDialog","faceDialog","coachDialog","sequenceDialog","southDialog","intakeDialog","syncDialog","growthDialog","trendDialog","miaiDialog"].some(id=>document.getElementById(id)?.open)) return;
+  if (document.querySelector?.("dialog[open]") || ["matchSetup","matchReplay","lensDialog","faceDialog","coachDialog","sequenceDialog","southDialog","intakeDialog","syncDialog","growthDialog","trendDialog","miaiDialog"].some(id=>document.getElementById(id)?.open)) return;
   // The library keeps activeTab for exporting the underlying board. Its
   // visible dock mode must override all background gameplay shortcuts.
   const visible = document.getElementById("modeSeg")?.dataset?.idx;
   if (visible != null && visible !== (activeTab === "puzzle" ? "0" : "1")) return;
-  if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
-      e.target?.closest?.("input, select, textarea, summary, [contenteditable=true], .pz-perspective button, .pz-metric-switch button, .decision-review button, .rk-panel button")) return;
   if (document.querySelector?.(".play-cfg-pop.show")) {
     if (e.key === "Escape") closeAllDockPopovers();
     return;
   }
+  if (e.defaultPrevented || e.isComposing || e.repeat || e.ctrlKey || e.metaKey || e.altKey ||
+      e.target?.closest?.("input, select, textarea, summary, [contenteditable=true], .pz-perspective button, .pz-metric-switch button, .decision-review button, .rk-panel button")) return;
   if (activeTab === "play") {
     if (e.key === "Escape" && gState && !busy && !gState.waiting_for_bots && !gState.pending_round_summary && !gState.game_over) {
       const passAct = (gState.legal_actions || []).find(a => a.kind === "pass");
@@ -1004,7 +990,7 @@ function exitMajsoulQueue(silent = false, finishedJob = null) {
   syncPuzzleNavigation();
   renderMajsoulQueueBar();
   if (!silent) {
-    showToast(dojoQueue?"已退出全局错题，回到常规何切":"已退出雀魂错题本，回到常规「一念之间」");
+    showToast(dojoQueue?"已退出全局错题，回到常规何切":"已退出雀魂错题本，回到今日训练");
     loadPuzzle(true);
   }
 }
@@ -1224,7 +1210,6 @@ mountTableStage("playTableWrap", "");
 mountTableStage("pzTableWrap", "pz");
 initTableStageScaler();
 initTileBack();
-initSelectors();
 updatePlayCfgSummary();
 initHandHoverHighlight("humanHand", "playTableWrap");
 initHandHoverHighlight("pzHumanHand", "pzTableWrap");
@@ -1239,10 +1224,8 @@ function openAugustLink() {
     // library when the dialog closes, not during the opening request.
     return MiaiReview.open(true);
   }
-  if (window.location.hash==="#trends") {
-    _applyDockModeUi("paipu");
-    refreshPaipuLibrary();
-    TrendView.open();
+  if (["#trends","#growth","#progress","#transfer"].includes(window.location.hash)) {
+    Workspace.progress(window.location.hash.slice(1));
     return;
   }
   if (window.location.hash==="#sync") {
@@ -1255,11 +1238,10 @@ function openAugustLink() {
     CoachTraining.training(window.location.hash==="#august"?1:0);
     return;
   }
-  if (["#growth","#intake"].includes(window.location.hash) || (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget())) {
+  if (window.location.hash==="#intake" || (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget())) {
     _applyDockModeUi("paipu");
     refreshPaipuLibrary();
-    if (window.location.hash==="#growth") GrowthReport.open();
-    else ReplayIntake.openLink();
+    ReplayIntake.openLink();
     return;
   }
   if (window.location.hash === "#sequence" && !document.getElementById("sequenceDialog")?.open) {
@@ -1278,13 +1260,12 @@ window.addEventListener("hashchange", openAugustLink);
       switchTab("play");
       return;
     }
-    fetchState();
-    const directCourse = ["#training","#august","#jade14","#sequence","#growth","#intake","#sync","#trends"].includes(window.location.hash) || (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget()) || (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget());
+    const directCourse = ["#training","#august","#jade14","#sequence","#growth","#intake","#sync","#trends","#progress","#transfer"].includes(window.location.hash) || (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget()) || (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget());
     switchTab("puzzle", !directCourse);
     if (directCourse) {
       // Direct entry should not queue an unrelated Miai C analysis underneath.
       openAugustLink();
-      if(window.location.hash==="#trends" || (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget()))return; // Closes onto the library.
+      if(["#trends","#growth","#progress","#transfer"].includes(window.location.hash) || (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget()))return; // Closes onto the library.
       const target = (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget())?"intakeDialog":
         ({"#sequence":"sequenceDialog","#growth":"growthDialog","#intake":"intakeDialog","#sync":"syncDialog"})[window.location.hash] || "coachDialog";
       document.getElementById(target)?.addEventListener("close", () => {

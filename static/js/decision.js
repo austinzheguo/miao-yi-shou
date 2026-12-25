@@ -254,6 +254,33 @@ const decisionReview = (() => {
     if (typeof ShapeReview !== "undefined") ShapeReview.mount(body, v, shapeOpen);
   }
 
+  // The brief always compares the submitted move, even when the player
+  // explores a different alternative in the detailed selector.
+  function brief(view){
+    const v=compare({all_legal:view.list,board:view.board},view.chosen,view.chosen.action_idx);
+    const facts=visibleFacts(v);
+    const names=[["你的选择",v.chosen],[v.best.miai_prob!=null?"Miai C 首选":"存档首选",v.best]];
+    const pair=names.map(([label,o])=>{
+      const shape=Number.isInteger(o.shanten)&&o.shanten>=0
+        ? (o.shanten===0?"听牌":o.shanten+" 向听")+(Number.isInteger(o.ukeire)&&o.ukeire>=0?" · "+o.ukeire+" 枚进张":""):"";
+      return `<div><small>${label}</small><strong>${escape(moveName(o))}</strong><span>${escape(shape)}</span></div>`;
+    }).join("");
+    const notes=describe(v);
+    const risk=facts.find(t=>/振听|现物|立直/.test(t));
+    const reason=facts[0] || notes[0] || "仅有候选排序，当前记录缺少可核对的牌效差异。";
+    const tradeoff=v.other.shanten===v.best.shanten && Number.isInteger(v.other.ukeire) &&
+      Number.isInteger(v.best.ukeire) && v.other.ukeire>v.best.ukeire
+        ? "首选并非进张最多的打法，模型偏好还可能受打点或安全度影响。" : "";
+    let caution="";
+    const threat=v.board.riichi_declared?.slice(1).some(Boolean);
+    if(threat && !risk && v.rows.length===2){
+      const honors=v.rows.filter(r=>Object.hasOwn(Z_CN,r.pai));
+      caution=honors.length===1 ? tileName(honors[0].pai)+"是字牌，不会放铳给顺子等待，仍要防单骑和双碰。" : "有人立直，进张数不能说明放铳风险。试切时请核对立直家的牌河。";
+    }
+    const versus=v.best===v.chosen ? "命中首选。对照"+moveName(v.other)+"看差异。" : "";
+    return `<div class="ws-brief"><div>${pair}</div><p><b>牌面依据</b> ${escape(versus+reason+(risk&&risk!==reason?risk:caution||tradeoff))}</p></div>`;
+  }
+
   // Keep the selector and open details mounted across rollout progress updates.
   let mounted = null;
   function render(pz, pick) {
@@ -274,10 +301,15 @@ const decisionReview = (() => {
     if (!view) return render(null);
     mounted = pz;
     host.hidden = false;
-    host.innerHTML = `<details open class="dr-main">
-      <summary><b>决策对比</b><span class="dr-topic"></span><span class="dr-count">${view.good.length > 1 ? view.good.length+" 种妙手" : view.list.length+" 种打法"}</span></summary>
-      <div class="dr-body"></div>
-    </details>`;
+    const pro=document.body?.dataset?.detail==="pro";
+    const trial=typeof ReviewLens!=="undefined"?ReviewLens.button(pz,pick):"";
+    const weights=typeof TeacherUI!=="undefined"?TeacherUI.compare(pz,pick):"";
+    host.innerHTML = `<h4>决策分析</h4>${brief(view)}${trial}
+      <details data-level class="dr-main" ${pro?"open":""}>
+        <summary><b>候选与牌效</b><span class="dr-topic"></span><span class="dr-count">${view.list.length} 种打法</span></summary>
+        <div class="dr-body"></div>${weights}
+      </details>`;
+    if(trial)ReviewLens.bind(host,pz,pick);
     const body = host.querySelector(".dr-body");
     function update(v) {
       host.querySelector(".dr-topic").textContent = v.topic;
@@ -301,5 +333,5 @@ const decisionReview = (() => {
   }
 
   function selected(pz,pick) { return compare(pz,pick,selections.get(pz)); }
-  return {render, compare, selected, describe, visibleFacts, moveName, tileName, gapText, detail, mountDetail};
+  return {render, brief, compare, selected, describe, visibleFacts, moveName, tileName, gapText, detail, mountDetail};
 })();

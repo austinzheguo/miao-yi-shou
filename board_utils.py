@@ -365,17 +365,8 @@ def rotate_kyoku_state(snap: Dict[str, Any], pov_seat: int) -> Dict[str, Any]:
 
 
 def luck_tag_for(sc: int) -> str:
-    if sc >= 90:
-        return "天选"
-    if sc >= 75:
-        return "好调"
-    if sc >= 60:
-        return "平常"
-    if sc >= 45:
-        return "小背"
-    if sc >= 30:
-        return "恶调"
-    return "天谴"
+    # Legacy response field. The numerical estimate stands on its own.
+    return ""
 
 
 _T34_FROM_DEAKA: Dict[str, int] = {TILE_NAMES_37[i]: i for i in range(34)}

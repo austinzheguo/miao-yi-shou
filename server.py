@@ -87,7 +87,7 @@ from review_paipu import detect_paipu_format, evaluate_all_seats, load_paipu_byt
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APP_VERSION = "5.13.0"
+APP_VERSION = "5.14.0"
 DESKTOP_VERSION_HEADER = "X-Miao-Dojo-Version"
 
 
@@ -1062,6 +1062,8 @@ def get_session() -> GameSession:
 
 
 def _check_token(sess, expected):
+    if expected == "empty" and sess is None:
+        return
     if expected is not None and (sess is None or sess.state_token != expected):
         raise HTTPException(status_code=409, detail="牌面已在其他窗口更新，请确认后再操作")
 
@@ -1303,8 +1305,12 @@ def api_models():
 
 
 @app.get("/api/state")
-def api_state():
-    st = _play_request(None, "get_ui_state")
+def api_state(existing: bool = False):
+    # Looking at the simulation tab must not create a default game.
+    with _session_lock:
+        if existing and _session is None:
+            return None
+        st = _play_request(None, "get_ui_state")
     st["models"] = api_models()
     st["model_device"] = MiaiModel.get().device_label
     st["deep_rollouts"] = ROLLOUTS

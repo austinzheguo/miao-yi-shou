@@ -1,0 +1,162 @@
+/* Keep the board and the current decision mounted while changing workspaces. */
+html,body { width:100%;height:100dvh }
+body { --ws-line:#35516b; --ws-ink:#c0d6e3; --ws-mint:#93e0cf }
+#appBar,.ws-tools,.ws-detail,#modeSeg,.ws-reports,.ws-actions,#preferences form {
+  display:flex;align-items:center;gap:6px
+}
+#appBar {
+  flex:none;justify-content:space-between;gap:12px;padding:9px 18px;
+  background:linear-gradient(115deg,#122940,#0c1a2b);border-bottom:1px solid var(--ws-line)
+}
+#appBar button,#preferences button:not(.back-dot,.cloth-choice),.ws-reports button,#matchChoices button,#resumeCheck,
+#todayActions button,#localDue {
+  min-height:34px;display:inline-flex;align-items:center;justify-content:center;
+  margin:0;padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;
+  color:var(--ws-ink);border:1px solid var(--ws-line);background:#142c40;
+  font-size:13px;font-weight:600;line-height:1.45;box-shadow:none;letter-spacing:normal
+}
+#appBar button:hover,#preferences button:not(.back-dot,.cloth-choice):hover,.ws-reports button:hover,#matchChoices button:hover,
+#todayActions button:hover { color:white;background:#25485c }
+#appBar #modeSeg { gap:4px;min-width:0 }
+#appBar button { transition:color .15s, background-color .15s }
+body:not([data-page=play]) #emptyMatch { display:none }
+body[data-detail=simple] .ws-to-simple, body[data-detail=pro] .ws-to-pro { display:none }
+#summaryModal .ws-level { float:right;font-size:12px;padding:6px 10px;min-height:34px }
+#summaryModal .score-table { clear:both }
+#appBar .mode-seg-btn {
+  padding:8px clamp(10px,1.7vw,28px);font-size:15px;flex:auto;background:transparent;border-color:transparent
+}
+#appBar .mode-seg-btn[aria-current],.ws-reports button[aria-pressed=true],#appBar .mode-seg-btn.active {
+  color:#31210c;background:linear-gradient(110deg,#f7dfac,var(--gold))
+}
+.ws-detail { gap:0;border:1px solid var(--ws-line);padding:2px;border-radius:9px;background:#071522 }
+#appBar [data-detail-mode] { background:none;border:none;min-height:30px }
+#appBar [data-detail-mode][aria-pressed=true] { color:#e1fff7;background:#24524f }
+:where(button,input,select,summary,[tabindex]):focus-visible {
+  outline:2px solid #ffc865!important;outline-offset:-2px
+}
+button,summary { touch-action:manipulation }
+#preferences {
+  width:min(450px,94vw);margin:auto;padding:20px;color:#eef5f2;background:#112337;
+  border-radius:14px;border:1px solid var(--ws-line);font-size:14px
+}
+#preferences::backdrop { background:#010914ba }
+#preferences form { justify-content:space-between }
+#preferences h2,#emptyMatch h2 { font-size:20px }
+#preferences h3,#matchChoices h3 { color:var(--gold);font-size:14px;margin:18px 0 10px }
+#preferences p,#matchChoices p,#matchStatus { color:var(--ws-ink);font-size:13px;line-height:1.7;margin:10px 0 }
+#preferences #faceCompact { display:inline-flex;width:auto;height:auto }
+#preferences .mr-flex { flex-wrap:wrap }
+#preferences #mrVolume { min-width:60px }
+.app-shell {
+  flex:1;min-height:0;width:100%;height:auto;grid-template-columns:minmax(0,1fr) clamp(390px,32vw,490px);
+  grid-template-rows:minmax(0,1fr)
+}
+.dock-top { padding:10px;gap:5px }
+#botModelNotice:empty { display:none }
+#todayActions { flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:5px }
+#todayActions button { padding:5px 2px;min-width:0;width:auto;font-size:12px }
+#todayActions #reviewDue,#localDue { color:var(--ws-mint);background:#17393d;border-color:#3b6969 }
+#localDue[hidden],#resumeCheck[hidden],#moreReview[hidden] { display:none }
+body[data-detail=simple] :is(.engine-strip,#engineHelp,.ws-luck,#pzQuickResults),
+body[data-detail=simple] #trendDialog label:has(#tdRef) { display:none!important }
+#pzDecisionReview h4 { color:var(--gold);font-size:14px;margin:4px 0 8px }
+.ws-brief>div { display:grid;grid-template-columns:1fr 1fr;gap:8px }
+.ws-brief>div>div { display:grid;gap:4px;border-left:3px solid #749ac4;background:#142a41;padding:8px 10px }
+.ws-brief>div>div+div { background:#112f36;border-color:#5bbfae }
+.ws-brief small,.ws-brief span { font-size:12px;color:var(--ws-ink) }
+.ws-brief strong { font-size:16px;color:#fff }
+.ws-brief p { line-height:1.7;margin:8px 0 10px;color:#d1e4ea;font-size:13px }
+.ws-brief b { color:var(--ws-mint) }
+#moreReview,.ws-samples { margin-top:7px;border-top:1px solid var(--ws-line) }
+#moreReview>summary,.ws-samples>summary { cursor:pointer;font-size:13px;font-weight:600;color:var(--ws-ink);padding:10px 0 }
+body[data-page=play].no-match :is(#playTableWrap,#matchRoom,#cardUkeire,#cardHint,#playPlacement,#playStatsPill,#playSpeedStep,#fabPlay>:not(:last-child)) { display:none!important }
+#emptyMatch:not([hidden]) {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;height:100%;
+  background:radial-gradient(ellipse,#17434c,#0b2336 74%);border-radius:14px;text-align:center
+}
+#matchChoices { padding:10px 6px }
+#matchChoices button { margin:6px 4px 0 0 }
+body[data-page=paipu] .app-shell { grid-template-columns:minmax(0,1fr);max-width:1000px;margin:0 auto;grid-template-rows:minmax(0,1fr) }
+body[data-page=paipu] .table-col,body[data-page=progress] .app-shell { display:none }
+#paipuSideBody .ri-hub { display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) }
+#paipuSideBody .pl-list { min-height:150px }
+#progressPage:not([hidden]) {
+  flex:1;min-height:0;width:min(100%,1400px);padding:12px 16px;margin:auto;display:flex;
+  flex-direction:column;gap:8px
+}
+#reportScope { color:var(--ws-ink);font-size:13px;line-height:1.5 }
+#reportHost { flex:1;min-height:0;overflow:auto }
+#reportHost dialog[open] {
+  position:relative;inset:auto;margin:0;width:100%;height:100%;max-width:100%;max-height:none;box-shadow:none
+}
+#reportHost :is([data-grow=close],[data-td=close],[data-lab=close]) { display:none }
+@media (max-width:940px) {
+  #appBar { padding:6px 9px;gap:6px;flex-wrap:wrap }
+  #appBar #modeSeg { order:3;width:100% }
+  #appBar .mode-seg-btn { flex:1;min-width:0;padding:7px 1px;font-size:14px }
+  #appBar .ws-tools { gap:4px }
+  #appBar .ws-tools button { padding:6px 8px;font-size:12px }
+  .app-shell { grid-template-columns:minmax(0,1fr);grid-template-rows:min(78vw,42dvh) minmax(370px,1fr);
+    overflow:auto;gap:6px;padding:5px }
+  #progressPage:not([hidden]) { padding:6px }
+  .ws-reports button { flex:auto;min-height:38px;padding:6px 4px }
+  #reportScope { font-size:12px }
+  #reportHost dialog[open] { min-height:min(540px,74dvh) }
+  .dock-top,.dock-body { padding:6px;gap:5px }
+  .dock-fab { flex-wrap:wrap }
+}
+@media (max-width:380px) {
+  #appBar #brandVer { display:none }
+  #appBar .ws-tools button { padding-inline:5px }
+  #appBar .mode-seg-btn { font-size:13px }
+  #todayActions button { font-size:11px }
+}
+
+#preferences .corner-back { position:static;height:auto;width:100%;flex-wrap:wrap;gap:10px;background:none;transform:none;padding:0;border:none }
+#preferences .back-picker-lbl { flex-basis:100% }
+#preferences .cloth-choice { min-height:34px;padding:6px 12px;font-size:13px }
+#preferences .back-dot { width:26px;height:26px }
+body[data-detail=simple] #summaryModal .score-table tr>:nth-child(5) { display:none }
+#puzzleSideBody .pz-scroll-wrap>* { flex-shrink:0 }
+@media(max-width:940px){
+  #fabPuzzle { margin:4px auto;padding-block:3px }
+  .pz-scroll-wrap .pz-keys { display:none }
+}
+
+#pzStatsPop { max-height:min(55dvh,550px);overflow:auto }
+#todayActions button:focus-visible { border-color:var(--gold) }
+#puzzleSideBody .ws-brief { padding-inline:6px }
+body[data-detail=simple] #tdNav { display:none }
+body[data-detail=simple] #trendDialog .td-layout { grid-template-columns:minmax(0,1fr) }
+body[data-detail=simple] #trendDialog .td-controls label:first-child { display:flex }
+@media (max-width:940px) {
+  #paipuSideBody .pl-seat-pill,#paipuSideBody .pl-mini-btn,#paipuSideBody .ri-hub button { min-height:32px }
+  #pzStatsPop { max-height:min(34dvh,320px) }
+  #todayActions button { min-height:34px }
+  #fabPuzzle { gap:3px;padding-inline:3px }
+  #fabPuzzle button { min-height:34px;font-size:12px;padding-inline:5px }
+}
+
+/* A small launch surface, with the same Open button and dialog as a live table. */
+body.no-match[data-page=play] .app-shell {
+  max-width:850px;align-self:center;flex:0 1 auto;height:360px;margin-block:auto;
+  grid-template-columns:1fr 1fr
+}
+body.no-match[data-page=play] #playSideBody { justify-content:center;gap:16px }
+body.no-match[data-page=play] #fabPlay { align-self:stretch;margin:0 6px;background:none;border:none;box-shadow:none }
+body.no-match[data-page=play] #fabPlay .fab-primary { width:100%;min-height:42px }
+body.no-match[data-page=play] #matchChoices h3 { margin-top:0 }
+@media (max-width:940px) {
+  body.no-match[data-page=play] .app-shell {
+    height:min(540px,100%);max-width:490px;grid-template-columns:1fr;grid-template-rows:170px minmax(300px,1fr)
+  }
+  #emptyMatch:not([hidden]) { gap:4px }
+  #emptyMatch img { width:40px;height:40px }
+}
+#coachDialog #coachDetail {
+  width:auto;flex:none;white-space:nowrap;font-size:12px;line-height:1.2;
+  padding:6px 9px;min-height:32px;margin-left:auto;color:var(--ws-ink);
+  border-radius:7px;border:1px solid var(--ws-line);background:#142c40
+}
+#coachDialog #coachDetail[aria-pressed=true] { color:#e1fff7;background:#24524f }

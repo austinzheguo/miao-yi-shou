@@ -586,6 +586,7 @@ function prevPuzzle() {
 }
 
 function clearPuzzleAnswers() {
+  if(typeof Workspace!=="undefined") Workspace.answer(false);
   const quick=document.getElementById("pzQuickResults");
   if(quick){quick.hidden=true;quick.innerHTML="";}
   if (typeof PracticeBook !== "undefined") PracticeBook.strip(null);
@@ -1101,7 +1102,7 @@ function renderPuzzle() {
       ansEl.innerHTML = `<div style="color:#9cc2b4;line-height:1.65;padding:6px 2px;">
         <b style="color:#fde68a;">自由切模式（无选项剧透）</b><br>
         请像真实对局一样，直接点击手牌切牌或点击手牌上方的动作印章（立直 / 吃 / 碰 / 杠 / 跳过）作答。<br>
-        <small style="color:#6d9487;">作答后显示${pzData.live_miai?" Miai C 实战对照":pzData.primary?" Miai C 选牌分析":" Miai C 推荐"}和 ${rolloutLabel(engineForSamples(pzData))} 的 ${expectedRollouts} 组配对推演。按空格或回车进入下一题。</small>
+        <small style="color:#6d9487;">作答后显示${pzData.live_miai?" Miai C 实战对照":pzData.primary?" Miai C 决策分析":" Miai C 推荐"}和 ${rolloutLabel(engineForSamples(pzData))} 的 ${expectedRollouts} 组配对推演。按空格或回车进入下一题。</small>
       </div>`;
     } else {
       const maxNum = pzData.options.length;
@@ -1171,8 +1172,8 @@ function renderPuzzle() {
       pzData._practiceResult === "allGood" ? "所有可选动作都达到妙手标准" :
       pzData._practiceResult === "repeat" ? "同局已计分" : "";
     let html = practiceNote ? `<div class="ms-origin-note">${practiceNote}，本题不计入何切练习分。</div>` : "";
-    if(typeof ReviewLens!=="undefined")html+=ReviewLens.button(pzData,pickedObj);
-    if(typeof Precision!=="undefined")html+=Precision.status(Object.values(analysisMap||{})[0]);
+    const unified = !document.getElementById("pzDecisionReview")?.hidden && typeof decisionReview!=="undefined";
+    if(!unified && typeof ReviewLens!=="undefined")html+=ReviewLens.button(pzData,pickedObj);
     if (pzData._practiceResult === "win") {
       html += '<div class="ms-origin-note">已计入「和牌取舍」独立统计，本题不影响常规练习分。</div>';
     }
@@ -1187,7 +1188,13 @@ function renderPuzzle() {
     const legacy = !!pzData._legacyScores;
     const mode = legacy && puzzleMetric === "rating" ? "gap" : puzzleMetric;
     const weights = mode === "weight" ? candidateWeights(displayList, legacy) : [];
-    if(typeof TeacherUI!=="undefined")html+=TeacherUI.compare(pzData,pickedObj);
+    if(!unified && typeof TeacherUI!=="undefined")html+=TeacherUI.compare(pzData,pickedObj);
+    if (typeof gState !== "undefined" && /^4\.2\./.test(gState?.app_version) && !pzData._legacyScores) {
+      html += '<div class="intent-loading">旧版推演服务仍在运行。保存进度后重启喵之一手即可启用新统计。</div>';
+    }
+    const wasOpen=ansEl.querySelector?.(".ws-samples")?.open ?? (document.body?.dataset?.detail==="pro");
+    html+=`<details class="ws-samples" data-level ${wasOpen?"open":""}><summary>推演收支与候选指标</summary>`;
+    if(typeof Precision!=="undefined")html+=Precision.status(Object.values(analysisMap||{})[0]);
     html += puzzleMetricControls(mode, legacy);
     if (analysisMap || canDeep) html += perspectiveControls(canDeep, isDeepRunning || matchRunning);
     if (analysisMap) {
@@ -1198,9 +1205,6 @@ function renderPuzzle() {
       const otherGood = allPool.filter(opt => gradeOf(opt).kind === "ok" &&
         !displayList.some(shown => shown.action_idx === opt.action_idx));
       if (otherGood.length) html += `<div class="intent-samples">其他妙手 · ${otherGood.map(o => paipuHtml(o.label)).join("、")}</div>`;
-    }
-    if (typeof gState !== "undefined" && /^4\.2\./.test(gState?.app_version) && !pzData._legacyScores) {
-      html += '<div class="intent-loading">旧版推演服务仍在运行。保存进度后重启喵之一手即可启用新统计。</div>';
     }
     html += displayList.map((item, i) => {
       const letterObj = freeMode ? null : pzData.options.find(o => o.action_idx === item.action_idx);
@@ -1266,18 +1270,9 @@ function renderPuzzle() {
       </div>`;
     }).join("");
 
-    if (isDeepRunning) {
-      const dp = pzData.deep_progress;
-      const prTxt = (Array.isArray(dp) && dp.length === 2) ? `${dp[0]}/${dp[1]} 组` : `${deepTarget} 组`;
-      html += `<div class="intent-loading">${rolloutLabel(pzData.rollout_model)} 精算中（${prTxt}），可随时切题或取消…</div>`;
-    } else if (["timeout", "error", "not_found", "cancelled"].includes(pzData.analysis_status)) {
+    html+="</details>";
+    if (!isDeepRunning && ["timeout", "error", "not_found", "cancelled"].includes(pzData.analysis_status)) {
       html += '<div class="intent-loading">推演未完成。已显示的样本为部分结果，可重新精算。</div>';
-    } else if (!analysisMap && pzData.analysis_status === "computing") {
-      html += `<div class="intent-loading">${modelName} 推演中…</div>`;
-    } else if (pzData.analysis_status === "partial") {
-      const pr = pzData.analysis_progress;
-      const prTxt = (Array.isArray(pr) && pr.length === 2) ? `${pr[0]}/${pr[1]} 组` : "初步结果";
-      html += `<div class="intent-loading">${modelName} 推演中（${prTxt}）…</div>`;
     }
     if (pzData.majsoul_meta?.actual && (legacy || typeof decisionReview === "undefined" || !displayList.some(o => o.is_actual))) {
       const m = pzData.majsoul_meta;
@@ -1291,12 +1286,15 @@ function renderPuzzle() {
     const teacherOpen=ansEl.querySelector?.(".tm-panel details")?.open;
     const helpOpen = ansEl.querySelector?.(".pz-metric-help")?.open;
     const expanded = new Set(Array.from(ansEl.querySelectorAll?.("details[data-sample][open]") || [], el => el.dataset.sample));
+    const summaryFocused=ansEl.querySelector?.(".ws-samples>summary")===document.activeElement;
     ansEl.innerHTML = html;
-    if(typeof ReviewLens!=="undefined")ReviewLens.bind(ansEl,pzData,pickedObj);
+    if(summaryFocused)ansEl.querySelector?.(".ws-samples>summary")?.focus?.({preventScroll:true});
+    if(!unified && typeof ReviewLens!=="undefined")ReviewLens.bind(ansEl,pzData,pickedObj);
     if(teacherOpen)ansEl.querySelector?.(".tm-panel details")?.setAttribute("open","");
     if (helpOpen) ansEl.querySelector(".pz-metric-help").open = true;
     for (const el of ansEl.querySelectorAll?.("details[data-sample]") || []) el.open = expanded.has(el.dataset.sample);
   }
+  if(typeof Workspace!=="undefined")Workspace.answer(!!pickedObj);
   renderMajsoulQueueBar();
   const takeOverBtn = document.getElementById("takeOverPzBtn");
   if (takeOverBtn) {

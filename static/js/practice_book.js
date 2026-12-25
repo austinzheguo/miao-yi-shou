@@ -137,12 +137,7 @@ const PracticeBook = (() => {
       message = "已收录 · "+escape(p._practiceSaved.due)+" 起自由切复练";
     }
     el.hidden = !message;
-    el.innerHTML = message ? '<span>'+message+'</span><button type="button">错题本</button>' : "";
-    el.onclick = message ? e => {
-      if (!e.target.closest("button")) return;
-      e.stopPropagation();
-      showBook();
-    } : null;
+    el.innerHTML = message ? '<span>'+message+'</span>' : "";
   }
 
   function forget(id = null) {
@@ -275,5 +270,5 @@ const PracticeBook = (() => {
     try{await applyImportedJson({replay:card.replay},"puzzle",card);}
     catch(err){showToast("重练失败 · "+err.message);}
   }
-  return {daily,nextDue,collect,attach,answer,assist,render,strip};
+  return {showBook,daily,nextDue,collect,attach,answer,assist,render,strip};
 })();

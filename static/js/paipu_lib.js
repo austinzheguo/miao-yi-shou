@@ -30,13 +30,10 @@ function replayScoreLabel(entry) {
 }
 
 // Old library entries contain each seat's luck score without its label.
-function replayLuckLabel(seat, compact = false) {
+function replayLuckLabel(seat) {
   const n = seat?.overall_luck;
   if (!Number.isFinite(n)) return "—";
-  // Same thresholds as board_utils.luck_tag_for, also for pre-Miai C archives.
-  const tag = n >= 90 ? "天选" : n >= 75 ? "好调" : n >= 60 ? "平常"
-    : n >= 45 ? "小背" : n >= 30 ? "恶调" : "天谴";
-  return compact ? `${n}<span class="pl-luck-tag"> · ${tag}</span>` : `${n} · ${tag}`;
+  return String(n);
 }
 
 // The two grades stay separate, including in archived play. No rounded-rate subtraction.
@@ -64,7 +61,7 @@ function renderScorePair(seat, current, lead, disabled="",expanded=false) {
   </div>` : "";
   return `<div class="pl-score-pair">
     <span title="${current ? PRACTICE_HELP : "沿用旧版存档评分"}">操作分 <b>${formatPracticeScore(seat.overall_play)}</b>${current ? "" : "（旧算法）"}</span>
-    <span title="${replayLuckLabel(seat)}　按配牌、摸牌及和牌等情况估算，独立于操作分">运气分 <b>${replayLuckLabel(seat, true)}</b></span>
+    <span class="ws-luck" title="${replayLuckLabel(seat)}　按配牌、摸牌及和牌等情况估算，独立于操作分">运气分 <b>${replayLuckLabel(seat)}</b></span>
     ${stats}${current&&Number.isInteger(seat.seat)?libraryGrades(seat,lead,disabled,expanded):""}
   </div>`;
 }
@@ -163,7 +160,7 @@ async function openImportedReplay(data) {
   }
   const label = data.cached ? "已打开本地记录" : "复盘完成";
   const pov = Array.isArray(entry.seats) && entry.seats.find(s => s?.seat === selected);
-  replayStatus(label + " · 席" + selected + " · 操作分 " + replayScoreLabel({...entry,overall_play:pov?.overall_play}) + " · 运气分 " + replayLuckLabel(pov)
+  replayStatus(label + " · 席" + selected + " · 操作分 " + replayScoreLabel({...entry,overall_play:pov?.overall_play}) + (document.body?.dataset?.detail==="pro" ? " · 运气分 " + replayLuckLabel(pov) : "")
     + " · 明显分歧 " + (pov?.bad_count ?? "—"));
   const row = Array.from(document.querySelectorAll("#paipuLibList [data-entry-id]"))
     .find(el => el.dataset.entryId === entry.id);
@@ -694,7 +691,7 @@ function renderPaipuLibrary() {
       const isDojo = _isDojoReviewEntry(e);
       const badgeCls = isDojo ? "pl" : (isTenhou ? "th" : "ms");
       const badgeTxt = isDojo ? "全局" : (isTenhou ? "天凤" : "雀魂");
-      const fullTip = `${e.room || badgeTxt} · ${e.rank ?? "—"}位 ${e.score ?? "—"} · 操作分 ${replayScoreLabel(e)} · 运气分 ${replayLuckLabel(pov)} · 明显分歧 ${e.bad_count ?? "—"}`;
+      const fullTip = `${e.room || badgeTxt} · ${e.rank ?? "—"}位 ${e.score ?? "—"} · 操作分 ${replayScoreLabel(e)} · 明显分歧 ${e.bad_count ?? "—"}`;
       return `<div class="pl-item pl-item-row${paipuCleanMode ? " clean-mode" : ""}" data-entry-id="${paipuHtml(e.id)}">
         <div class="pl-row-main pl-game">
           <span class="pl-badge ${badgeCls}">${badgeTxt}</span>

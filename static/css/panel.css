@@ -832,12 +832,6 @@
     flex-shrink: 0;
     position: relative;
   }
-  .dock-row-1 {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
   .dock-select {
     background: #172e42;
     border: 1px solid rgba(255, 255, 255, 0.16);
@@ -851,15 +845,6 @@
     min-width: 0;
   }
   .dock-select:hover { border-color: rgba(245, 197, 66, 0.45); }
-  .dock-cfg-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    text-align: left;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
   .dock-ghost-btn {
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.13);
@@ -904,67 +889,11 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72);
   }
   .play-cfg-pop.show { display: block; }
-  .play-cfg-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: #fde68a;
-    margin-bottom: 8px;
-  }
-  .play-cfg-grid {
-    display: grid;
-    grid-template-columns: 44px 1fr;
-    gap: 6px 8px;
-    align-items: center;
-    font-size: 12px;
-    color: #a6bfd0;
-  }
   .ms-play-bar {
     width: 100%;
     justify-content: space-between;
     padding: 6px 9px;
   }
-
-  /* 3-Way Sliding Segmented Mode Control (何切 / 全局 / 牌谱) */
-  .mode-seg {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    background: rgba(0, 0, 0, 0.38);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 8px;
-    padding: 2px;
-    width: clamp(138px, 11vw, 168px);
-    flex-shrink: 0;
-  }
-  .mode-seg-thumb {
-    position: absolute;
-    top: 2px;
-    bottom: 2px;
-    left: 2px;
-    width: calc((100% - 4px) / 3);
-    border-radius: 6px;
-    background: linear-gradient(160deg, #ffe5ad, #d6a760);
-    box-shadow: inset 0 0 0 1px #ffe3a6;
-    transition: transform .2s cubic-bezier(.22,1,.36,1);
-    pointer-events: none;
-  }
-  .mode-seg[data-idx="1"] .mode-seg-thumb { transform: translateX(100%); }
-  .mode-seg[data-idx="2"] .mode-seg-thumb { transform: translateX(200%); }
-  .mode-seg-btn {
-    position: relative;
-    z-index: 1;
-    border: none;
-    background: transparent;
-    color: #a6bfd0;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 6px 0;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: color 0.16s;
-  }
-  .mode-seg-btn:hover { color: #eef5f2; background: transparent; }
-  .mode-seg-btn.active { color: #382714; }
 
   /* Compact font size for the live Miai C hint panel */
   #hintPanel {

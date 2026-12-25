@@ -168,16 +168,23 @@ const MatchRoom = (() => {
         <small>${seats[c.seat]}</small>
         ${tile ? tileHtmlForBoard(c.tile,state.dora_tiles,"sm") : `<b>${label}</b>`}</div>`;
     }).join("");
-    $("mrStorage").textContent = state.table_archive ? "已保存至「牌谱 → 全局」"
-      : state.game_over ? "等待归档，请查看终局排名" : "终局自动保存至「牌谱 → 全局」";
+    $("mrStorage").textContent = state.table_archive ? "已保存至「牌谱复盘 → 全局」"
+      : state.game_over ? "等待归档，请查看终局排名" : "终局自动保存至「牌谱复盘 → 全局」";
   }
   function setup() {
-    if (!gState || busy) { showToast("正在同步牌面，请稍后再试。"); return; }
+    if (busy || Workspace.checking() || !$("resumeCheck").hidden) {
+      showToast("请先完成牌面同步。"); return;
+    }
     const dlg = $("matchSetup");
-    $("mrFormat").value = $("modeSel").value;
-    $("mrMode").value = modeName();
-    playDifficulties().forEach((v,i) => { $("mrAI"+i).value = v; });
-    $("mrWarning").textContent = gState.game_over
+    // The form owns the draft until a successful start. A redraw, a cancel
+    // or a tab change must not overwrite the three independent AI settings.
+    if (!dlg.dataset.initialized) {
+      $("modeSel").value = gState?.game_mode || "4p-red-half";
+      $("mrMode").value = modeName();
+      gState?.difficulties?.forEach((v,i) => { $("diff"+(i+1)).value = v; });
+      dlg.dataset.initialized="1";
+    }
+    $("mrWarning").textContent = !gState ? "四人赤牌 · 每家 25,000 点，终局自动存谱。" : gState.game_over
       ? (gState.table_archive || playFullReviewData?.archived_id ? "本场已保存，可随时从牌谱回放。" : "本场未确认存谱，建议先返回终局重试保存。")
       : gState.can_undo || gState.replay?.steps?.length > 4 || gState.replay?.init_state
         ? "开新场会替换当前对局。想保留进度，请先返回并点「存局」。"
@@ -192,8 +199,7 @@ const MatchRoom = (() => {
     const old = duel;
     duel = next;
     try {
-      const ok = await playRequest("/api/new_game", {game_mode:$("mrFormat").value,
-        difficulties:[0,1,2].map(i => $("mrAI"+i).value), auto_riichi_tsumogiri:true});
+      const ok = await startNewGame();
       if (ok) {
         save("mode",modeName());
         $("matchSetup").close();
@@ -411,7 +417,6 @@ const MatchRoom = (() => {
         <div class="mr-flex mr-foot"><span id="mrStorage"></span><button class="mr-btn" id="mrHistory">历史对战 ›</button></div>
       </div>
       <div class="mr-flex mr-audio">
-        <button class="mr-btn" data-mr-audio></button>
         <input type="range" min="0" max="100" step="5" id="mrVolume" aria-label="对局音量">
         <output id="mrLevel" for="mrVolume"></output>
         <button class="mr-btn" id="mrTry" title="试听落牌和所选动作">试听</button>
@@ -426,17 +431,18 @@ const MatchRoom = (() => {
       <dialog class="mr-dialog" id="matchSetup" aria-labelledby="mrHeading">
         <strong id="mrHeading">开始一场新对局</strong>
         <div class="mr-config">
-          <label for="mrFormat">场次</label>
-          <select id="mrFormat"><option value="4p-red-half">半庄 · 东南场</option><option value="4p-red-east">东风场</option></select>
+          <label for="modeSel">场次</label>
+          <select id="modeSel"><option value="4p-red-half">半庄 · 东南场</option><option value="4p-red-east">东风场</option></select>
           <label for="mrMode">模式</label>
           <select id="mrMode"><option value="match">对战 · 收起辅助</option><option value="study">教学 · 可用提示和悔棋</option></select>
         </div>
         <div class="mr-flex"><b>三家 AI 难度</b><button class="mr-btn" id="mrMax">全部魂天</button></div>
-        <div class="mr-config">${seats.slice(1).map((name,i) => `<label for="mrAI${i}">${name}</label>
-          <select id="mrAI${i}">${DIFF_OPTS.map(([v,label]) => `<option value="${v}">${label}</option>`).join("")}</select>`).join("")}</div>
+        <div class="mr-config">${seats.slice(1).map((name,i) => `<label for="diff${i+1}">${name}</label>
+          <select id="diff${i+1}">${DIFF_OPTS.map(([v,label]) => `<option value="${v}">${label}</option>`).join("")}</select>`).join("")}</div>
         <p id="mrWarning" role="status"></p>
         <div class="mr-flex"><button class="mr-btn" id="mrCancel" autofocus>返回</button><button class="mr-btn mr-primary" id="mrStart">开始对局</button></div>
       </dialog>`);
+    $("soundSettings").append(room.querySelector(".mr-audio"),room.querySelector(".mr-channels"));
     mountReplay();
     $("mrDuel").onclick = () => mode(true);
     $("mrStudy").onclick = () => mode(false);
@@ -445,7 +451,7 @@ const MatchRoom = (() => {
     $("matchSetup").addEventListener("close",resumeMatchBots);
     $("matchReplay").addEventListener("close",resumeMatchBots);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeMatchBots(); });
-    $("mrMax").onclick = () => [0,1,2].forEach(i => { $("mrAI"+i).value = "konten"; });
+    $("mrMax").onclick = () => [0,1,2].forEach(i => { $("diff"+(i+1)).value = "konten"; });
     $("mrStart").onclick = begin;
     for (const event of ["pointerdown","keydown","click"]) {
       document.addEventListener(event, e => {
@@ -472,6 +478,6 @@ const MatchRoom = (() => {
     if (gState) sync(gState);
   }
   document.addEventListener("DOMContentLoaded", mount);
-  const canStep = () => active() && !document.hidden && !$("matchSetup")?.open && !$("matchReplay")?.open;
+  const canStep = () => active() && !document.hidden && !$("preferences")?.open && !$("matchSetup")?.open && !$("matchReplay")?.open;
   return {competitive:() => duel, canStep, sync, setup, play, replay};
 })();

@@ -37,7 +37,7 @@ const ReviewLens=(()=>{
  function button(p,picked){
   if(!p?.all_legal?.length||p._legacyScores||p.comparison_partial||!picked)return "";
   const cue=tags[p.lens?.tags?.[picked.action_idx]];
-  return `<button type="button" class="lx-launch"><b>为什么 · 试切</b><span>${esc(cue||"查看牌河与候选差异")}　›</span></button>`;
+  return `<button type="button" class="lx-launch"><b>试切</b><span>${esc(cue||"查看牌河与候选差异")}　›</span></button>`;
  }
  function bind(host,p,picked){
   const b=host.querySelector(".lx-launch");
@@ -54,7 +54,7 @@ const ReviewLens=(()=>{
   if(!dialog){
    dialog=document.createElement("dialog");dialog.id="lensDialog";
    dialog.setAttribute("aria-labelledby","lxHeading");
-   dialog.innerHTML=`<header><div><b id="lxHeading">为什么这样打</b><span> Miai C　/　当巡可见信息</span></div><button type="button" data-lx="close" aria-label="关闭试切">×</button></header><div class="lx-body"></div>`;
+   dialog.innerHTML=`<header><div><b id="lxHeading">试切对照</b><span> Miai C　/　当巡可见信息</span></div><button type="button" data-lx="close" aria-label="关闭试切">×</button></header><div class="lx-body"></div>`;
    document.body.appendChild(dialog);body=qs(".lx-body");
    dialog.addEventListener("click",click);
    dialog.addEventListener("keydown",e=>e.stopPropagation());

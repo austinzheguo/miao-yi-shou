@@ -28,6 +28,12 @@ const TrendView = (() => {
   let data,worker,loading=false,span=200,win=30,ref="self",id="lost",raw=false,even=true;
   let rows=[],metric,points=[],index=0,pin=false,chart,observer;
   try{const v=localStorage.getItem("miao.trend.reference");if(["all","elite","none","self"].includes(v))ref=v;}catch{}
+  let preferred=ref;
+  function level(pro){
+    if(!pro)ref="self";
+    else ref=preferred;
+    if(dialog.open&&data&&!loading&&$("tdPlot"))render();
+  }
   const refLabel=()=>ref==="all"?"王座南 · 魂天":"王座南 · 魂天 Lv10+";
   const link=n=>"https://amae-koromo.sapk.ch/player/"+data.owner+"/12?limit="+n;
   const closeBtn='<button type="button" data-td="close" class="td-close" aria-label="关闭图表诊断">×</button>';
@@ -40,7 +46,10 @@ const TrendView = (() => {
     if(dialog.open)note(message,true);
   }
   function open(){
-    if(!dialog.open)dialog.showModal();
+    if(!dialog.open){
+      if(typeof Workspace==="undefined")dialog.showModal();
+      else Workspace.present(dialog);
+    }
     if(loading)return;
     observer?.disconnect();loading=true;
     note("正在核对本机玩家的玉南牌谱与开局时间…");
@@ -59,6 +68,7 @@ const TrendView = (() => {
     }catch(_){fail("本机统计程序启动失败。");}
   }
   dialog.addEventListener("close",()=>{
+    if(dialog.open)return;
     observer?.disconnect();
     if(loading){worker?.terminate();worker=null;loading=false;}
   });
@@ -266,6 +276,7 @@ const TrendView = (() => {
     const key=points[index]?.row.id;
     if(!key)return;
     dialog.close();
+    _applyDockModeUi("paipu");
     if(!paipuLibEntries.some(e=>e.id===key))await refreshPaipuLibrary();
     if(!paipuLibEntries.some(e=>e.id===key)){showToast("未找到记录，请重新读取牌谱库");return;}
     if(typeof ReviewDesk!=="undefined")ReviewDesk.close();
@@ -296,7 +307,7 @@ const TrendView = (() => {
     if(key==="tdMetric")id=v;
     else if(key==="tdSpan")span=Number(v);
     else if(key==="tdWin")win=Number(v);
-    else if(key==="tdRef"){ref=v;try{localStorage.setItem("miao.trend.reference",v);}catch{}}
+    else if(key==="tdRef"){preferred=ref=v;try{localStorage.setItem("miao.trend.reference",v);}catch{}}
     else return;
     render(key);
   });
@@ -313,5 +324,5 @@ const TrendView = (() => {
     if(i!==undefined){e.preventDefault();pin=true;read(i);}
     else if(e.key==="Enter"||e.key===" "){e.preventDefault();pin=!pin;read(index,pin);}
   });
-  return {open};
+  return {open,level};
 })();

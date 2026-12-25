@@ -4,7 +4,7 @@
 // @name:zh-TW   喵之一手 · 雀魂復盤
 // @name:zh-HK   喵之一手 · 雀魂復盤
 // @namespace    https://github.com/iqichen/konten-dojo
-// @version      5.13.0.0
+// @version      5.14.0.0
 // @homepageURL  http://127.0.0.1:8765/
 // @updateURL    http://127.0.0.1:8765/konten-dojo.user.js
 // @downloadURL  http://127.0.0.1:8765/konten-dojo.user.js
@@ -32,7 +32,7 @@
 
   const PAGE_WIN = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   // Stable identity upgrades the installed copy in place. Only loopback supplies releases.
-  const VERSION = '5.13.0.0';
+  const VERSION = '5.14.0.0';
   const DOJO_URL = 'http://127.0.0.1:8765';
   const MAX_RAW_QUEUE = 120;
 
@@ -2066,6 +2066,7 @@
     });
 
     uiRefs.replayList.addEventListener('click', (e) => {
+      if (e.target.closest('details')) return;
       const tr = e.target.closest('tr[data-seat]');
       if (!tr || !state.activeReplayUuid) return;
       const seat = Number(tr.getAttribute('data-seat'));
@@ -2155,7 +2156,6 @@
       const currentScore = scoreRec.data.score_version === "miai-c-2612-policy-1";
       const rows = scoreRec.data.seats.map((s) => {
         const pCol = s.overall_play >= 85 ? '#4ade80' : (s.overall_play >= 70 ? '#38bdf8' : '#fda4af');
-        const lCol = s.overall_luck >= 90 ? '#fde047' : (s.overall_luck >= 75 ? '#f5c542' : (s.overall_luck >= 60 ? '#cbd5e1' : (s.overall_luck >= 45 ? '#c084fc' : '#f87171')));
         const rCls = s.rank === 1 ? 'r1' : (s.rank === 4 ? 'r4' : '');
         const vCls = s.seat === viewingSeat ? 'viewing' : '';
         const meHtml = s.seat === selfSeat ? `<span class="me-tag">我</span>` : '';
@@ -2178,8 +2178,7 @@
             ${mbHtml}
           </td>
           <td class="num">
-            <div class="big-num" style="color:${lCol};">${s.overall_luck}</div>
-            <div class="sub-meta" style="color:${lCol};">${escHtml(s.overall_luck_tag)}</div>
+            <details><summary>估算</summary>${Number.isFinite(s.overall_luck)?s.overall_luck:"—"}</details>
           </td>
           <td class="num">
             <div><span class="wl-win">${s.wins}和</span> <span class="wl-lose">${s.deal_ins}铳</span></div>
@@ -2341,7 +2340,7 @@
           <div class="rd-lbl"><span class="rd-caret">${hasBads ? (isOpen ? '▾' : '▸') : '·'}</span><span>${escHtml(r.label)}</span></div>
           <div class="rd-delta ${dtCls}" title="本局收支（新版报告已计入立直支出）">${dtStr}</div>
           <div class="rd-play ${pCls}">${Number.isFinite(r.play_score) ? r.play_score.toFixed(1) : "—"}</div>
-          <div class="rd-luck ${lCls}">${r.luck_score}<small>${escHtml(r.luck_tag)}</small></div>
+          <div class="rd-luck ${lCls}">${Number.isFinite(r.luck_score)?r.luck_score:"—"}</div>
           <div class="rd-bad-col ${!hasBads ? 'none' : (isFocus ? 'focus' : '')}">${hasBads ? `${bads.length}手 ${isOpen ? '▴' : '▾'}` : '—'}</div>
         </div>
         ${badsHtml}

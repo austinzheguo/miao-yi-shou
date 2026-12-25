@@ -31,7 +31,7 @@ const StudyLab=(()=>{
     dialog.innerHTML=`<header><div><small>本机玩家　/　玉南　·　Miai C</small><h2 id="labTitle">${title}</h2></div>
       <div>${mode==="pick"?button("queue","查看队列"):button("reload","刷新")}${button("close","关闭")}</div></header>
       <div class="lab-note" role="status" hidden></div><div class="lab-body"><p role="status">正在读取本机记录…</p></div>`;
-    if(!dialog.open)dialog.showModal();
+    if(!dialog.open) { if(next==="transfer") Workspace.present(dialog); else dialog.showModal(); }
   }
   function open(next){
     screen(next);choices={};qfilter="current";tab="all";
@@ -144,7 +144,7 @@ const StudyLab=(()=>{
       <span class="${ready(j)?"mint":j.state==="failed"?"warn":""}">${state} · ${t?.n||0} / ${limit} 组有效${t&&t.attempted>t.n?" · 排除 "+(t.attempted-t.n)+" 组":""}</span></div>
       ${!ready(j)?`<progress value="${t?.n||0}" max="${limit}"></progress>`:""}
       ${ready(j)&&!match&&t?.n>=Precision.target&&t.checks?.[0]?.mean<0?'<span class="warn">首选净点较低 · 待辨析</span> ':""}
-      ${typeof ReviewLens!=="undefined"?button("why","为什么 · 试切","",attr):""}
+      ${typeof ReviewLens!=="undefined"?button("why","试切","",attr):""}
       ${j.message?`<p class="warn">${e(j.message)}</p>`:""}
       <div class="lab-line">${detail}
       <div>${j.state==="failed"?button("retry","重试","",attr):""}${button("remove",ready(j)?"移除缓存":"移除","",attr)}</div></div></article>`;
@@ -206,7 +206,7 @@ const StudyLab=(()=>{
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/markdown;charset=utf-8"}));
     a.download="喵之一手-玉南精算-"+new Date().toLocaleDateString("sv-SE")+".md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   }
-  dialog.addEventListener("close",()=>{seq++;clearTimeout(timer);candidates=[];selected.clear();dialog.innerHTML="";});
+  dialog.addEventListener("close",()=>{if(dialog.open)return;seq++;clearTimeout(timer);candidates=[];selected.clear();dialog.innerHTML="";});
   dialog.addEventListener("change",e=>{
     const x=e.target;
     if(x.dataset.anchor){choices[x.dataset.anchor]=Number(x.value);drawTransfer();}

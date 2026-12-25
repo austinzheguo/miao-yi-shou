@@ -17,7 +17,7 @@ const TeacherUI=(()=>{
     const g=chosen?.training_loss??chosen?.q_diff;
     const status=!chosen?"候选分析":chosen===lead?"命中首选":g>=1?"明显分歧":g<.4?"近似首选":"可改进";
     return `<section class="tm-panel" aria-label="Miai C 决策分析">
-      <header><strong>Miai C · ${archive?"原卷复盘":"选牌分析"}</strong><span class="${g>=1?"tm-split":""}">${status}</span></header>
+      <header><strong>Miai C · ${archive?"原卷权重":"模型权重"}</strong><span class="${g>=1?"tm-split":""}">${status}</span></header>
       <table><thead><tr><th>动作</th><th>模型权重</th><th>训练差</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table>
       <details><summary>${opts.length>list.length?"全部 "+opts.length+" 个候选和":""}评分说明</summary><p>${help}</p>
       ${opts.length>list.length?`<table><thead><tr><th>全部动作</th><th>权重</th><th>训练差</th></tr></thead><tbody>${opts.map(row).join("")}</tbody></table>`:""}</details>

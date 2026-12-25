@@ -267,16 +267,19 @@ function renderHintPanel() {
   el.innerHTML = PlayReview.hints(h);
 }
 
+function showSettlement(host,body) {
+  host.innerHTML = `<button class="ws-level" onclick="Workspace.toggle()">
+    <span class="ws-to-pro">专业 · 查看运气分</span><span class="ws-to-simple">切到简洁</span>
+  </button>` + body;
+}
+
 function render() {
   if (!gState) return;
   if (typeof MatchRoom !== "undefined") MatchRoom.sync(gState);
   if (matchOnly()) playShowHiddenHands = false;
   if (gState.model_tag) modelTagStr = gState.model_tag;
-  document.getElementById("modeSel").value = gState.game_mode;
-  document.getElementById("diff1").value = gState.difficulties[0];
-  document.getElementById("diff2").value = gState.difficulties[1];
-  document.getElementById("diff3").value = gState.difficulties[2];
-  if (typeof updatePlayCfgSummary === "function") updatePlayCfgSummary();
+  if (typeof Workspace !== "undefined") Workspace.match();
+  else if (typeof updatePlayCfgSummary === "function") updatePlayCfgSummary();
 
   const legal = gState.legal_actions || [];
   const canWin = legal.some(a => a.kind === "tsumo" || a.kind === "ron");
@@ -420,9 +423,7 @@ function render() {
             + ` <small style="color:#94a3b8;">${formatPracticeRate(mr)}</small>`;
         }
         const ls = rt.luck_scores[s];
-        const lt = rt.luck_tags[s] || "";
-        const lColor = ls >= 90 ? "#fde047" : (ls >= 75 ? "#f5c542" : (ls >= 60 ? "#cbd5e1" : (ls >= 45 ? "#c084fc" : "#f87171")));
-        luckCell = `<b style="color:${lColor};">${ls}</b> <small style="color:#94a3b8;">${lt}</small>`;
+        luckCell = Number.isFinite(ls) ? String(ls) : "—";
       }
       body += `<tr style="${hl}"><td>${gState.names[s]}</td><td class="${dCls}">${d > 0 ? "+" + d : d}</td><td><b>${r.scores[s]}</b></td><td>${playCell}</td><td>${luckCell}</td></tr>`;
     }
@@ -430,14 +431,14 @@ function render() {
     if (rt?.decisions) body += PlayReview.round(rt);
     if (r.game_over) {
       body += gState.table_archive
-        ? `<div class="mr-saved">已自动保存至「牌谱 → 全局」<button class="mr-btn" onclick="MatchRoom.replay(gState.table_archive)">整场回放</button></div>`
+        ? `<div class="mr-saved">已自动保存至「牌谱复盘 → 全局」<button class="mr-btn" onclick="MatchRoom.replay(gState.table_archive)">整场回放</button></div>`
         : `<div class="mr-saved mr-warn">尚未存谱，查看终局排名时会重新尝试。</div>`;
     }
     body += `<div class="modal-footer">
       ${!matchOnly() && gState.can_undo ? `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="undoPlayMove()">悔棋重打</button>` : ""}
       <button class="primary" style="padding:8px 20px;font-size:14px;" onclick="nextRound()">${r.game_over ? "查看终局排名" : "继续下一局 →"}</button>
     </div>`;
-    modalEl.innerHTML = body;
+    showSettlement(modalEl,body);
     modalBg.classList.add("show");
   } else if (gState.game_over) {
     const go = gState.game_over;
@@ -457,10 +458,8 @@ function render() {
       body += `<table class="score-table"><tr><th>顺位</th><th>玩家</th><th>终局点数</th><th>操作分</th><th>运气分</th><th>恶手</th></tr>`;
       for (const s of revSeats) {
         const hl = s.seat === povSeat ? "background:rgba(245,197,66,0.12);font-weight:700;" : "";
-        const lColor = s.overall_luck >= 90 ? "#fde047" : (s.overall_luck >= 75 ? "#f5c542" : (s.overall_luck >= 60 ? "#cbd5e1" : (s.overall_luck >= 45 ? "#c084fc" : "#f87171")));
         const mTag = s.macro_tag ? ` <small style="color:#7dd3fc;">${s.macro_tag}</small>` : "";
-        const lTag = s.overall_luck_tag ? ` <small style="color:#94a3b8;">${s.overall_luck_tag}</small>` : "";
-        body += `<tr style="${hl}"><td>第 ${s.rank} 位</td><td>${s.name}</td><td><b>${s.score}</b></td><td><b style="color:#fde68a;" title="${PlayReview.help}">${formatPracticeScore(s.overall_play)}</b>${mTag}</td><td><b style="color:${lColor};">${s.overall_luck}</b>${lTag}</td><td>${s.bad_moves ?? 0}</td></tr>`;
+        body += `<tr style="${hl}"><td>第 ${s.rank} 位</td><td>${s.name}</td><td><b>${s.score}</b></td><td><b style="color:#fde68a;" title="${PlayReview.help}">${formatPracticeScore(s.overall_play)}</b>${mTag}</td><td>${s.overall_luck ?? "—"}</td><td>${s.bad_moves ?? 0}</td></tr>`;
       }
       body += `</table>`;
     } else {
@@ -509,7 +508,7 @@ function render() {
     }
     footerBtns += `<button class="primary" style="padding:8px 20px;font-size:14px;" onclick="MatchRoom.setup()">再来一场</button>`;
     body += `<div class="modal-footer">${footerBtns}</div>`;
-    modalEl.innerHTML = body;
+    showSettlement(modalEl,body);
     modalBg.classList.add("show");
   } else {
     modalBg.classList.remove("show");
@@ -543,7 +542,7 @@ function playHeaders() {
 
 async function readPlayState(path, body) {
   const res = await fetch(path, path === "/api/state" ? {} : {
-    method: "POST", headers: playHeaders(),
+    method: "POST", headers: !gState && path === "/api/new_game" ? {...playHeaders(),"X-Dojo-State":"empty"} : playHeaders(),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => null);
@@ -598,14 +597,18 @@ async function playRequest(path, body) {
   let ok = false, synced = false, before;
   try {
     // Even direct import links need a baseline for compare-and-swap.
-    if (!gState && path !== "/api/state") applyPlayState(await readPlayState("/api/state"));
+    if (!gState && path !== "/api/state" && path !== "/api/new_game") applyPlayState(await readPlayState("/api/state"));
     before = gState?.state_token;
     applyPlayState(await readPlayState(path, body));
     ok = true;
   } catch (err) {
     // The server may already have accepted a move. Never replay a POST.
     let message = err.message || "牌面更新失败";
-    if (path !== "/api/state") {
+    if (!gState && path === "/api/new_game" && typeof Workspace!=="undefined") {
+      // A second window may have opened a game since the empty-state check.
+      // Recheck without creating a session or resending the new-game request.
+      playBotPaused = true;
+    } else if (path !== "/api/state") {
       try {
         applyPlayState(await readPlayState("/api/state"));
         synced = true;
@@ -624,6 +627,10 @@ async function playRequest(path, body) {
     MatchRoom.play(gState);
   }
   playBotPaused = !ok && (!synced || path === "/api/step_bot");
+  if (!ok && !gState && path === "/api/new_game" && typeof Workspace!=="undefined") {
+    await Workspace.checkMatch();
+    if(gState)playBotPaused=false;
+  }
   if (!playBotPaused) await afterStateUpdate();
   else render();
   return ok;
@@ -671,10 +678,6 @@ async function startNewGame() {
     game_mode: document.getElementById("modeSel").value,
     difficulties: playDifficulties(), auto_riichi_tsumogiri: true,
   });
-}
-
-async function updateDifficultiesLive() {
-  return playRequest("/api/set_difficulty", { difficulties: playDifficulties() });
 }
 
 async function askHint() {

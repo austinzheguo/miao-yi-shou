@@ -402,7 +402,7 @@ const CoachTraining = (()=>{
       <p class="ct-caption">已核对 ${s.profiles.length} / ${s.ids.length} 场，复用 ${s.cached} 场本机诊断。${s.partial?"未核对的牌谱暂不计入统计。":""}</p>
       ${s.errors.length?`<p role="alert" class="ct-alert">${s.errors.slice(0,3).map(esc).join("<br>")}${s.errors.length>3?`<br>共 ${s.errors.length} 场未能核对。`:""}</p>`:""}
       <section class="ct-late"><div><strong>末局点差变式</strong>
-        <p>${late?`${hands} 个小局 · ${late} 次可选决策。每组 3 题，含原点差。`:"暂无末局三四位相距 8,000 点以内的决策。也可从「何切 → 南四避四」答后训练。"}</p></div>
+        <p>${late?`${hands} 个小局 · ${late} 次可选决策。每组 3 题，含原点差。`:"暂无末局三四位相距 8,000 点以内的决策。也可从「今日训练 → 南四避四」答后训练。"}</p></div>
         ${link("late","练 3 题",true,!late)}</section>
       ${due.length?`<div class="ct-late ct-check"><div><strong>隔日盲测</strong><p>换一手没练过的牌，检验之前练过的判断。交卷后显示匹配条件。</p></div>${link("check","开始盲测",true)}</div>`:""}
       <p class="ct-caption">每手只归一类。优先列出推荐类型，再按涉及的小局数排列。选择一项练习相似的新牌姿。</p>
@@ -736,6 +736,7 @@ const CoachTraining = (()=>{
     const picked=r.all_legal.find(x=>x.action_idx===r.chosen);
     const good=s.results.filter(x=>x.grade==="ok").length;
     const extra=r.similar;
+    const pro=document.body?.dataset?.detail==="pro";
     body.innerHTML=`<div class="ct-subhead"><b>本组妙手 ${good} / ${s.results.length}</b><span>${s.jade?(s.params.kind==="read"?"回看 · 不计成绩":"本机已保存"):s.august?"按题号查看讲解":"已单独记录"}</span></div>
       ${tabs()}${q.game_mode==="4p-red-east"?`<p class="ct-caption">${modeText(q)} · ${MIAI_MODE_NOTE}</p>`:""}
       ${s.jade&&typeof ReviewLens!=="undefined"?ReviewLens.summary(s.results):""}
@@ -745,17 +746,20 @@ const CoachTraining = (()=>{
         <p class="aug-tip">${esc(r.transfer.guide)}</p>
         <small>${s.params.mode==="august_check"?"本次盲测已单独记录":"本课次日起可盲测"} · Miai C 自对局</small>
       </div>`:""}
-      ${typeof TeacherUI!=="undefined"?TeacherUI.compare(r,picked,s.params.kind==="read"):""}
       ${typeof Thinking!=="undefined"?Thinking.explain(r):""}
       ${r.review_due?`<small class="rv-note">${r.review_saved?"已同步个人复习":"今日已练"} · 下次 ${esc(r.review_due)}</small>`:r.review_error?"<small>计划已保存，个人复习未能同步。</small>":r.review_early?"<small>提前练习，保留原复习日期。</small>":""}
       ${r.jade?JadeTraining.lesson(r,picked):r.lesson?augustLesson(r,picked):resultsTable(s)}
       ${r.pair?pairLesson(r):""}
+      <details class="ct-info" data-level ${pro?"open":""}>
+      <summary>决策分析 · 候选、牌效与模型权重</summary>
+      ${typeof TeacherUI!=="undefined"?TeacherUI.compare(r,picked,s.params.kind==="read"):""}
       ${MoveDiagnosis.render({...r,board:q.board},picked)}
       ${extra?`<details class="ct-info"><summary>${extra.level==="close"?"相近局面":extra.exact?"同一判断":"仅匹配大类"} · 查看匹配条件</summary>
         <p>${esc(extra.note)}</p><p>相同　${esc(extra.matches.join("、")||"决策类型")}</p>
         ${extra.differences.length?`<p>变化　${esc(extra.differences.join("、"))}</p>`:""}</details>`:""}
       ${r.variation?'<details class="ct-info" id="ctPairs" open></details>':""}
       <div class="decision-review"><div id="ctEvidence" class="dr-body"></div></div>
+      </details>
       <div id="ctRollout"></div>
       ${s.august||s.south||s.pair||s.jade?"":`<details class="ct-info"><summary>查看${s.params.entry_id?"本场来源":"独立题来源"}的专项成绩</summary>
         <div class="ct-summary">${summary(s.stats,"similar")}${summary(s.stats,"check")}${summary(s.stats,"variation")}</div>

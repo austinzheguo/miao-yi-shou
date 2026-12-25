@@ -1,14 +1,4 @@
 /* One training menu, with the original full-table exercise view kept intact. */
-#trainingLaunch {
-  display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
-  border:1px solid #609a92;border-radius:10px;padding:11px 14px;
-  background:linear-gradient(112deg,#175650,#193948 82%);color:#c4ebe2;font-size:13px;
-}
-#trainingLaunch strong,#trainingLaunch span {display:flex;align-items:center;gap:9px}
-#trainingLaunch strong {font-size:16px;letter-spacing:.08em;color:#ffe3a1}
-#trainingLaunch svg {stroke:currentColor;fill:none;stroke-width:1.75}
-#trainingLaunch b {font:22px/16px system-ui;color:#ffdf99}
-#trainingLaunch:hover {filter:brightness(1.15);border-color:#e3be80}
 #coachDialog.j-mode.th-open:not(.ct-wide) {
   width:min(972px,96vw);height:min(760px,94dvh);background:#0e2533;
   --th-line:#7eacbf42;--th-base:#102837;

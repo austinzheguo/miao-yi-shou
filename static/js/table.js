@@ -25,17 +25,6 @@ function tileSvgName(pai) {
   return "riichi.svg?v=celadon2#tile-" + pai;
 }
 
-function initSelectors() {
-  for (const id of ["diff1", "diff2", "diff3"]) {
-    const sel = document.getElementById(id);
-    sel.innerHTML = DIFF_OPTS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-    sel.addEventListener("change", () => {
-      updateDifficultiesLive();
-      if (typeof updatePlayCfgSummary === "function") updatePlayCfgSummary();
-    });
-  }
-}
-
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toastMsg");
@@ -137,8 +126,7 @@ function initTileBack() {
     el.innerHTML = `<button class="cloth-choice" data-cloth="sakura" onclick="setTableCloth('sakura')" title="樱月桌布">樱月</button>
       <button class="cloth-choice" data-cloth="indigo" onclick="setTableCloth('indigo')" title="蓝绒桌布">蓝绒</button>
       <button class="cloth-choice" data-cloth="plain" onclick="setTableCloth('plain')" title="素绒桌布">素绒</button>
-      <span class="back-picker-lbl">牌背</span>${dots}
-      <button class="cloth-choice face-open" type="button" aria-haspopup="dialog" aria-controls="faceDialog">牌面</button>`;
+      <span class="back-picker-lbl">牌背</span>${dots}`;
   });
   let cloth;
   try {
@@ -493,7 +481,7 @@ function mountTableStage(wrapId, prefix = "") {
   wrap.innerHTML = `
     <div class="table-stage">
       <div class="corner-dora" id="${id("doraBox")}" title="宝牌指示牌（共5枚槽位）"></div>
-      <div class="corner-back" role="group" aria-label="桌布、牌背和牌面"></div>
+
 
       <div class="opp-top-wrap">
         <div class="opp-top-center">

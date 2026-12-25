@@ -79,7 +79,6 @@ body[data-tile-back=navy] .tile.back:is(.opp-back-v,.meld-v){border-radius:10% /
 body[data-tile-back=navy] .tile.back.opp-back-v::before {inset:-6px 6px; transform:rotate(-90deg)}
 body[data-tile-back=navy] .tile.back.meld-v::before {inset:-7px 7px;transform:rotate(-90deg)}
 body[data-tile-back=navy] .opp-left-wrap .tile.back:is(.opp-back-v,.meld-v)::before{transform:rotate(90deg)}
-.corner-back .face-open {color:#ffdb97;border:1px solid #dfc3866b;margin-left:2px}
 #faceDialog {
   padding:20px 22px 18px;box-sizing:border-box;margin:auto;width:min(690px,96vw);max-width:96vw;
   max-height:94dvh;overflow:auto;color:#e8f0f5;background:linear-gradient(130deg,#193747,#0e2131 68%);
@@ -104,35 +103,18 @@ body[data-face=celadon] #faceGrid img{background:#ebeae5;border-radius:7%;border
 .face-import span,#faceDialog details{font-size:13px;color:#b0c8d3}
 #faceDialog summary{cursor:pointer;color:#9ae4d1;margin-top:9px}
 #faceStatus{font-size:13px;color:#ffde96;overflow-wrap:anywhere;margin:9px 0 0}
-#faceCompact{display:none}
-/* The fixed-width desktop dock otherwise squeezes the entire table to 20px on phones. */
-@media(max-width:800px) and (orientation:portrait),(max-width:600px){
-  .app-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:min(73vw,43dvh) minmax(355px,1fr);
-    height:100dvh;flex:none;gap:6px;padding:6px;overflow:auto}
-  .app-shell:has(#modeSeg[data-idx="2"]){grid-template-rows:minmax(0,1fr)}
-  .app-shell:has(#modeSeg[data-idx="2"]) .table-col{display:none}
-  .right-dock{width:100%}
-  .dock-top{padding:7px 8px;gap:7px}
-  .dock-row-1{gap:4px}
-  .corner-back .face-open{display:none}
-  #faceCompact{display:inline-flex;align-items:center;justify-content:center;background:#203b4c;color:#ffe1a5;
-    border:1px solid #637075;font-size:12px;padding:0 8px;min-height:32px;box-shadow:none;border-radius:7px}
-}
 @media(max-width:430px){
   .brand-emblem{width:31px;height:31px}
   .brand{gap:5px}
   .brand-title{font-size:14px;letter-spacing:.15px}
-  .mode-seg{flex-shrink:1;min-width:114px}
 }
 @media(max-width:374px){
   .brand-emblem{width:28px;height:28px}
   .brand-title{font-size:13px}
-  #faceCompact{padding-inline:6px}
 }
 @media(max-width:349px){
   .brand-title{font-size:12px;letter-spacing:0}
   .brand-emblem{width:25px;height:25px}
-  #faceCompact{padding-inline:4px}
 }
 @media(max-width:590px){
   #faceDialog{padding:13px;font-size:13px}

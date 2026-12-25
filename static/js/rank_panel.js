@@ -190,7 +190,7 @@ const RankPanel = (() => {
       pairedText=`<p class="rk-tip">${name(v.best)} 与 ${name(v.other)} 同局面对比<br>仅前者${labels[0]} ${chasing?y:x} 次，仅后者${labels[0]} ${chasing?x:y} 次。${verdict}。${x+y<10 || Math.abs(x-y)<2*Math.sqrt(x+y)?"差异尚不稳定。":""}</p>`;
     } else if (!second) {
       const canRun=(pz.puzzle_id || pz.replay?.seed!=null) && !["computing","partial"].includes(pz.deep_status);
-      pairedText=`<p>对照项 ${name(v.other)} 尚未推演。${canRun?'<button type="button" class="rk-retry" onclick="triggerDeepRollout()">加入对照项精算</button>':"下方「决策对比」可换另一项。"}</p>`;
+      pairedText=`<p>对照项 ${name(v.other)} 尚未推演。${canRun?'<button type="button" class="rk-retry" onclick="triggerDeepRollout()">加入对照项精算</button>':"「决策分析 → 候选与牌效」可换另一项。"}</p>`;
     }
     const lines=options.filter(o=>Placement.counts(meta(o)) && meta(o).n_rollouts).map(o=>{
       const a=meta(o);

@@ -95,12 +95,9 @@ const JadeTraining = (()=>{
       <p class="ct-caption">每手首次交卷算首答，其余计入重复。首答含加练和盲测。妙手含接近首选的动作，明显分歧与犹豫可重合。</p>
       <article class="j-unit"><b>隔日复练</b><p>上次未达妙手或自己标记犹豫的题会保留。再答到妙手且不再犹豫才移出。优先取更早的题，当天也能重练。</p>
       <div class="j-between"><small>待练 ${d.review} 题 · 已隔日 ${d.due} 题${d.unavailable?" · 缺谱 "+d.unavailable:""}</small>${btn("jreview","复练错题与犹豫题","ct-primary",!d.review)}</div></article>
-      <details class="j-details"><summary>新打 50 场后怎样检验进步？</summary>
-      <p>以下是报告给出的个人练习目标，需另用新牌谱统计。精选题成绩不能代替实战比例。</p>
-      <p>A　实战未防全且首选防全的明显分歧 / 该类选择，5.66% → 低于 4.5%。</p>
-      <p>B　每局首次立直机会明显分歧率，25.90% → 低于 22%。</p>
-      <p>C　多副露压力下第 2 次起的分歧率，12.88% → 低于 11%。</p>
-      <p>连续看两个不重叠的 50 场窗口，同时看漏立、过度拆牌和和牌率。</p></details>`;
+      <details class="j-details"><summary>怎样检验进步？</summary>
+      <p>在「我的进步」选择同一玩家和同一规则，对照前后两段不重叠的对局。先检查样本量，再看差距是否持续。</p>
+      <p>结合立直机会、面对多副露时的防守和和牌率回看原巡。精选题成绩不能代替实战比例。</p></details>`;
   }
   function recent(q){
     return `<div class="j-trace" aria-label="最近六次出牌"><small>最近<br>六切</small>${q.recent.map(t=>`<span class="${t.reach?"j-reach":""}" title="${t.reach?"立直宣言":t.draw?"摸切":"手切"}">${["我","下","对","上"][t.seat]}${tile(t.pai)}</span>`).join("")}</div>`;

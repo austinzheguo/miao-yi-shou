@@ -364,7 +364,9 @@ const GrowthReport = (() => {
     const warning=d.warning?`<div class="gr-alert">${esc(d.warning)}</div>`:"";
     const detail=d.total.ready?
       `${modes(metric)}<div class="gr-split">${sceneRows(d,topic,rec,metric)}${focusPanel(d,topic,metric)}</div>
-      ${outcomes(d.total.outcomes)}
+      <details class="gr-context" data-level ${document.body?.dataset?.detail==="pro" || body.querySelector?.("details[data-level]")?.open?"open":""}>
+        <summary>详细指标 · 和牌、放铳与副露</summary>${outcomes(d.total.outcomes)}
+      </details>
       <div class="gr-lower">${examples(d,topic,metric)}${training(d,topic,metric)}</div>`:
       `<div class="gr-empty"><h3>暂无可比对的逐巡记录</h3>
        <p>已知顺位仍可查看。补录并完成当前版本的 Miai C 分析后，刷新这里查看分歧与具体局面。</p></div>${training(d,topic,metric)}`;
@@ -413,6 +415,7 @@ const GrowthReport = (() => {
         return;
       }
       data=result;
+      lastScope=data.scope;lastWindow=data.window;
       render(data,keep);
     }catch(e){
       if(request!==abort||request.signal.aborted)return;
@@ -496,15 +499,20 @@ const GrowthReport = (() => {
     dialog.addEventListener("click",click);
     actions.addEventListener("change",e=>{if(data)load(e.target.value,data.window);});
     dialog.addEventListener("close",()=>{
+      if(dialog.open)return;
       abort?.abort();abort=data=null;
       if(location.hash==="#growth")history.replaceState(null,"",location.pathname+location.search);
     });
   }
+  let lastScope=null, lastWindow=200;
   async function open(){
     if(!dialog)init();
     if(dialog.open&&data)return load(data.scope,data.window,true);
-    if(!dialog.open)dialog.showModal();
-    await load();
+    if(!dialog.open){
+      if(typeof Workspace==="undefined")dialog.showModal();
+      else Workspace.present(dialog);
+    }
+    await load(lastScope,lastWindow);
   }
   return {open,topics,project,...(typeof module==="object"&&module.exports?{recommendation,comparison,specific,transfer,markdown,project,
     focusPanel,examples,sceneRows,guide,training,modes}: {})};
