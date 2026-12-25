@@ -62,6 +62,8 @@ import miai_live
 import logging
 import study_progress
 import review_queue
+import replay_files
+from review_paipu import ReplayIssue, validate_for_score
 import study_catalog
 import analysis_cache
 import growth_report
@@ -85,7 +87,7 @@ from review_paipu import detect_paipu_format, evaluate_all_seats, load_paipu_byt
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APP_VERSION = "5.12.0"
+APP_VERSION = "5.13.0"
 DESKTOP_VERSION_HEADER = "X-Miao-Dojo-Version"
 
 
@@ -1022,7 +1024,7 @@ async def _response_headers_middleware(request: Request, call_next):
     if request.headers.get("access-control-request-private-network"):
         response.headers["Access-Control-Allow-Private-Network"] = "true"
     p = request.url.path
-    if p.startswith(("/api/account-sync/", "/api/miai/", "/api/lab/", "/api/lens/")):
+    if p.startswith(("/api/paipu/", "/api/account-sync/", "/api/miai/", "/api/lab/", "/api/lens/")):
         response.headers["Cache-Control"] = "no-store"
     if p == "/":
         response.headers["X-Frame-Options"] = "DENY"
@@ -1130,6 +1132,7 @@ class ImportGameReq(BaseModel):
 
 
 class ReviewPaipuReq(BaseModel):
+    seat: Optional[int] = None
     filename: str = "paipu.json"
     content_b64: str
 
@@ -1454,7 +1457,7 @@ def _sync_archive(raw, match):
     """Background imports never evict the active player's interactive review."""
     game = load_paipu_bytes(raw)
     if (game.get("game_mode") != "4p-red-half" or game.get("ruleset") != "mjsoul"
-            or game.get("pov_seat") != match["seat"]):
+            or game.get("seat_detected") is not True or game.get("pov_seat") != match["seat"]):
         raise ValueError("原谱缺少已确认的本人视角。")
     rows = {}
     with get_puzzle_bank().pause_background(review=True):
@@ -1470,6 +1473,18 @@ def _sync_archive(raw, match):
 account_sync.manager.importer = _sync_archive
 
 
+def _review_seat(game, requested):
+    if requested is not None and (type(requested) is not int or requested not in range(4)):
+        raise ReplayIssue("请指定 0 至 3 的座位。")
+    if requested is None and game.get("seat_detected") is False:
+        raise HTTPException(409, {"code": "choose_seat", "players": game["players"],
+                                  "message": "未识别本人，请确认复盘座位。手选视角不计入本人统计。"})
+    if requested is not None:
+        if requested != game.get("pov_seat"):
+            game["seat_detected"] = False
+        game["pov_seat"] = requested
+
+
 def _review_and_archive_paipu(
     raw_bytes: bytes,
     *,
@@ -1481,8 +1496,8 @@ def _review_and_archive_paipu(
 ) -> tuple[dict, Optional[dict]]:
     """Unified review + cache + archive pipeline shared by Tampermonkey upload and URL import."""
     game = load_paipu_bytes(raw_bytes)
-    if pov_override is not None:
-        game["pov_seat"] = int(pov_override) % 4
+    validate_for_score(game)
+    _review_seat(game, pov_override)
     pid = _cache_paipu_game(game)
     rows = {}
     if recorded is not None:
@@ -1491,7 +1506,8 @@ def _review_and_archive_paipu(
         with get_puzzle_bank().pause_background(review=True):
             res = evaluate_all_seats(game, model=MiaiModel.get(), decision_rows=rows)
     if pov_override is not None:
-        res["pov_seat"] = int(pov_override) % 4
+        res["pov_seat"] = pov_override
+        res["seat_confirmed"] = True
     res["paipu_id"] = pid
     entry = None
     try:
@@ -1511,8 +1527,12 @@ def _review_and_archive_paipu(
 def api_review_all_seats(req: ReviewPaipuReq):
     try:
         raw_bytes = base64.b64decode(req.content_b64)
-        res, _ = _review_and_archive_paipu(raw_bytes, source="majsoul")
+        res, entry = _review_and_archive_paipu(raw_bytes, source="majsoul", pov_override=req.seat)
+        if not entry:
+            raise HTTPException(503, "牌谱未能保存，请检查本机存储。")
         return res
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -1834,15 +1854,58 @@ def api_paipu_file(entry_id: str):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@app.delete("/api/paipu/{entry_id}")
-def api_paipu_delete(entry_id: str):
+@app.get("/api/paipu/impact/{entry_id}")
+def api_paipu_impact(entry_id: str):
+    from replay_files import impact
     try:
-        ok = paipu_store.delete_entry(entry_id)
+        entry, raw = paipu_store.load_entry_bytes(entry_id)
+        # Old v2 items can still have progress even though they are not in
+        # the current exercise queue. Count the retained keys in the preview.
+        source = (dict(entry, ledger_version=LEDGER_VERSION)
+                  if entry.get("ledger_version") == "ledger-v2" else entry)
+        return impact(entry, raw, list(review_queue.items(source)), study_progress.read_all())
+    except (OSError, ValueError) as exc:
+        raise HTTPException(409, "无法核对关联项，未删除。请刷新后重试。") from exc
+
+
+@app.get("/api/paipu/trash")
+def api_paipu_trash():
+    from replay_files import label
+    try:
+        return {"ok": True, "entries": [dict(id=e["id"], label=label(e), at=e["trashed_at"])
+                                        for e in paipu_store.trash_entries()]}
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "无法读取回收站，请检查本机索引。") from exc
+
+
+@app.post("/api/paipu/restore/{entry_id}")
+def api_paipu_restore(entry_id: str):
+    try:
+        if not paipu_store.restore_entry(entry_id):
+            raise HTTPException(404, "已恢复或记录不存在，请刷新。")
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503, "恢复失败，记录仍保留。请检查原文件和目录权限。") from exc
+    return {"ok": True}
+
+
+@app.get("/api/paipu/export/{entry_id}")
+def api_paipu_export(entry_id: str, mode: Literal["full", "share"], seat: int):
+    import replay_files
+    try:
+        meta, raw = paipu_store.load_entry_bytes(entry_id)
+        return replay_files.export(meta, raw, mode, seat)
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        raise HTTPException(400, "所选牌谱不可读或格式不完整，无法导出。") from exc
+
+
+@app.delete("/api/paipu/{entry_id}")
+def api_paipu_delete(entry_id: str, expected: str = ""):
+    try:
+        ok = paipu_store.delete_entry(entry_id, expected)
     except (ValueError, OSError) as exc:
         raise HTTPException(503, "未能更新牌谱索引，已保留原牌谱。请检查本机存储后重试。") from exc
     if not ok:
         raise HTTPException(status_code=404, detail="未找到该牌谱记录")
-    analysis_cache.forget(entry_id)
     return {"ok": True}
 
 
@@ -1863,15 +1926,20 @@ def _saved_match(record_id):
     return saved
 
 
-def _archive_import(record, record_id=""):
+def _archive_import(record, record_id="", selected=None):
     # Use original IDs when available, otherwise hash the game, never the report URL.
     record_id = record_id or record.pop("_ms_uuid", "")
     if not record_id:
         content = json.dumps(record["log"], separators=(",", ":")).encode()
         record_id = "review-" + hashlib.sha256(content).hexdigest()
-    if existing := _saved_match(record_id):
-        return existing
     seat = record.get("_target_actor")
+    if selected is not None and (type(selected) is not int or selected not in range(4)):
+        raise ReplayIssue("请指定 0 至 3 的座位。")
+    if existing := _saved_match(record_id):
+        view = selected if selected is not None else seat
+        if view is not None and view != existing["entry"]["pov_seat"]:
+            return dict(existing, view_seat=view)
+        return existing
     rule = str((record.get("rule") or {}).get("disp") or "")
     kind = "东风" if ("東" in rule or "东" in rule) and "南" not in rule else (
         "半庄" if any(v in rule for v in ("南", "半庄", "半荘")) else "四麻")
@@ -1881,11 +1949,13 @@ def _archive_import(record, record_id=""):
     room_label = room + "之间" if room else "检讨报告"
     record["dojo_majsoul"] = {
         "uuid": record_id, "room": room_label + " · " + kind,
-        "seat": seat if seat is not None else 0, "seat_detected": seat is not None,
+        "seat": seat if seat is not None else selected, "seat_detected": seat is not None,
     }
     payload = json.dumps(record, ensure_ascii=False, allow_nan=False).encode()
     try:
-        review, entry = _review_and_archive_paipu(payload, source_uuid=record_id)
+        review, entry = _review_and_archive_paipu(payload, source_uuid=record_id, pov_override=selected)
+    except (ReplayIssue, paipu_store.UpgradeConflict) as exc:
+        raise HTTPException(400, str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(422, "Miai C 无法完成评分，请确认模型已就绪且牌谱使用标准四麻规则。") from exc
     except (IndexError, TypeError, KeyError, ValueError, OverflowError) as exc:
@@ -1905,7 +1975,30 @@ def api_associate_report(req: AssociateReportReq):
         raise HTTPException(400, str(exc)) from None
 
 
-def _import_local_replay(raw, upgrade_id=""):
+def _import_local_replay(raw, upgrade_id="", selected=None):
+    # A backup carries only a viewing preference. Never trust its provenance,
+    # account, score, or a nested envelope. Run the normal parser and scorer.
+    if raw.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
+        try:
+            doc = json.loads(raw)
+        except ValueError:
+            doc = {}
+        if doc.get("format") == replay_files.FORMAT:
+            raw, view = replay_files.unpack(doc)
+            if not upgrade_id:
+                existing = paipu_store.matching_archive(raw)
+                if existing:
+                    return dict(ok=True, entry=existing, cached=True, view_seat=view)
+            result = _import_original(raw, upgrade_id, view)
+            return dict(result, view_seat=view)
+        if doc.get("format") == "miao-public-actions-1":
+            raise ValueError("脱敏摘要不能还原整场，请使用完整备份。")
+    if len(raw) > replay_files.LIMIT:
+        raise ValueError("原始牌谱不能超过 24 MiB。")
+    return _import_original(raw, upgrade_id, selected)
+
+
+def _import_original(raw, upgrade_id, selected):
     """Keep standalone logs distinct from reports converted from Mahjong Soul."""
     if raw.startswith(b"\x1f\x8b"):
         try:
@@ -1926,13 +2019,17 @@ def _import_local_replay(raw, upgrade_id=""):
                 or native["uuid"] != candidate.get("ms_uuid") or not majsoul_fetch.GAME_ID.fullmatch(str(native["uuid"]))):
             raise ValueError("原谱与所选报告的对局编号不符，请检查关联链接。已保留原记录。")
     if fmt == "unknown":
-        return _archive_import(mjai_report.extract_report(raw))
+        return _archive_import(mjai_report.extract_report(raw), selected=selected)
     source = {"tenhou_xml": "tenhou", "dojo_mjai": "dojo"}.get(fmt, "majsoul")
     record_id = ""
     if fmt == "tenhou_json":
         data = json.loads(raw)
         if "split_logs" in data:
-            return _archive_import(mjai_report.extract_report(raw))
+            return _archive_import(mjai_report.extract_report(raw), selected=selected)
+        if any(isinstance(hand, list) and len(hand) > 2 and not hand[2] for hand in data["log"]):
+            raise ReplayIssue("缺少宝牌指示牌，请更换完整牌谱。")
+        if isinstance(data.get("dojo_tenhou"), dict) and not data.get("dojo_majsoul"):
+            data["_target_actor"] = data["dojo_tenhou"].get("seat")
         record = mjai_report.clean_record(data)
         origin = data.get("dojo_majsoul")
         if isinstance(origin, dict):
@@ -1948,7 +2045,7 @@ def _import_local_replay(raw, upgrade_id=""):
                 break
         rule = str((record.get("rule") or {}).get("disp") or "")
         if record_id or isinstance(origin, dict) or re.search(r"雀魂|の間|之间", rule):
-            return _archive_import(record, record_id)
+            return _archive_import(record, record_id, selected)
         # A local Tenhou file does not become a converted Mahjong Soul
         # report just because it uses the same portable log representation.
         source = "tenhou"
@@ -1956,10 +2053,12 @@ def _import_local_replay(raw, upgrade_id=""):
     if source == "tenhou":
         record_id = "tenhou-" + hashlib.sha256(raw).hexdigest()
         if existing := _saved_match(record_id):
-            return existing
+            if selected is not None and selected not in range(4):
+                raise ReplayIssue("请指定 0 至 3 的座位。")
+            return dict(existing, view_seat=selected) if selected is not None else existing
     try:
-        review, entry = _review_and_archive_paipu(raw, source_uuid=record_id, source=source, upgrade_id=upgrade_id)
-    except paipu_store.UpgradeConflict:
+        review, entry = _review_and_archive_paipu(raw, source_uuid=record_id, source=source, upgrade_id=upgrade_id, pov_override=selected)
+    except (ReplayIssue, paipu_store.UpgradeConflict):
         raise
     except (IndexError, KeyError, TypeError, ValueError, OverflowError) as exc:
         raise ValueError("无法还原这份牌谱，请确认它是标准四麻完整牌谱。") from exc
@@ -1969,23 +2068,29 @@ def _import_local_replay(raw, upgrade_id=""):
 
 
 @app.post("/api/paipu/import_report")
-async def api_import_report(request: Request, upgrade_id: str = "", recent: bool = False):
+async def api_import_report(request: Request, upgrade_id: str = "", recent: bool = False, seat: Optional[int] = None):
     # Read the user-selected file locally. Do not serve markup or resolve embedded URLs.
     from starlette.concurrency import run_in_threadpool
     raw = bytearray()
     async for part in request.stream():
-        if len(raw) + len(part) > 24 * 1024 * 1024:
+        if len(raw) + len(part) > 33 * 1024 * 1024:
             raise HTTPException(413, "报告文件过大，请选择小于 24 MiB 的 JSON 或经典 HTML。")
         raw.extend(part)
     try:
+        if recent and len(raw) > replay_files.LIMIT:
+            raise ValueError("原始牌谱不能超过 24 MiB。")
         if recent:
             return await run_in_threadpool(replay_intake.import_recent, bytes(raw), _import_local_replay)
-        return await run_in_threadpool(_import_local_replay, bytes(raw), upgrade_id)
+        return await run_in_threadpool(_import_local_replay, bytes(raw), upgrade_id, seat)
+    except (TypeError, KeyError, IndexError, AttributeError, OverflowError, RecursionError) as exc:
+        raise HTTPException(400, "牌谱结构无效，请检查四家座位、规则和完整事件。") from exc
+    except OSError as exc:
+        raise HTTPException(503, "本机牌谱存储不可用，请检查目录后重试。") from exc
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from None
 
 
-def _import_remote_replay(raw, provider):
+def _import_remote_replay(raw, provider, selected=None):
     try:
         is_report = "mjai.ekyu.moe/" in raw.lower()
         if is_report:
@@ -2000,7 +2105,7 @@ def _import_remote_replay(raw, provider):
         if not _remote_import_lock.acquire(blocking=False):
             raise HTTPException(409, "还有一份牌谱正在获取，请等它完成后再提交。")
         try:
-            return _archive_import(mjai_report.fetch_report(url))
+            return _archive_import(mjai_report.fetch_report(url), selected=selected)
         finally:
             _remote_import_lock.release()
     except majsoul_fetch.FetchError as exc:
@@ -2010,26 +2115,25 @@ def _import_remote_replay(raw, provider):
 
 
 @app.post("/api/paipu/import_url")
-def api_paipu_import_url(req: ImportPaipuUrlReq):
+def api_paipu_import_url(req: ImportPaipuUrlReq, seat: Optional[int] = None):
     raw_url = (req.url or "").strip()
     if not raw_url or len(raw_url) > 4096:
         raise HTTPException(status_code=400, detail="请粘贴天凤、雀魂牌谱链接或检讨报告地址")
     if re.search(r"paipu=|maj-soul|mahjongsoul|雀魂牌[谱譜]|mjai[.]ekyu[.]moe", raw_url, re.I):
-        return _import_remote_replay(raw_url, req.provider)
+        return _import_remote_replay(raw_url, req.provider, seat)
 
     # Extract Tenhou log ID & optional tw=seat from URL or raw log ID
     log_id = None
     tw_seat: Optional[int] = None
     if "tenhou.net" in raw_url.lower():
         parsed = urllib.parse.urlparse(raw_url if "://" in raw_url else "https://" + raw_url)
-        qs = urllib.parse.parse_qs(parsed.query)
+        qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         if "log" in qs and qs["log"]:
             log_id = qs["log"][0].strip()
-        if "tw" in qs and qs["tw"]:
-            try:
-                tw_seat = int(qs["tw"][0]) % 4
-            except ValueError:
-                tw_seat = None
+        if "tw" in qs:
+            if len(qs["tw"]) != 1 or qs["tw"][0] not in ("0", "1", "2", "3"):
+                raise HTTPException(400, "天凤 tw 必须是唯一的 0 至 3，或删去 tw 后手动选座。")
+            tw_seat = int(qs["tw"][0])
     else:
         m = re.search(r"(\d{10}gm-[0-9a-f]{4}-[0-9a-f]{4,}-[0-9a-f]{8})", raw_url, re.I)
         if m:
@@ -2062,15 +2166,19 @@ def api_paipu_import_url(req: ImportPaipuUrlReq):
             raw_bytes,
             source_uuid=log_id,
             source="tenhou",
-            pov_override=tw_seat,
+            pov_override=seat if seat is not None else tw_seat,
         )
+        if not entry:
+            raise HTTPException(503, "牌谱未保存，请检查本机存储。")
         return {"ok": True, "entry": entry, "review": res}
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"天凤牌谱复盘失败：{exc}")
 
 
 @app.post("/api/paipu/rescore")
-def api_rescore(req: OpenSavedMajsoulReq):
+def api_rescore(req: OpenSavedMajsoulReq, seat: Optional[int] = None):
     started = time.monotonic()
     try:
         meta, raw = paipu_store.load_entry_bytes(req.entry_id)
@@ -2079,13 +2187,19 @@ def api_rescore(req: OpenSavedMajsoulReq):
         if meta.get("source") == "dojo" and meta.get("score_version") == miai_live.VERSION:
             raise ValueError("本场已按 Miai C 对战记录评分，保留原局判定。")
         game = load_paipu_bytes(raw)
+        if game.get("seat_detected") is False and not meta.get("seat_confirmed"):
+            _review_seat(game, seat)
+        elif seat is not None and seat != meta["pov_seat"]:
+            raise ReplayIssue("此记录已有固定视角，请在详情中切换查看。")
         if "seat_detected" in game:
             game["seat_detected"] = (game["seat_detected"] is True
                                      and game.get("pov_seat") == int(meta["pov_seat"]))
-        game["pov_seat"] = int(meta["pov_seat"])
+        game["pov_seat"] = seat if seat is not None else int(meta["pov_seat"])
         rows = {}
         with get_puzzle_bank().pause_background(review=True):
             review = evaluate_all_seats(game, decision_rows=rows)
+        if seat is not None:
+            review["seat_confirmed"] = True
         entry = paipu_store.update_analysis(meta, review)
         _store_turns(entry, raw, game, rows)
         return {"ok": True, "entry": entry, "review_ms": round((time.monotonic()-started)*1000)}
@@ -2120,12 +2234,15 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
         raise HTTPException(status_code=400, detail="该条目不是雀魂牌谱")
     try:
         game = load_paipu_bytes(raw)
+        validate_for_score(game)
     except (ValueError, TypeError, IndexError, KeyError) as exc:
         raise HTTPException(400, "存档无法还原，请检查格式和各局开局信息。") from exc
     pid = _cache_paipu_game(game)
 
     seats = [s for s in meta.get("seats") or [] if isinstance(s,dict) and type(s.get("seat")) is int]
     pov = int(req.pov_seat) if req.pov_seat is not None else int(meta.get("pov_seat", 0))
+    if pov not in range(4):
+        raise HTTPException(400, "请确认玩家座位。")
     s_rec = next((s for s in seats if s["seat"] == pov), None)
     personal = req.mode in ("miai_mistakes","miai_improve")
     improving = req.mode in ("improvements","miai_improve")
@@ -2180,7 +2297,7 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
         "review_origin":dict(entry=req.entry_id,digest=hashlib.sha256(raw).hexdigest())
               if meta.get("source")=="majsoul" and pov==meta.get("pov_seat") else None,
         "mode": req.mode if req.mode in ("puzzle", "mistakes", "play") else "mistakes",
-        "pov_seat": int(s_rec["seat"]) % 4,
+        "pov_seat": s_rec["seat"],
         "player_name": s_rec.get("name") or "",
         "room": meta.get("room") or "雀魂",
         "wall_mode": "random" if req.wall_mode == "random" else "original",
@@ -2208,13 +2325,20 @@ def api_majsoul_import_job(req: MajsoulImportJobReq):
     if not req.items:
         raise HTTPException(status_code=400, detail="没有可导入的对局巡目")
     pid, game = _get_cached_paipu(req.paipu_id, req.content_b64)
+    if req.pov_seat not in range(4):
+        raise HTTPException(400, "无效的复盘座位。")
+    if "rounds" in game:
+        try:
+            validate_for_score(game)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
     jid = uuid.uuid4().hex[:12]
     job = {
         "job_id": jid,
         "paipu_id": pid,
         "game": game,  # Pin the parsed replay for the whole job lifetime.
         "mode": req.mode if req.mode in ("puzzle", "mistakes", "play") else "puzzle",
-        "pov_seat": int(req.pov_seat) % 4,
+        "pov_seat": req.pov_seat,
         "player_name": req.player_name or "",
         "room": game.get("room") or "雀魂",
         "wall_mode": "random" if req.wall_mode == "random" else "original",

@@ -191,7 +191,7 @@ def reconstruct_kyoku_state(kyoku_events: List[dict]) -> Dict[str, Any]:
             kyotaku = ev.get("kyotaku", 0)
             oya = ev.get("oya", 0)
             scores = list(ev.get("scores", [25000] * 4))
-            dora_markers = [ev.get("dora_marker", "1m")]
+            dora_markers = [ev["dora_marker"]] if ev.get("dora_marker") else []
             hands = [list(h) for h in ev.get("tehais", [[], [], [], []])]
             melds = [[], [], [], []]
             discards = [[], [], [], []]
@@ -545,10 +545,11 @@ def compute_kyoku_luck(
                     _consume_wall(p)
                     if s_idx == seat:
                         _add_vis(p)
-            dm = ev.get("dora_marker", "1m")
-            dora_markers = [dm]
-            _consume_wall(dm)
-            _add_vis(dm)
+            dm = ev.get("dora_marker")
+            dora_markers = [dm] if dm else []
+            if dm:
+                _consume_wall(dm)
+                _add_vis(dm)
             h136 = _hand_to_136(hands[seat])
             init_shanten = int(riichienv.calculate_shanten(h136)) if h136 else 3
             if h136:

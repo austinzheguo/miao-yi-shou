@@ -125,6 +125,8 @@ def _check_hand(row):
             or not _ints(row[0], 3) or not _ints(row[1], 4)
             or not 0 <= row[0][0] < 16 or any(x < 0 for x in row[0][1:])):
         raise ValueError(_BAD_LOG)
+    if not row[2]:
+        raise ValueError("缺少宝牌指示牌，请更换完整报告。")
     for i in (2, 3, 4, 7, 10, 13):
         tiles = row[i]
         if (not isinstance(tiles, list) or (i == 2 and not tiles)
@@ -174,8 +176,10 @@ def _merge(parts, seat):
         _check_hand(hands[0])
         result["log"].append(hands[0])
     rule = parts[0].get("rule")
+    if isinstance(rule, str):
+        rule = {"disp": rule}
     if isinstance(rule, dict):
-        result["rule"] = {key: rule[key] for key in ("disp", "aka", "aka51", "aka52", "aka53")
+        result["rule"] = {key: rule[key] for key in ("disp", "aka", "aka51", "aka52", "aka53", "doraCount", "dora_count")
                           if type(rule.get(key)) in (str, int, bool) and len(str(rule[key])) <= 128}
     scores = parts[-1].get("sc")
     if scores is not None:

@@ -19,7 +19,7 @@ from coach_records import digest
 import paipu_store
 import move_diagnosis
 from mahjong_engine import MiaiModel
-from move_scoring import SCORE_VERSION
+from move_scoring import SCORE_VERSION, verified_decisions
 from replay_settlement import LEDGER_VERSION
 from review_paipu import _round_decisions, load_paipu_bytes
 
@@ -230,7 +230,7 @@ def _step(token, ticket, step):
 
 
 def _build(bank, game, rd, pov, event=None, turns=None):
-    rows = _round_decisions(rd, (pov,), bank.model, game["game_mode"])[pov]
+    rows = verified_decisions(_round_decisions(rd, (pov,), bank.model, game["game_mode"])[pov])
     if not rows:
         raise ValueError("这一局没有可自主选择的动作，请换一局。")
     contexts = _contexts(rd, pov, rows)

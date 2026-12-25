@@ -391,6 +391,8 @@ function buildCurrentExportPayload(download = false) {
 }
 
 function exportCurrentJson() {
+  if (activeTab !== "puzzle" && activeTab !== "play") return;
+  if (!confirm("仅备份当前局面，可能含暗牌、原谱及个人记录，请勿公开分享。")) return;
   const built = buildCurrentExportPayload(true);
   if (!built) {
     if (activeTab !== "puzzle" || !pzData) alert("牌局尚未加载完成，请稍候再导出。");
@@ -828,14 +830,15 @@ async function applyImportedJson(data, targetTab = null, reviewCard = null) {
 async function importJsonFile(file) {
   if (!file) return;
   try {
-    if (file.size > 24 * 1024 * 1024) throw new Error("文件超过 24 MiB");
+    if (file.size > 33 * 1024 * 1024) throw new Error("文件超过整场备份上限 33 MiB");
     if (/\.(?:mjlog|xml|gz)$/i.test(file.name)) return await importReportFile(file);
     const text = await file.text();
     if (/^\s*</.test(text)) return await importReportFile(file);
     let data = null;
     try { data = JSON.parse(text); } catch (_) {}
     if (!data) throw new Error("文件不是有效的 JSON 格式");
-    if (data.split_logs || (Array.isArray(data.log) && Array.isArray(data.name)) ||
+    if (file.size > 24 * 1024 * 1024 && data.format !== "miao-replay-1") throw new Error("原始文件超过 24 MiB");
+    if (data.format === "miao-replay-1" || data.format === "miao-public-actions-1" || data.split_logs || (Array.isArray(data.log) && Array.isArray(data.name)) ||
         (Array.isArray(data.rounds) && (data.format==="dojo_mjai" || data.head || data.uuid))) {
       return await importReportFile(file);
     }

@@ -32,7 +32,7 @@ import similar_drills
 import study_progress
 from majsoul_bridge import build_majsoul_replay_spec
 from mahjong_engine import MiaiModel
-from move_scoring import SCORE_VERSION
+from move_scoring import SCORE_VERSION, verified_decisions
 from rollout_control import ROLLOUTS
 from puzzle_gen import get_puzzle_bank
 from replay_settlement import LEDGER_VERSION
@@ -226,7 +226,7 @@ def _profile(bank, entry, raw, seat):
         _profiles.move_to_end(signature)
         return _profiles[signature]
     pov = entry["pov_seat"]
-    decisions = analysis_cache.analyze(entry, raw, bank.model)["decisions"]
+    decisions = verified_decisions(analysis_cache.analyze(entry, raw, bank.model)["decisions"])
     errors, late = {}, []
     for d in decisions:
         if d["avoid_four"]:

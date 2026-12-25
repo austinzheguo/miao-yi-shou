@@ -193,7 +193,7 @@ def items(entry):
     if not seat or not isinstance(seat.get("by_topic"), dict) or not isinstance(seat.get("bads"), list):
         return
     for bad in seat["bads"]:
-        if (not isinstance(bad, dict) or not isinstance(bad.get("topic"), str) or bad["topic"] not in TOPICS
+        if (not isinstance(bad, dict) or bad.get("pending_teacher") or not isinstance(bad.get("topic"), str) or bad["topic"] not in TOPICS
                 or type(bad.get("q_loss")) not in (int, float) or not Q_BAD_MIN <= bad["q_loss"] < float("inf")
                 or any(not isinstance(bad.get(k), str) or not bad[k] for k in ("actual", "best"))):
             continue

@@ -4,12 +4,12 @@
 // @name:zh-TW   喵之一手 · 雀魂復盤
 // @name:zh-HK   喵之一手 · 雀魂復盤
 // @namespace    https://github.com/iqichen/konten-dojo
-// @version      5.12.0.0
+// @version      5.13.0.0
 // @homepageURL  http://127.0.0.1:8765/
 // @updateURL    http://127.0.0.1:8765/konten-dojo.user.js
 // @downloadURL  http://127.0.0.1:8765/konten-dojo.user.js
 // @icon         data:image/png;base64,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
-// @description  喵之一手 · Miai C 版。仅获取已结束的雀魂牌谱，交由本机 Miai C 2612 复盘，展示四家操作分、运气分和逐局恶手，支持导出 JSON。
+// @description  喵之一手 · Miai C 版。仅获取已结束的雀魂牌谱，交由本机 Miai C 2612 复盘，展示四家操作分、运气分和逐局明显分歧，支持导出 JSON。
 // @match        https://game.maj-soul.com/*
 // @match        https://game.maj-soul.net/*
 // @match        https://game.mahjongsoul.com/*
@@ -32,7 +32,7 @@
 
   const PAGE_WIN = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   // Stable identity upgrades the installed copy in place. Only loopback supplies releases.
-  const VERSION = '5.12.0.0';
+  const VERSION = '5.13.0.0';
   const DOJO_URL = 'http://127.0.0.1:8765';
   const MAX_RAW_QUEUE = 120;
 
@@ -858,7 +858,7 @@
       }
       let detail = `HTTP ${res.status}`;
       try { detail = JSON.parse(text).detail || detail; } catch {}
-      throw new Error(detail);
+      throw Object.assign(new Error(detail.message || detail), {detail});
     } catch (e) {
       if (e && e.name === 'AbortError') {
         throw new Error('本地算分超时，请稍后重试');
@@ -895,7 +895,7 @@
           } else {
             let detail = `HTTP ${res.status}`;
             try { detail = JSON.parse(res.responseText).detail || detail; } catch {}
-            reject(new Error(detail));
+            reject(Object.assign(new Error(detail.message || detail), {detail}));
           }
         },
         onerror: (gmErr) => {
@@ -919,10 +919,20 @@
     state.aiScores.set(uuid, { loading: true, error: null, data: prev ? prev.data : null });
     scheduleUiUpdate();
     try {
-      const data = await gmPostJson(`${DOJO_URL}/api/review_all_seats`, {
+      const review = seat => gmPostJson(`${DOJO_URL}/api/review_all_seats`, {
         content_b64: utf8ToBase64(JSON.stringify(rep)),
-        filename: replayFileName(rep),
+        filename: replayFileName(rep), seat,
       }, 300000);
+      let data;
+      try {
+        data = await review();
+      } catch (error) {
+        if (error.detail?.code !== 'choose_seat' || silent) throw error;
+        const answer = prompt(error.message + '\n' +
+          error.detail.players.map((p,i) => i+' · '+String(p).slice(0,32)).join('\n'));
+        if (answer === null || !/^[0-3]$/.test(answer.trim())) throw new Error('未确认座位，已取消评分');
+        data = await review(Number(answer));
+      }
       state.dojoOffline = false;
       state.aiScores.set(uuid, { loading: false, error: null, data });
       if (!silent && uiRefs) uiRefs.showToast('Miai C 已完成四家评分');
@@ -1062,7 +1072,7 @@
       }
     }
     if (!items.length) {
-      showToast('本场没有可导入的恶手记录（若刚更新请刷新或重开本地喵之一手）', true);
+      showToast('本场没有可导入的明显分歧记录（若刚更新请刷新或重开本地喵之一手）', true);
       return;
     }
     sendToDojo(rep, scoreData, seatData, 'mistakes', items, 'original');
@@ -1721,8 +1731,8 @@
               <button class="hdr-btn back-btn" id="qh-drawer-close" title="返回四家总览">← 总览</button>
               <span class="drawer-sub" id="qh-drawer-sub"></span>
               <span class="hdr-spacer"></span>
-              <button class="hdr-btn mistake" id="qh-drawer-mistakes" style="display:none;" title="将本场该玩家所有恶手导入喵之一手何切错题集">错题集</button>
-              <button class="hdr-btn ghost" id="qh-drawer-expand-all" title="展开/收起全部有恶手的局">全展开</button>
+              <button class="hdr-btn mistake" id="qh-drawer-mistakes" style="display:none;" title="将本场该玩家所有明显分歧导入喵之一手何切错题集">错题集</button>
+              <button class="hdr-btn ghost" id="qh-drawer-expand-all" title="展开/收起全部有明显分歧的局">全展开</button>
             </div>
             <div class="drawer-tabs" id="qh-drawer-tabs"></div>
             <div class="drawer-body" id="qh-drawer-body"></div>
@@ -2176,7 +2186,7 @@
           </td>
           <td class="num">
             <div style="font-size:12.5px;font-weight:700;color:#e2e8f0;">${Number.isFinite(s.match_rate) ? s.match_rate.toFixed(1) + "%" : "—"}<span class="row-cue">›</span></div>
-            <div class="sub-meta">${s.bad_moves}恶手${currentScore && Number.isFinite(s.mean_loss) ? " · 平均损失 " + s.mean_loss.toFixed(5) : ""}</div>
+            <div class="sub-meta">${s.bad_moves}明显分歧 · 待核 ${s.pending_count??0}${currentScore && Number.isFinite(s.mean_loss) ? " · 平均训练差 " + (200*s.mean_loss).toFixed(3) : ""}</div>
           </td>
         </tr>`;
       }).join('');
@@ -2187,7 +2197,7 @@
             <th class="num">操作分</th>
             <th class="num">运气分</th>
             <th class="num">和 / 铳</th>
-            <th class="num">${currentScore ? "首选一致" : "旧版一致"} · 恶手</th>
+            <th class="num">${currentScore ? "首选命中率" : "旧版一致"} · 明显分歧</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
@@ -2218,7 +2228,7 @@
     if (!data || !Array.isArray(data.seats) || data.seats.length === 0) return null;
     let targetSeat = (typeof state.activeReviewSeat === 'number')
       ? state.activeReviewSeat
-      : resolveSelfSeat(rep, data);
+      : (data.seat_detected === false ? data.pov_seat : resolveSelfSeat(rep, data));
     if (targetSeat < 0) targetSeat = (typeof data.pov_seat === 'number') ? data.pov_seat : 0;
     const found = data.seats.find((s) => s.seat === targetSeat);
     if (found) return found;
@@ -2319,7 +2329,7 @@
               <span class="bm-arrow">→</span>
               <span>AI</span>${renderActionPill(b.best_idx, b.best_label)}
             </span>
-            <span class="bm-q" title="Miai C 训练差越低越接近首选，非首选权重低于 1% 计为恶手">差 ${Number(b.q_loss).toFixed(2)}</span>
+            <span class="bm-q" title="Miai C 训练差越低越接近首选，非首选权重低于 1% 计为明显分歧">差 ${Number(b.q_loss).toFixed(2)}</span>
             ${btnsHtml}
           </div>`;
         }).join('');
@@ -2344,7 +2354,7 @@
         <span class="c">得失点</span>
         <span class="c">操作分</span>
         <span class="c">运气分</span>
-        <span class="r">恶手</span>
+        <span class="r">明显分歧</span>
       </div>
       ${itemsHtml}
     `;
@@ -2428,7 +2438,7 @@
         <button class="btn link" data-act="json" title="导出当前牌谱 JSON">导出</button>
         <button class="btn link danger-hover" data-act="clear" title="清空所有已捕获牌谱缓存">清空</button>
         <span class="footer-spacer"></span>
-        ${povBadCnt > 0 ? `<button class="btn gold" data-act="mistakes" title="一键将本场恶手导入喵之一手何切连刷">错题(${povBadCnt})</button>` : ''}
+        ${povBadCnt > 0 ? `<button class="btn gold" data-act="mistakes" title="一键将本场明显分歧导入喵之一手何切连刷">错题(${povBadCnt})</button>` : ''}
         <button class="btn primary" data-act="detail" ${isLoading || !(scoreRec && scoreRec.data) ? 'disabled' : ''}>${isReviewOpen ? '收起复盘' : '详细复盘'}</button>
       `;
     }

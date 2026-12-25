@@ -50,8 +50,10 @@ def key_for(entry: dict, seat: int, bad: dict) -> str:
                    for k in ("round_idx", "ev_idx", "actual_idx"))
             or (bad.get("actual_tsumogiri") is not None and type(bad["actual_tsumogiri"]) is not bool)):
         raise ValueError("复习题目缺少牌谱、座位或事件位置")
+    # The v3 denominator changed, the key for the same verified mistake did not.
+    ledger = entry.get("ledger_version")
     identity = [entry["id"], entry.get("model_tag"), entry.get("score_version"),
-                entry.get("ledger_version"), seat, bad["round_idx"], bad["ev_idx"],
+                "ledger-v2" if ledger == "ledger-v3" else ledger, seat, bad["round_idx"], bad["ev_idx"],
                 bad["actual_idx"], bad.get("actual"), bad.get("best"), bad.get("actual_tsumogiri")]
     raw = json.dumps(identity, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()

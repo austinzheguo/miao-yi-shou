@@ -192,7 +192,7 @@ def _cards(bank, game, rd, seat, rival, rows=None):
     # Prefer a live push/fold, declaration or call over a quiet discard.
     # Do not select on how the hand ended, the user's action or its grade.
     priority = {"riichi": 0, "pressure": 1, "call": 2, "discard": 3}
-    options = [r for r in rows if r["topic"] in priority]
+    options = [r for r in review_paipu.verified_decisions(rows) if r["topic"] in priority]
     options.sort(key=lambda r: (priority[r["topic"]], abs(r["turn"] - 9)))
     # Among a few live choices prefer a close alternative to an obvious
     # discard. A shift in Miai C's top move is possible but never required.

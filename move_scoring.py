@@ -43,6 +43,17 @@ def grade_decision(res, actual_idx, turn, kind, move=None):
     }
 
 
+def verified_decisions(rows):
+    """Preserve pending rows in the timeline, never in scores or exercises."""
+    return [d for d in rows if not d.get("pending_teacher")]
+
+
+def decision_counts(rows):
+    verified = verified_decisions(rows)
+    return dict(turns=len(verified), pending_count=len(rows) - len(verified),
+                bad=sum(bool(d["is_bad"]) for d in verified))
+
+
 @dataclass
 class DecisionStats:
     decisions: int = 0
@@ -52,6 +63,8 @@ class DecisionStats:
     loss_sum: float = 0.0
 
     def add(self, decision):
+        if decision.get("pending_teacher"):
+            return
         gap = decision["q_loss"]
         self.decisions += 1
         self.matched += decision["is_match"]

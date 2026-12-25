@@ -1,6 +1,8 @@
 """Opt-in account sync, independent of the frozen training catalog and answer store."""
 from __future__ import annotations
 
+from move_scoring import decision_counts
+
 import json
 import os
 from pathlib import Path
@@ -133,9 +135,8 @@ def snapshot(room, limit, *, subset=None):
             val = ledgers.get(entry["id"])
             if val:
                 projected=teacher.ledger(entry,val,by_uuid)
-                row.update(status="ready", hands=len(val["rounds"]), turns=len(val["decisions"]),
-                           primary=projected.get("primary"),
-                           bad=sum(d["is_bad"] for d in projected["decisions"] if not d.get("pending_teacher")))
+                row.update(status="ready", hands=len(val["rounds"]), primary=projected.get("primary"),
+                           **decision_counts(projected["decisions"]))
         elif uid in occupied:
             row["status"] = "conflict"
         elif staged(record).is_file():

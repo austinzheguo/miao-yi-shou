@@ -42,7 +42,7 @@ from board_utils import (
     seats_by_rank,
 )
 from move_scoring import (
-    REPORT_FIELDS, SCORE_VERSION, DecisionStats, grade_decision as _grade_decision,
+    REPORT_FIELDS, SCORE_VERSION, DecisionStats, verified_decisions, grade_decision as _grade_decision,
 )
 from replay_settlement import LEDGER_VERSION, by_seat, normalize_scores
 from review_topics import PublicTable, decision_topic
@@ -147,8 +147,42 @@ def detect_paipu_format(raw_bytes: bytes) -> str:
 # =====================================================================
 # 2. Unified MJAI Event Stream Converters
 # =====================================================================
+class ReplayIssue(ValueError):
+    """A correctable import problem that can be shown without exposing raw data."""
+
+
+def _check_rule(rule):
+    import re
+    if isinstance(rule, str):
+        rule = {"disp": rule}
+    if not isinstance(rule, dict):
+        return
+    name = str(rule.get("disp", ""))
+    if re.search(r"三[人麻]|3[人麻]|3p|sanma", name, re.I):
+        raise ReplayIssue("仅支持四麻，无法对三麻评分。")
+    if (re.search(r"无赤|無赤|赤(?:無|なし|無し|ナシ|0)|喰断無|喰いタンなし|no[- ]?red", name, re.I)
+            or any(str(rule[k]).lower() not in ("1", "true") for k in
+                   ("aka", "aka51", "aka52", "aka53") if k in rule)
+            or any(str(rule[k]) != "3" for k in ("dora_count", "doraCount") if k in rule)
+            or any(rule.get(k) is False for k in ("have_shiduan", "haveShiduan"))):
+        raise ReplayIssue("该规则不适用，当前只为标准四麻有赤（万筒索各一张）、允许食断的牌谱评分。")
+
+
+def _seat(value):
+    if type(value) is not int or value not in range(4):
+        raise ReplayIssue("玩家座位无效，请选择 0 到 3 的座位。")
+    return value
+
+
 def _convert_majsoul(data: dict) -> dict:
     head = data.get("head") or {}
+    _check_rule(data.get("rule"))
+    _check_rule(head.get("rule"))
+    _check_rule(head.get("roomName") or head.get("room_name"))
+    mode = (head.get("config") or {}).get("mode") or {}
+    _check_rule(mode.get("detail_rule") or mode.get("detailRule"))
+    if str(mode.get("mode")) in ("11", "12"):
+        raise ReplayIssue("三麻牌谱不适用，请使用标准四麻。")
     people = by_seat(head.get("players"), ordered=True)
     players = [p.get("nickname") or f"席{i}" for i, p in enumerate(people)]
 
@@ -183,7 +217,7 @@ def _convert_majsoul(data: dict) -> dict:
         scores_start = [int(x) for x in (rd.get("scoresStart") or rd.get("scores_start") or [])]
         if len(scores_start) != 4:
             raise ValueError("雀魂牌谱缺少四家开局点数")
-        doras_start = [ms_to_mjai(t) for t in (rd.get("dorasStart") or ["1m"])]
+        doras_start = [ms_to_mjai(t) for t in (rd.get("dorasStart") or rd.get("doras_start") or rd.get("doras") or [])]
         init_hands = [[ms_to_mjai(t) for t in h] for h in (rd.get("initialHands") or [])]
         if len(init_hands) != 4:
             raise ValueError("仅支持完整四人雀魂牌谱")
@@ -200,7 +234,7 @@ def _convert_majsoul(data: dict) -> dict:
         mjai_evs: List[dict] = [{
             "type": "start_kyoku",
             "bakaze": "E" if chang == 0 else ("S" if chang == 1 else "W"),
-            "dora_marker": doras_start[0],
+            "dora_marker": doras_start[0] if doras_start else None,
             "kyoku": ju + 1,
             "honba": ben,
             "kyotaku": liqibang,
@@ -410,7 +444,10 @@ def _decode_tenhou_meld(m: int, actor: int) -> Tuple[str, int, str, List[str]]:
 def _convert_tenhou_xml(raw_bytes: bytes) -> dict:
     if raw_bytes[:2] == b"\x1f\x8b":
         raw_bytes = gzip.decompress(raw_bytes)
-    root = ET.fromstring(raw_bytes.decode("utf-8", errors="ignore"))
+    try:
+        root = ET.fromstring(raw_bytes.decode("utf-8"))
+    except (ET.ParseError, UnicodeError) as exc:
+        raise ReplayIssue("天凤 XML 不完整或编码无效，请重新下载。") from exc
     players = ["席0", "席1", "席2", "席3"]
     un = root.find("UN")
     if un is not None:
@@ -427,6 +464,8 @@ def _convert_tenhou_xml(raw_bytes: bytes) -> dict:
         game_type = int(go.attrib["type"])
         if game_type & 0x10:
             raise ValueError("只支持四人麻将牌谱")
+        if game_type & 0x06:
+            raise ReplayIssue("天凤无赤或禁食断规则不适用，未按有赤四麻评分。")
         room += " · 半庄" if game_type & 0x08 else " · 东风"
     rounds_out = []
     final_scores = None
@@ -443,6 +482,8 @@ def _convert_tenhou_xml(raw_bytes: bytes) -> dict:
             ridx += 1
             seed_parts = [int(x) for x in elem.attrib["seed"].split(",")]
             kyoku_raw, ben, liqibang = seed_parts[0], seed_parts[1], seed_parts[2]
+            if len(seed_parts) < 6 or seed_parts[5] not in range(136):
+                raise ReplayIssue("天凤牌谱缺少有效宝牌指示牌，请重新下载原谱。")
             dora_m = tile136_to_mjai(seed_parts[5])
             chang, ju = kyoku_raw // 4, kyoku_raw % 4
             oya = int(elem.attrib["oya"])
@@ -548,6 +589,8 @@ def _convert_tenhou_xml(raw_bytes: bytes) -> dict:
         "room": room,
         "players": players,
         "pov_seat": 0,
+        "seat_detected": False,
+        "rule_unknown": go is None or "type" not in go.attrib,
         "final_scores": final_scores,
         "rounds": rounds_out,
     }
@@ -725,6 +768,7 @@ def _convert_tenhou_json(data: dict) -> dict:
     if not isinstance(log, list) or not 1 <= len(log) <= 100:
         raise ValueError("牌谱缺少有效的小局")
     rule = data.get("rule")
+    _check_rule(rule)
     disp = str(rule.get("disp", "") if isinstance(rule, dict) else rule or "")
     room_name = next((cn + "之间" for cn, jp in (("王座", "王座"), ("玉", "玉"), ("金", "金"),
                          ("银", "銀"), ("铜", "銅")) if jp + "の間" in disp or cn + "之间" in disp), "")
@@ -736,7 +780,8 @@ def _convert_tenhou_json(data: dict) -> dict:
         isinstance(origin, dict) or bool(room_name or data.get("_ms_uuid")))
     if not isinstance(origin, dict):
         origin = tenhou if isinstance(tenhou, dict) else {}
-    pov = int(origin.get("seat", data.get("_target_actor") or 0))
+    viewpoint = origin.get("seat", data.get("_target_actor"))
+    pov = _seat(viewpoint) if viewpoint is not None else 0
     if pov not in range(4):
         raise ValueError("牌谱视角无效")
     title = data.get("title") or ""
@@ -837,6 +882,7 @@ def _convert_tenhou_json(data: dict) -> dict:
         "game_mode": "4p-red-east" if (length or _length_label(room)) == "东风" else "4p-red-half",
         "players": players,
         "pov_seat": pov,
+        "seat_detected": viewpoint is not None and origin.get("seat_detected", True) is True,
         "final_scores": final_scores,
         "rounds": rounds_out,
     }
@@ -901,6 +947,8 @@ def _dojo_start(rd: dict) -> dict:
 
 
 def _convert_dojo_mjai(data: dict) -> dict:
+    if data.get("game_mode") not in (None, "4p-red-east", "4p-red-half"):
+        raise ReplayIssue("本机牌谱需使用有赤四麻东风或半庄。")
     players = list(data.get("players") or ["席0", "席1", "席2", "席3"])
     while len(players) < 4:
         players.append(f"席{len(players)}")
@@ -944,7 +992,8 @@ def _convert_dojo_mjai(data: dict) -> dict:
         "ruleset": "mjsoul" if data.get("ruleset") == "mjsoul" else "tenhou",
         "game_mode": data.get("game_mode"),
         "players": players[:4],
-        "pov_seat": int(data.get("pov_seat", 0)) % 4,
+        "pov_seat": _seat(data.get("pov_seat", 0)),
+        **({"seat_detected": False} if "pov_seat" not in data else {}),
         "final_scores": final_scores,
         "rounds": rounds_out,
     }
@@ -1158,7 +1207,47 @@ def _round_decisions(rd: dict, seats, model: MiaiModel, game_mode: Optional[str]
     return decisions
 
 
+def validate_for_score(game):
+    """Score recorded public decisions only. Never substitute an unknown tile."""
+    if game.get("rule_unknown"):
+        raise ReplayIssue("牌谱缺少 GO 规则信息，无法核对赤牌设置。")
+    if not game.get("rounds") or len(game.get("players", [])) != 4:
+        raise ReplayIssue("缺少完整的四人对局。")
+    from collections import Counter
+    from majsoul_bridge import paishan_to_wall_ids
+    for i, rd in enumerate(game["rounds"], 1):
+        events = rd["events"]
+        start = events[0]
+        if any(ev.get("dora_marker") not in TILE_NAMES_37 for ev in events
+               if ev["type"] in ("start_kyoku", "dora")):
+            raise ReplayIssue(f"第 {i} 局缺少有效宝牌指示牌，无法评分。请补全原谱。")
+        hands = start.get("tehais") or []
+        if len(hands) != 4 or any(len(h) != 13 or any(t not in TILE_NAMES_37 for t in h) for h in hands):
+            raise ReplayIssue(f"第 {i} 局起手牌不完整，请检查四家手牌。")
+        if not any(e["type"] in ("hora", "ryukyoku") for e in events):
+            raise ReplayIssue("缺少末局结算，请导入完整牌谱。" if i == len(game["rounds"]) else f"第 {i} 局缺少结算。")
+        for event in events:
+            for k in ("actor", "target", "oya"):
+                if k in event:
+                    _seat(event[k])
+            if event["type"] in ("tsumo", "dahai") and event.get("pai") not in TILE_NAMES_37:
+                raise ReplayIssue(f"第 {i} 局存在未知摸切牌，无法评分。")
+        seen = Counter(t for hand in hands for t in hand)
+        seen.update(e["pai"] for e in events if e["type"] == "tsumo")
+        seen.update(e["dora_marker"] for e in events if e["type"] in ("dora", "start_kyoku"))
+        for tile, count in seen.items():
+            maximum = 1 if tile.endswith("r") else 3 if tile in ("5m", "5p", "5s") else 4
+            if count > maximum:
+                raise ReplayIssue(f"第 {i} 局牌数或赤牌配置与标准有赤四麻不符。")
+        if rd.get("paishan"):
+            try:
+                paishan_to_wall_ids(rd["paishan"])
+            except (ValueError, TypeError) as exc:
+                raise ReplayIssue(f"第 {i} 局原始牌山无效，请更换原谱。") from exc
+
+
 def _evaluate_seats(game: dict, seats, model: Optional[MiaiModel], *, decision_rows=None) -> dict:
+    validate_for_score(game)
     if game.get("ledger_version") != LEDGER_VERSION:
         normalize_scores(game)
     if model is None:
@@ -1175,7 +1264,7 @@ def _evaluate_seats(game: dict, seats, model: Optional[MiaiModel], *, decision_r
 
 def evaluate_game(game: dict, seat: Optional[int] = None, model: Optional[MiaiModel] = None,
                   *, decision_rows: Optional[list] = None) -> dict:
-    pov = game["pov_seat"] if seat is None else int(seat) % 4
+    pov = game["pov_seat"] if seat is None else _seat(seat)
     return _evaluate_seats(game, (pov,), model, decision_rows=decision_rows)[pov]
 
 
@@ -1190,9 +1279,10 @@ def _seat_report(game, pov, model, decisions, decision_rows=None):
 
     for rd, decs in zip(game["rounds"], decisions, strict=True):
         stats = DecisionStats()
-        for decision in decs:
-            if decision_rows is not None:
-                decision_rows.append(decision.copy())
+        if decision_rows is not None:
+            decision_rows.extend(d.copy() for d in decs)
+        eligible = verified_decisions(decs)
+        for decision in eligible:
             category, topic = decision["kind"], decision["topic"]
             stats.add(decision)
             total.add(decision)
@@ -1202,7 +1292,7 @@ def _seat_report(game, pov, model, decisions, decision_rows=None):
             if topic not in by_topic:
                 by_topic[topic] = DecisionStats()
             by_topic[topic].add(decision)
-        bads = [d for d in decs if d["is_bad"]]
+        bads = [d for d in eligible if d["is_bad"]]
 
         # Keep the cost of our own riichi out of an opponent's tsumo payment.
         hora_info = rd["hora_info"]
@@ -1223,13 +1313,13 @@ def _seat_report(game, pov, model, decisions, decision_rows=None):
             "score_start": rd["scores_start"][pov],
             "delta": delta,
             "settlement_delta": rd["settlement_deltas"][pov],
+            "pending_count": len(decs) - len(eligible),
             "play_score": stats.score,
             **stats.report(),
             "luck_score": luck_sc,
             "luck_tag": luck_tag_for(luck_sc),
             "bad_moves": bads,
-            "mid_moves": [d for d in decs if not d["is_bad"] and d.get("is_best") is False
-                          and not d.get("pending_teacher")],
+            "mid_moves": [d for d in eligible if not d["is_bad"] and d.get("is_best") is False],
         })
 
     score_curve.append(game["final_scores"][pov])
@@ -1245,6 +1335,7 @@ def _seat_report(game, pov, model, decisions, decision_rows=None):
     macro_bonus, macro_tag = compute_macro_play_bonus(overall_luck, pov_rank, game["final_scores"][pov], tot_deal_ins)
 
     return {
+        "pending_count": sum(r["pending_count"] for r in round_reports),
         "model_tag": model.tag,
         "score_version": SCORE_VERSION,
         "ledger_version": LEDGER_VERSION,
@@ -1297,6 +1388,7 @@ def evaluate_all_seats(raw_or_game, model: Optional[MiaiModel] = None, *, decisi
     for s, rep in reports.items():
         seats_out.append({
             "seat": s,
+            "pending_count": rep["pending_count"],
             "name": rep["pov_name"],
             "rank": rep["pov_rank"],
             "score": rep["pov_score"],
@@ -1324,6 +1416,7 @@ def evaluate_all_seats(raw_or_game, model: Optional[MiaiModel] = None, *, decisi
         "room": game["room"],
         "pov_seat": game["pov_seat"],
         **({"seat_detected": game["seat_detected"]} if "seat_detected" in game else {}),
+        "wall_incomplete": any(not r.get("paishan") for r in game["rounds"]),
         "num_rounds": len(game["rounds"]),
         "seats": seats_out,
     }

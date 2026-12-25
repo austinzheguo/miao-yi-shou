@@ -66,7 +66,7 @@ const Precision=(()=>{
       if(!ready){
         const body=shape(o,left);
         hasShape=hasShape||!!body;
-        const prob=Number.isFinite(o.miai_prob)?(o.miai_prob>0&&o.miai_prob<.001?"&lt;0.1%":(o.miai_prob*100).toFixed(1)+"%"):"—";
+        const prob=Number.isFinite(o.miai_prob)?(o.miai_prob>0&&o.miai_prob<.001?"&lt;0.1%":o.miai_prob>=.0095&&o.miai_prob<.01?"&lt;1%":(o.miai_prob*100).toFixed(1)+"%"):"—";
         cells='<td>'+prob+'</td><td>'+body+'</td>';
       }else if(a?.n_rollouts===n&&a.perspective===first.perspective){
         cells=[sign(a.mean_delta),rate(a.win_rate),rate(a.deal_in_rate),Number.isFinite(a.mean_win_points)&&a.mean_win_points>0?Math.round(a.mean_win_points):"—"]

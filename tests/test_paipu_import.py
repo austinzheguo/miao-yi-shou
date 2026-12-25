@@ -23,7 +23,7 @@ TOKEN = "rq_" + "x" * 20
 def record():
     row = [[0, 0, 0], [25000] * 4, [18], []]
     for seat in range(4):
-        row.extend([[11, 12, 13, 14, 15, 17, 19, 21, 22, 23, 24, 31, 32],
+        row.extend([[11, 12, 13, 14, 15 if seat else 51, 17, 19, 21, 22, 23, 24, 31, 32],
                     [41] if not seat else [], [60] if not seat else []])
     row.append(["流局", [0] * 4])
     return {"name": list("ABCD"), "log": [row], "rule": {"disp": "四人南"},
@@ -144,7 +144,12 @@ class PaipuImportTests(unittest.TestCase):
         data = record()
         data.pop("_target_actor")
         data["dojo_majsoul"] = dict(seat=0, seat_detected=False)
-        first = server._import_local_replay(json.dumps(data).encode())["entry"]
+        with self.assertRaises(server.HTTPException) as err:
+            server._import_local_replay(json.dumps(data).encode())
+        self.assertEqual(err.exception.detail["code"], "choose_seat")
+        self.score.assert_not_called()
+        first = server._import_local_replay(json.dumps(data).encode(), selected=3)["entry"]
+        self.assertEqual(first["pov_seat"], 3)
         self.assertFalse(first["seat_detected"])
         stored = json.loads(store.load_entry_bytes(first["id"])[1])
         self.assertNotIn("_target_actor", stored)
@@ -209,11 +214,11 @@ class PaipuImportTests(unittest.TestCase):
     def test_compressed_xml_and_plain_xml_share_a_local_entry(self):
         raw = b"""<mjloggm><GO type="33"/>
           <INIT seed="3,0,0,0,0,64" ten="250,250,250,250" oya="3"
-                hai0="0" hai1="1" hai2="2" hai3="3"/>
+                hai0="5,6,7,8,9,10,11,12,13,14,15,16,17" hai1="18,19,20,21,22,23,24,25,26,27,28,29,30" hai2="31,32,33,34,35,36,37,38,39,40,41,42,43" hai3="44,45,46,47,48,49,50,51,52,53,54,55,56"/>
           <W4/><G4/><RYUUKYOKU sc="250,0,250,0,250,0,250,0"/>
         </mjloggm>"""
         import gzip
-        entry = server._import_local_replay(gzip.compress(raw))["entry"]
+        entry = server._import_local_replay(gzip.compress(raw), selected=3)["entry"]
         self.assertEqual(entry["source"], "tenhou")
         self.assertTrue(server._import_local_replay(raw)["cached"])
         with self.assertRaises(ValueError):

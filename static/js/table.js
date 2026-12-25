@@ -321,7 +321,7 @@ const Q_BEST_MAX = 0.40;
 const Q_BAD_MIN = 1.00;
 const LEGACY_BEST_MAX = 0.10;
 const GAP_HELP = "首选动作的训练差为 0，其他动作按模型权重换算。权重不等于和牌率。";
-const PRACTICE_HELP = "操作分 = 100 ÷ (1 + 平均训练差)。一致率只计首选，妙手率含训练差小于 0.40 的所有选择，非首选权重低于 1% 计为恶手。";
+const PRACTICE_HELP = "操作分 = 100 ÷ (1 + 平均训练差)。首选命中率只计首选，妙手率含训练差小于 0.40 的所有选择，非首选权重低于 1% 计为明显分歧。模型权重表示偏好，训练差不等于实际失点。";
 const MIAI_MODE_NOTE = "按四麻规则复盘，东风与半庄分别使用对应的局长设置。";
 
 function practiceScore(meanLoss) {
@@ -464,8 +464,8 @@ function renderPracticeCardHtml({
         </div>
       </div>
       <div class="rank-side-col" title="${help}">
-        ${kpi("一致率", hitCount, "#7dd3fc")}
-        ${kpi("恶手率", badCount, "#fca5a5")}
+        ${kpi("首选命中率", hitCount, "#7dd3fc")}
+        ${kpi("明显分歧率", badCount, "#fca5a5")}
       </div>
       <div class="stage-col">${rightRowsHtml}</div>
     </div>

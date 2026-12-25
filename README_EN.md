@@ -6,7 +6,7 @@ A local four-player riichi mahjong trainer. Practice discard decisions, take ove
 
 ![A turn-nine defense problem from the included practice game](docs/screenshots/puzzle.png)
 
-In **v5.12.0**, play an East-only or East–South match against three bots. Switch between competitive and guided play without restarting. Tile sounds and Japanese calls have separate controls. Completed matches are saved locally. Open **牌谱 → 全局 → 整场回放** to [replay a decision](docs/screenshots/replay.jpg) or jump to a marked mistake.
+In **v5.13.0**, play an East-only or East–South match against three bots. Switch between competitive and guided play without restarting. Tile sounds and Japanese calls have separate controls. Completed matches are saved locally. Open **牌谱 → 全局 → 整场回放** to [replay a decision](docs/screenshots/replay.jpg) or jump to a marked mistake.
 
 ## Windows setup
 
@@ -18,3 +18,5 @@ In **v5.12.0**, play an East-only or East–South match against three bots. Swit
 For an offline check, run `.\.venv\Scripts\python.exe install_windows.py --check` in PowerShell. The required model is `riichi-4p-2612.safetensors`. The application selects bot C at runtime. The 3-player and 4-player H weights are incompatible.
 
 The source tree excludes model binaries, private games, credentials and the optional external account sync client. Back up `replays/` and `.local/` before updating. [Miai Mahjong by nanomena](https://riichi.miai.moe/) · [Credits and licenses](NOTICE.md)
+
+The replay library now offers recovery, private match backups and public action summaries. Only verified decisions count toward review scores. [Upgrade notes](CHANGELOG.md).

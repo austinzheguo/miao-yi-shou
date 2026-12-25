@@ -306,6 +306,7 @@ def _compact_seats(seats):
             "overall_luck": s.get("overall_luck"),
             **({"by_kind": s["by_kind"]} if s.get("by_kind") else {}),
             **({"by_topic": s["by_topic"]} if "by_topic" in s else {}),
+            "pending_count": s.get("pending_count", 0),
             "bad_count": len(bads_flat),
             "bads": bads_flat,
             **({"improvements": mids} if rounds and all("mid_moves" in rd for rd in rounds) else {}),
@@ -313,18 +314,32 @@ def _compact_seats(seats):
     return compact_seats
 
 
+def _keep_history(entry, old):
+    if not old:
+        return
+    versions = ("ledger_version", "score_version", "model_tag")
+    history = list(old.get("score_history", []))
+    if any(entry.get(k) != old.get(k) for k in versions):
+        history.append({k: old.get(k) for k in (*versions, "pov_seat", "overall_play", "bad_count", "seats")})
+    if history:
+        entry["score_history"] = history
+
+
 def update_analysis(original: dict, review_res: dict) -> dict:
     """Commit scores atomically without renaming, replacing or exporting a replay."""
     seats = _compact_seats(review_res["seats"])
-    pov = next(s for s in seats if s["seat"] == original["pov_seat"])
+    selected = review_res.get("pov_seat") if review_res.get("seat_confirmed") else original["pov_seat"]
+    pov = next(s for s in seats if s["seat"] == selected)
     with _locked_index():
         entries = _load_index_unlocked()
-        entry = next((e for e in entries if e["id"] == original["id"]), None)
+        entry = next((e for e in entries if not e.get("trashed_at") and e["id"] == original["id"]), None)
         on_disk = entry.copy() if entry else None
         if entry and "account_key" in original:
             _fill_scope(entry)
         if entry != original:
             raise ValueError("牌谱在评分期间已变更，请刷新后重试")
+        if review_res.get("seat_confirmed"):
+            entry.update(pov_seat=selected, seat_confirmed=True)
         entry.update(**_replay_origin(review_res, original),
                      seats=seats, model_tag=review_res["model_tag"],
                      score_version=review_res.get("score_version"),
@@ -345,6 +360,8 @@ def update_analysis(original: dict, review_res: dict) -> dict:
             _fill_scope(entry)
             if entry.get("seat_detected") is False:
                 entry["account_key"] = ""
+        entry["wall_incomplete"] = review_res.get("wall_incomplete", False)
+        _keep_history(entry, on_disk)
         # A fully recomputed score can match the archive exactly. A no-op
         # must not replace the index, but still goes through the conflict check.
         if entry != on_disk:
@@ -357,7 +374,7 @@ def associate_report(entry_id: str, game_id: str) -> dict:
     with _locked_index():
         entries = _load_index_unlocked()
         target = next((e for e in entries if e["id"] == entry_id), None)
-        if not target or not target.get("converted") or target.get("category") != "majsoul":
+        if not target or target.get("trashed_at") or not target.get("converted") or target.get("category") != "majsoul":
             raise ValueError("未找到可关联的报告。")
         key = target.get("report_key") or target.get("ms_uuid") or ""
         if not re.fullmatch(r"review-[0-9a-f]{64}", key):
@@ -432,7 +449,11 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
     entry_id = f"ms_{short_id}_{uuid.uuid4().hex[:6]}"
     with _locked_index():
         entries = _load_index_unlocked()
+        if any(e.get("trashed_at") and (e["id"] == upgrade_id or
+               (ms_uuid and ms_uuid in (e.get("ms_uuid"), e.get("report_key")))) for e in entries):
+            raise UpgradeConflict("该场已在回收站，请先恢复原记录。")
         replaced = []
+        previous_entry = None
         report_key = None
         if insert_only:
             # Re-check inside the cross-process index lock. Another tab may have
@@ -483,6 +504,7 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
                     old_key = old.get("report_key")
                     if isinstance(old_key, str) and re.fullmatch(r"review-[0-9a-f]{64}", old_key):
                         report_key = old_key
+                    previous_entry = old
                     replaced.append(old["rel_path"])
                     entry_id = old["id"]
                     entries.remove(old)
@@ -513,9 +535,13 @@ def archive_majsoul(raw_bytes: bytes, review_res: dict, source_uuid: str = "", s
             entry["seat_detected"] = parsed["dojo_majsoul"].get("seat_detected", False)
         if "seat_detected" in review_res:
             entry["seat_detected"] = review_res["seat_detected"] is True
+        entry["wall_incomplete"] = review_res.get("wall_incomplete", False)
+        if review_res.get("seat_confirmed"):
+            entry["seat_confirmed"] = True
         entry.update(scope)
         if report_key:
             entry["report_key"] = report_key
+        _keep_history(entry, previous_entry)
         _publish_unlocked(entries, entry, raw_bytes)
         for path in replaced:
             _remove_unused(path, [entry, *entries])
@@ -580,7 +606,7 @@ def list_entries(category: str = "all") -> List[dict]:
     """Hide unavailable files without changing the index on a read."""
     with _locked_index():
         entries = _load_index_unlocked()
-        kept = [e for e in entries if (REPLAYS_DIR / e["rel_path"]).is_file()]
+        kept = [e for e in entries if not e.get("trashed_at") and (REPLAYS_DIR / e["rel_path"]).is_file()]
     if category in ("majsoul", "puzzle", "play"):
         kept = [e for e in kept if e.get("category") == category]
     for entry in kept:
@@ -593,7 +619,7 @@ def locked_entry_bytes(entry_id: str):
     """Keep the event source stable through a short review progress commit."""
     with _locked_index():
         entries = _load_index_unlocked()
-        meta = next((e for e in entries if e.get("id") == entry_id), None)
+        meta = next((e for e in entries if not e.get("trashed_at") and e.get("id") == entry_id), None)
         if not meta:
             raise FileNotFoundError("未找到该牌谱记录")
         fpath = REPLAYS_DIR / meta["rel_path"]
@@ -607,13 +633,51 @@ def load_entry_bytes(entry_id: str) -> Tuple[dict, bytes]:
         return payload
 
 
-def delete_entry(entry_id: str) -> bool:
+def matching_archive(raw):
+    """Opening a backup must never replace an existing live match or its POV."""
+    with _locked_index():
+        for e in _load_index_unlocked():
+            if e.get("category") != "majsoul":
+                continue
+            path = REPLAYS_DIR / e["rel_path"]
+            try:
+                if path.stat().st_size != len(raw) or path.read_bytes() != raw:
+                    continue
+            except FileNotFoundError:
+                continue
+            if e.get("trashed_at"):
+                raise UpgradeConflict("该场已在回收站，请恢复原记录。")
+            _fill_scope(e)
+            return e
+
+
+def trash_entries():
+    with _locked_index():
+        return [e for e in _load_index_unlocked() if e.get("trashed_at")]
+
+
+def delete_entry(entry_id: str, expected="") -> bool:
+    return _set_trashed(entry_id, True, expected)
+
+
+def restore_entry(entry_id: str) -> bool:
+    return _set_trashed(entry_id, False)
+
+
+def _set_trashed(entry_id, deleting, expected=""):
+    # The same atomic index owns live and trashed references. Neither a shared
+    # filename nor a cache/progress key is released while a replay is hidden.
     with _locked_index():
         entries = _load_index_unlocked()
-        meta = next((e for e in entries if e.get("id") == entry_id), None)
-        if not meta:
+        meta = next((e for e in entries if e["id"] == entry_id), None)
+        if not meta or bool(meta.get("trashed_at")) == deleting:
             return False
-        entries = [e for e in entries if e.get("id") != entry_id]
+        path = REPLAYS_DIR / meta["rel_path"]
+        if not path.is_file() or (expected and hashlib.sha256(path.read_bytes()).hexdigest() != expected):
+            raise ValueError("原文件缺失或已更换，请刷新后重试。")
+        if deleting:
+            meta["trashed_at"] = int(time.time())
+        else:
+            del meta["trashed_at"]
         _save_index_unlocked(entries)
-        _remove_unused(meta["rel_path"], entries)
-    return True
+        return True

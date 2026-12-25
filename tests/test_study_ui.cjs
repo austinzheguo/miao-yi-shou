@@ -211,7 +211,7 @@ test("reduced game count and a newly empty topic reset filters, and completed re
   const games=ui.games=Array.from({length:6},(_,i)=>({
     id:"game"+i,account_key:"a".repeat(24),source:"majsoul",category:"majsoul",ruleset:"mjsoul",pov_seat:0,
     created_at:i,model_tag:"Miai C 2612",score_version:run("MIAI_SCORE_VERSION"),
-    ledger_version:"ledger-v2",seats:[{seat:0,name:"练习者",rank:1,
+    ledger_version:"ledger-v3",seats:[{seat:0,name:"练习者",rank:1,
       by_topic:{call:{decisions:10,bad_count:1},discard:{decisions:30,bad_count:1}},
       bads:["call","discard"].map((topic,r)=>({topic,study_key:i+topic,round_idx:r+1,q_loss:2}))}]
   }));
@@ -252,7 +252,7 @@ test("review scope reports opportunity denominators, applies snapshots to coachi
   ui.games=Array.from({length:10},(_,i)=>({
     id:"game"+i,ms_uuid:"match-"+(90+i),source:"majsoul",category:"majsoul",ruleset:"mjsoul",
     account_key:key,room_id:12,game_mode:"4p-red-half",pov_seat:1,created_at:epoch+i,
-    model_tag:"Miai C 2612",score_version:run("MIAI_SCORE_VERSION"),ledger_version:"ledger-v2",
+    model_tag:"Miai C 2612",score_version:run("MIAI_SCORE_VERSION"),ledger_version:"ledger-v3",
     seats:[{seat:1,name:"复习者",rank:1,by_topic:{call:{decisions:10,bad_count:i<2?1:0}},
       bads:i<2?[{topic:"call",study_key:i+"call",round_idx:1,q_loss:2}]:[]}]}));
   run('paipuLibEntries=games; ReviewDesk.sync({study_day:"2026-12-17",study_catalogs:[catalog]},0);ReviewDesk.refresh()');

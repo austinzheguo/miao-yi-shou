@@ -150,7 +150,8 @@ def from_ledger(game, ledger):
         turns.append(dict(**({"reaction_dora":d["reaction_dora"]} if verified else {}),
             hand=h,event=e,turn=d["turn"],topic=d["topic"],avoid=d["avoid_four"],
             rank=order.index(seat)+1,margin=margin,open=d["melds"][seat],threats=len(state.accepted),
-            sh=d["shanten"],actual=d["actual_pos"],best=0,options=opts,delayed=delayed,bad=d["is_bad"]))
+            sh=d["shanten"],actual=d["actual_pos"],best=0,options=opts,delayed=bool(delayed or d.get("pending_teacher")),
+            bad=d["is_bad"] and not d.get("pending_teacher")))
     return dict(turns=turns,hands=[dict(label=r["label"],ben=r["ben"]) for r in ledger["rounds"]])
 
 

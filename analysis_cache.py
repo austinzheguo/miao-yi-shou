@@ -24,7 +24,7 @@ import paipu_store
 import review_paipu
 from board_utils import _hand_to_136
 from mahjong_engine import MiaiModel, Q_BAD_MIN, Q_BEST_MAX, SCORE_SCALE, is_near_best, mjai_to_deaka
-from move_scoring import SCORE_VERSION
+from move_scoring import SCORE_VERSION, verified_decisions
 from replay_settlement import LEDGER_VERSION
 from review_topics import PublicTable, TOPICS
 
@@ -221,6 +221,7 @@ def _bad_identity(row, indexed=False):
 
 def _verify(entry, decisions):
     seat = _seat(entry)
+    decisions = verified_decisions(decisions)
     indexed = {_bad_identity(b, True) for b in seat["bads"]}
     seen = [_bad_identity(row) for row in decisions if row["is_bad"]]
     if (len(decisions) != seat["decisions"] or set(seen) != indexed or len(seen) != len(indexed)

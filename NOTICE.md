@@ -1,6 +1,6 @@
 # Source and licenses / 来源与许可 / 原作とライセンス
 
-喵之一手 is an independent, unofficial adaptation of **魂天道场**. Release 5.12.0 uses Miai C 2612.
+喵之一手 is an independent, unofficial adaptation of **魂天道场**. Release 5.13.0 uses Miai C 2612.
 
 | Component | Source and terms |
 | --- | --- |

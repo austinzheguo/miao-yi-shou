@@ -151,5 +151,5 @@ def mistakes(ledger, seat, hand=None):
     return [dict(step=d["step"], round_idx=d["round_idx"], ev_idx=d["ev_idx"],
                  turn=d["turn"], actual=d["actual_label"], best=d["best_label"],
                  actual_idx=d["actual_idx"], q_loss=d["q_loss"])
-            for s, d in ledger if seat == s and d["is_bad"]
+            for s, d in ledger if seat == s and d["is_bad"] and not d.get("pending_teacher")
             and (hand is None or hand == d["round_idx"])]

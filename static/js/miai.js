@@ -5,11 +5,11 @@ const MiaiReview=(()=>{
   const esc=x=>paipuHtml(String(x??""));
   const count=x=>x.toLocaleString("zh-CN");
   const rate=(n,d)=>d?(100*n/d).toFixed(1)+"%":"—";
-  const prob=p=>p<.0001?"<0.01%":p>.9999?">99.99%":(100*p).toFixed(p<.01?2:1)+"%";
-  const gap=x=>x>0&&x<.005?"<0.01":x.toFixed(2);
+  const prob=p=>p<.0001?"<0.01%":p>=.00995&&p<.01?"<1%":p>.9999?">99.99%":(100*p).toFixed(p<.01?2:1)+"%";
+  const gap=x=>x>0&&x<.005?"<0.01":x>=.395&&x<.4?"<0.40":x>=.995&&x<1?"<1.00":x.toFixed(2);
   const topics={all:"全部",first:"第一声",call:"全部鸣牌",riichi:"立直",pressure:"受压攻守",avoid:"终盘避四",discard:"普通何切"};
   const names={...topics,win:"和牌",kan:"杠牌",special:"特殊动作"};
-  const filters={low:"恶手",mid:"可改进",near:"近似首选",hit:"命中首选",all:"全部决策"};
+  const filters={low:"明显分歧",mid:"可改进",near:"近似首选",hit:"命中首选",all:"全部决策"};
   const pattern=/^#miai(?:\/([0-9a-f]{12})\/([1-9]\d{0,2})\/([1-9]\d{0,3}))?$/;
   const hasTarget=()=>pattern.test(location.hash);
   const opt=(r,i)=>r.options[i], m=r=>opt(r,r.best), a=r=>opt(r,r.actual);
@@ -194,11 +194,15 @@ const MiaiReview=(()=>{
       return `<option value="${esc(g.ref)}" ${game===g.ref?"selected":""} ${missing?"disabled":""}>${esc(g.at)}${missing?" · "+esc(issue):""}</option>`;
     }).join("");
   }
+  function summarize(pool){
+    const strict=pool.filter(r=>grade(r)!=="pending");
+    const counts=Object.fromEntries(Object.keys(filters).map(k=>[k,k==="all"?pool.length:strict.filter(r=>accepts(r,k)).length]));
+    return {strict,counts};
+  }
   function draw(){
     const selected=rows.filter(r=>!game||r.g.ref===game);
-    const pool=selected.filter(r=>inTopic(r,topic)),strict=pool.filter(r=>!r.delayed);
-    const cc=k=>strict.filter(r=>accepts(r,k)).length;
-    const ready=games.filter(g=>g.data),counts=Object.fromEntries(Object.keys(filters).map(k=>[k,k==="all"?pool.length:cc(k)]));
+    const pool=selected.filter(r=>inTopic(r,topic)),{strict,counts}=summarize(pool);
+    const ready=games.filter(g=>g.data);
     // Keep explicit grade selections, even for empty topics and games.
     shown=pool.filter(r=>accepts(r,filter));
     if(focus)page=Math.max(0,Math.floor(shown.findIndex(r=>r.key===focus)/pageSize));
@@ -207,9 +211,9 @@ const MiaiReview=(()=>{
       ${game&&selected.length?card("当前牌谱","1 <i>场</i>",esc(selected[0].g.at)):card("最近玉南",ready.length+" <i>/ "+games.length+" 场</i>",date)}
       ${card("已核对",count(strict.length)+" <i>手</i>",`另有 ${pool.length-strict.length} 手时点待核`)}
       ${card("首选命中率",rate(counts.hit,strict.length),`近似首选 ${count(counts.near)} 手`)}
-      ${card("恶手率",rate(counts.low,strict.length),`可改进率 ${rate(counts.mid,strict.length)}`)}
+      ${card("明显分歧率",rate(counts.low,strict.length),`可改进率 ${rate(counts.mid,strict.length)}`)}
       </div>
-      <nav aria-label="选择专项">${Object.entries(topics).map(([k,n])=>`<button type="button" data-mi="topic" data-kind="${k}" aria-pressed="${topic===k}">${n}<small>${count(selected.filter(r=>inTopic(r,k)&&!r.delayed).length)}</small></button>`).join("")}</nav>
+      <nav aria-label="选择专项">${Object.entries(topics).map(([k,n])=>`<button type="button" data-mi="topic" data-kind="${k}" aria-pressed="${topic===k}">${n}<small>${count(selected.filter(r=>inTopic(r,k)&&grade(r)!=="pending").length)}</small></button>`).join("")}</nav>
       <p class="mi-fact">${fact(strict)}</p>
       <div class="mi-controls">
       <div class="mi-grade-tabs" role="group" aria-label="操作评价">${["low","mid"].map(k=>`<button type="button" data-mi="grade" data-grade="${k}" aria-pressed="${filter===k}">${filters[k]} <b>${count(counts[k])}</b></button>`).join("")}</div>
@@ -218,11 +222,11 @@ const MiaiReview=(()=>{
       ${btn("reset","清除筛选")}
       ${btn("batch","批量精算",true,!shown.some(r=>accepts(r,"low")))}${btn("queue","精算队列")}
       </div>
-      <div class="mi-mix" role="status">${filter==="low"?"恶手 · 非首选动作，模型权重低于 1%。权重反映选牌偏好，与放铳率、和牌率无关。":filter==="mid"?"可改进 · 非首选动作权重至少 1%，训练差达到 0.40。单独练习，不计入恶手复习。":"按原局时间排序，待核动作不参与评分。"}${topic==="all"?"":"点「何切」独立作答，点「讲解」对照实战与首选。"}</div>
+      <div class="mi-mix" role="status">${filter==="low"?"明显分歧 · 非首选动作，模型权重低于 1%。权重反映选牌偏好，与放铳率、和牌率无关。":filter==="mid"?"可改进 · 非首选动作权重至少 1%，训练差达到 0.40。单独练习，不计入明显分歧复习。":"按原局时间排序，待核动作不参与评分。"}${topic==="all"?"":"点「何切」独立作答，点「讲解」对照实战与首选。"}</div>
       <section class="mi-list"></section>
       <details class="mi-notes"><summary>判定口径与数据说明</summary>
       <p>复盘以避四为目标。首选沿用 Mikiri 的第一候选，策略权重合并同色同牌的手切与摸切，保留赤五、鸣牌用牌及立直宣言差异。权重表示模型对动作的偏好，不代表和牌率。</p>
-      <p>实战动作与首选不同且权重低于 1% 时计为恶手。其他非首选动作的训练差达到 0.40 计为可改进，低于 0.40 计为近似首选。采用原始数值判定，显示值可能四舍五入。训练差不等于失点。</p>
+      <p>实战动作与首选不同且权重低于 1% 时计为明显分歧。其他非首选动作的训练差达到 0.40 计为可改进，低于 0.40 计为近似首选。采用原始数值判定，显示值可能四舍五入。训练差不等于失点。</p>
       <p>第一声指自己尚未开门时每次可鸣机会。受压指对手已立直或至少两副露时的普通舍牌。杠后出牌时公开的新指示牌计入他家的响应。时点不明的记录仅展示，不参与评分。</p>
       <p>Miai Mahjong by nanomena · riichi.miai.moe · 仅分析本机已结束的牌谱。</p></details>`;
     drawPage();
@@ -347,6 +351,6 @@ const MiaiReview=(()=>{
     }
   }
   function resume(){ /* Keep the review page and its scroll position. */ }
-  return {open,hasTarget,resume,inTopic,accepts,category,mkKey};
+  return {open,hasTarget,resume,inTopic,accepts,category,mkKey,summarize,prob,gap,rate};
 })();
 if(typeof module==="object"&&module.exports)module.exports=MiaiReview;

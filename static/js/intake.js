@@ -162,7 +162,7 @@ const ReplayIntake = (() => {
         <span class="ri-index">#${i}</span>
         <div><b>${esc(r.at.slice(5,16))}</b><small>起家${"东南西北"[r.seat]} · ${esc(r.uuid.slice(-8))}</small></div>
         <div><strong class="${r.rank===4?"ri-warn":""}">${r.rank||"—"} 位</strong>　${fmt(r.score)}<small>三四位差 ${fmt(r.gap)}</small></div>
-        <div>${r.status==="ready"?`<strong>${r.turns} 次选择</strong><small>${r.hands} 局 · ${r.primary?"Miai C":"历史"} ${r.bad} 次明显分歧</small>`:r.status==="pending"?"待分析":"待补谱"}</div>
+        <div>${r.status==="ready"?`<strong>${r.turns} 次有效选择 · 待核 ${r.pending_count??0}</strong><small>${r.hands} 局 · ${r.primary?"Miai C":"历史"} ${r.bad} 次明显分歧</small>`:r.status==="pending"?"待分析":"待补谱"}</div>
         <div class="ri-row">${r.entry_id?`${r.status==="ready"?btn("turns","逐巡",i,"ri-main"):""}${btn("south","南场",i)}${btn("review","盲练",i)}`:
           `<a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer" data-replay>看回放 ↗</a>${btn("copy","复制链接",i)}`}</div>
       </div>`;

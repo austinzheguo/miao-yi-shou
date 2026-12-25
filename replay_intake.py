@@ -1,6 +1,8 @@
 """Local-only completion queue for August's Jade South replay catalog."""
 from __future__ import annotations
 
+from move_scoring import decision_counts
+
 import csv
 from datetime import datetime, timezone, timedelta
 import gzip
@@ -79,9 +81,8 @@ def _snapshot():
     for row in rows:
         val = ledgers.get(row.get("entry_id"))
         if val:
-            row.update(status="ready", hands=len(val["rounds"]), turns=len(val["decisions"]),
-                       primary=val.get("primary"),bad=sum(d["is_bad"] for d in val["decisions"]
-                                                       if not d.get("pending_teacher")))
+            row.update(status="ready", hands=len(val["rounds"]), primary=val.get("primary"),
+                       **decision_counts(val["decisions"]))
     _priorities(rows)
     # Resolve saved #intake bookmarks without moving old decisions back into
     # this week's training pool or the exported 200-game sample.

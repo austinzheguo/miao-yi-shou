@@ -5,7 +5,7 @@ import re
 
 from board_utils import seats_by_rank
 
-LEDGER_VERSION = "ledger-v2"
+LEDGER_VERSION = "ledger-v3"
 
 
 def by_seat(rows, *, ordered=False):

@@ -24,7 +24,7 @@ from board_utils import seats_by_rank
 import coach_records
 import paipu_store
 from mahjong_engine import MiaiModel, Q_BAD_MIN
-from move_scoring import SCORE_VERSION
+from move_scoring import SCORE_VERSION, verified_decisions
 from replay_settlement import LEDGER_VERSION
 import study_catalog
 
@@ -272,10 +272,11 @@ def _summary(slot, cache, room, projected=None):
     if cache["pov_seat"] != pov or not hands or not isinstance(rows, list):
         raise ValueError("wrong seat or incomplete analysis")
     seat = next((s for s in slot.entry.get("seats", ()) if s.get("seat") == pov), {})
+    rows = verified_decisions(rows)
     if seat.get("decisions") != len(rows) or seat.get("bad_count") != sum(d["is_bad"] for d in rows):
         raise ValueError("archive changed after scoring")
     if projected and projected.get("primary"):
-        rows=[r for r in projected["decisions"] if r.get("primary")]
+        rows=[r for r in projected["decisions"] if r.get("primary") and not r.get("pending_teacher")]
     by_hand = {r["round_idx"]: r for r in hands}
     if len(by_hand) != len(hands):
         raise ValueError("duplicate hand")

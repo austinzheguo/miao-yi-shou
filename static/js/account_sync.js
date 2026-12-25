@@ -155,7 +155,7 @@ const AccountSync=(()=>{
       return `<article class="as-game" data-state="${r.status}">
         <div><b>${esc(r.at.slice(0,16))}</b><small>${rooms[doc.room]}　起家${"东南西北"[r.seat]}</small></div>
         <div><b>${r.rank} 位</b><small>${fmt(r.score)} 点</small></div>
-        <div><b>${ready?fmt(r.turns)+" 次选择":labels[r.status]}</b><small>${ready?r.hands+" 局 · "+(r.primary?"Miai C ":"Miai C ")+r.bad+" 次明显分歧":r.status==="missing"?"只有清单":r.status==="conflict"?"已保留原记录":"可离线继续"}</small></div>
+        <div><b>${ready?fmt(r.turns)+" 次有效选择 · 待核 "+fmt(r.pending_count??0):labels[r.status]}</b><small>${ready?r.hands+" 局 · "+(r.primary?"Miai C ":"Miai C ")+r.bad+" 次明显分歧":r.status==="missing"?"只有清单":r.status==="conflict"?"已保留原记录":"可离线继续"}</small></div>
         <div>${ready?`<button type="button" data-a="turns" data-index="${r.index}" aria-label="${esc(r.at)} 逐巡">逐巡 <span aria-hidden="true">›</span></button>`:""}</div>
       </article>`;
     }).join("")||`<div class="as-empty">${doc.rows.length?"没有符合这个状态的对局。":"本机暂无该房间的清单。登录同步后会显示可读取的对局。"}</div>`;
