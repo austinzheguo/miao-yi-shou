@@ -6,6 +6,8 @@ A local four-player riichi mahjong trainer. Practice discard decisions, take ove
 
 ![A turn-nine defense problem from the included practice game](docs/screenshots/puzzle.png)
 
+In **v5.12.0**, play an East-only or East–South match against three bots. Switch between competitive and guided play without restarting. Tile sounds and Japanese calls have separate controls. Completed matches are saved locally. Open **牌谱 → 全局 → 整场回放** to [replay a decision](docs/screenshots/replay.jpg) or jump to a marked mistake.
+
 ## Windows setup
 
 1. Check for **Windows x64, 64-bit Python 3.12 and an NVIDIA GPU with [compute capability](https://developer.nvidia.com/cuda/gpus) 8.0 or higher**. The driver must support PyTorch with CUDA 12.8. Install [Python](https://www.python.org/downloads/windows/) with the launcher or add it to PATH.

@@ -3,6 +3,7 @@ let paipuLibFilter = "all";
 let paipuLibEntries = [];
 let paipuLibExpandedId = null;
 let paipuLibSeatByEntry = Object.create(null);
+let paipuLibGrade = "low";
 let paipuPendingRefreshOnFocus = false;
 const MIAI_REVIEW_MODEL = "Miai C 2612";
 const paipuRescoring = new Set();
@@ -38,17 +39,33 @@ function replayLuckLabel(seat, compact = false) {
   return compact ? `${n}<span class="pl-luck-tag"> · ${tag}</span>` : `${n} · ${tag}`;
 }
 
-function renderScorePair(seat, current, lead) {
+// The two grades stay separate, including in archived play. No rounded-rate subtraction.
+function libraryGrades(seat,lead,disabled="",expanded=false) {
+  const slot=Number(seat.seat);
+  const chip=(kind,n,text)=>{
+    if(!Number.isInteger(n)||n<0)return "";
+    const what=kind==="low"?"非首选且权重低于 1%":"非首选、权重至少 1%，训练差达到 0.40";
+    const label=`${text} ${paipuHtml(n)}`;
+    const action=lead?"lead":"grade-list";
+    const ref=lead?` data-ref="${paipuHtml(lead.ref)}" aria-haspopup="dialog"`:"";
+    const pressed=expanded&&!lead?` aria-pressed="${paipuLibGrade===kind}"`:"";
+    return `<button type="button" class="pl-grade pl-${kind}" data-action="${action}" data-seat="${slot}" data-filter="${kind}"${ref}${pressed} ${n?disabled:"disabled"} title="${what}${n?" · 点击查看对应巡目、何切和讲解":""}">${label}${n?'<i aria-hidden="true">›</i>':""}</button>`;
+  };
+  const low=lead?.bad??seat.bad_count,mid=lead?.mid??seat.improvements?.length;
+  const prior=mid==null?'<small class="pl-grade-na" title="旧存档没有逐巡保存这些动作，无法还原对应巡目。">可改进 · 未存</small>':"";
+  return `<div class="pl-grades">${chip("low",low,"恶手")}${chip("mid",mid,"可改进")}${prior}</div>`;
+}
+
+function renderScorePair(seat, current, lead, disabled="",expanded=false) {
   // The turn counts supplement the archived seat scores. A hit rate is not a play score.
   const stats = lead ? `<div class="pl-turn-counts">
     <span title="命中首选的手数 / 已核对的决策数">首选 ${paipuHtml(lead.hit)}/${paipuHtml(lead.count)}</span>
-    <span>恶手 ${paipuHtml(lead.bad)} 手</span>
     ${lead.waiting ? `<span class="pl-pending">待核 ${paipuHtml(lead.waiting)} 手</span>` : ""}
   </div>` : "";
   return `<div class="pl-score-pair">
     <span title="${current ? PRACTICE_HELP : "沿用旧版存档评分"}">操作分 <b>${formatPracticeScore(seat.overall_play)}</b>${current ? "" : "（旧算法）"}</span>
     <span title="${replayLuckLabel(seat)}　按配牌、摸牌及和牌等情况估算，独立于操作分">运气分 <b>${replayLuckLabel(seat, true)}</b></span>
-    ${stats}
+    ${stats}${current&&Number.isInteger(seat.seat)?libraryGrades(seat,lead,disabled,expanded):""}
   </div>`;
 }
 
@@ -67,8 +84,8 @@ function categoryReport(groups) {
     rows.join("")+'</tbody></table><small>按实际动作分类。立直与宣言切牌合计一手，能鸣而不鸣计入跳过。样本少时优先看具体错题。总分由全部有效决策的平均训练差换算。</small></details>';
 }
 
-function renderSeatStats(seat, current, regrade="", live=false, lead=null) {
-  const pair = renderScorePair(seat, current, lead);
+function renderSeatStats(seat, current, regrade="", live=false, lead=null,disabled="") {
+  const pair = renderScorePair(seat, current, lead,disabled,true);
   if (!current) return pair;
   const count = Number.isInteger(seat.decisions) ? seat.decisions : 0;
   if(live)return `<div class="tm-strip"><b>全局复盘</b><span>${count} 手 · 恶手 ${seat.bad_count??0} 手</span></div>
@@ -344,12 +361,25 @@ function handlePaipuClick(event) {
   const entryId = btn.closest("[data-entry-id]").dataset.entryId;
   const { action, seat, index } = btn.dataset;
   switch (action) {
+    case "grade-list":{
+      paipuLibGrade=btn.dataset.filter==="mid"?"mid":"low";
+      paipuLibExpandedId=entryId;
+      setPaipuSeat(entryId,Number(seat));
+      const el=Array.from(document.querySelectorAll("#paipuLibList [data-entry-id]")).find(x=>x.dataset.entryId===entryId);
+      el?.querySelector(".pl-grade-head")?.scrollIntoView({block:"nearest"});
+      return;
+    }
+    case "grade-puzzle":
+      return openSavedMajsoulEntry(entryId,btn.dataset.filter==="mid"?"improvements":"mistakes",Number(seat),Number(index));
+    case "grade-explain":
+      return explainSavedTurn(entryId,Number(seat),Number(index),btn.dataset.filter,btn);
     case "miai-mistakes": return openSavedMajsoulEntry(entryId, "miai_mistakes", Number(seat));
     case "lead": return MiaiReview.open(false,btn.dataset.ref,btn.dataset.filter||"low");
+    case "match-replay": return MatchRoom.replay(entryId);
     case "sequence": return SequenceReview.open(entryId, Number(seat));
     case "south": return SouthTraining.open(entryId, Number(seat));
     case "expand": return togglePaipuExpand(entryId);
-    case "seat": return setPaipuSeat(entryId, Number(seat));
+    case "seat": paipuLibGrade="low"; return setPaipuSeat(entryId, Number(seat));
     case "rescore": return rescorePaipuEntry(entryId);
     case "associate": return associateReport(entryId);
     case "upgrade": return chooseOriginal(entryId);
@@ -386,6 +416,7 @@ function setPaipuLibFilter(cat) {
 }
 
 function togglePaipuExpand(entryId) {
+  paipuLibGrade="low";
   paipuLibExpandedId = (paipuLibExpandedId === entryId) ? null : entryId;
   renderPaipuLibrary();
 }
@@ -452,6 +483,24 @@ async function openSavedDojoEntry(entryId, targetTab) {
   }
 }
 
+async function explainSavedTurn(entryId,seat,item,grade,button){
+  button.disabled=true;
+  const post=async (route,payload)=>{
+    const r=await fetch("/api/"+route,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const v=await r.json();
+    if(!r.ok)throw Error(typeof v.detail==="string"?v.detail:"请刷新牌谱后再试。");
+    return v;
+  };
+  try{
+    const job=await post("paipu/open_majsoul",{entry_id:entryId,pov_seat:seat,item_index:item,
+      mode:grade==="mid"?"improvements":"puzzle"});
+    if(!button.isConnected)return;
+    const p=await post("majsoul_load_turn",{job_id:job.job_id,item_index:0,num_choices:0,explain_only:true});
+    if(button.isConnected&&button.getClientRects().length>0)ReviewLens.fromArchive(p,job.items[0]);
+  }catch(e){showToast("未能加载讲解，"+e.message);}
+  finally{button.disabled=false;}
+}
+
 async function openSavedMajsoulEntry(entryId, mode, povSeat = null, itemIndex = null, origin = null) {
   const ticket = beginSavedPuzzleOpen();
   try {
@@ -475,7 +524,7 @@ async function openSavedMajsoulEntry(entryId, mode, povSeat = null, itemIndex = 
       await loadMajsoulPlayTurn(job.job_id, 0, "original",bad?.study_key);
       return;
     }
-    if(job.live_miai||job.miai_mistakes)job.returnToLibrary=entryId;
+    if(job.live_miai||job.miai_mistakes||job.review_grade)job.returnToLibrary=entryId;
     let start=0;
     if(origin){
       if(!origin.button.closest("dialog[open]")||!origin.button.isConnected)return;
@@ -590,7 +639,9 @@ function renderPaipuLibrary() {
         ? `<button type="button" class="pl-mini-btn sq-launch" data-action="sequence" data-seat="${sObj.seat}" ${disabled} aria-haspopup="dialog" title="按所选视角逐局盲练，不显示后续选择和结算">连续复盘</button>` : "";
       const lead=sObj.seat===e.pov_seat?e.lead:null;
       const leadBtn=(mode,text)=>`<button type="button" class="pl-mini-btn gold" data-action="lead" data-ref="${paipuHtml(lead.ref)}" data-filter="${mode}" ${disabled}>${text}</button>`;
-      const bads = Array.isArray(sObj.bads) ? sObj.bads : [];
+      const mid=!!(isOpen&&!lead&&paipuLibGrade==="mid"&&sObj.improvements?.length);
+      const bads = mid?sObj.improvements:Array.isArray(sObj.bads) ? sObj.bads : [];
+      const filter=mid?"mid":"low";
       let badsHtml = "";
       if (isOpen) {
         const updated = currentReplayLedger(e);
@@ -618,8 +669,9 @@ function renderPaipuLibrary() {
                   <b>${paipuHtml(b.label)} ${paipuHtml(b.turn)}巡</b> ${paipuHtml(b.actual)}→${paipuHtml(b.best)}
                 </span>
                 <span style="color:#f87171;white-space:nowrap;" title="${paipuHtml(rating.tip)}">${scored||live ? "单手分 " : ""}${paipuHtml(rating.text)}</span>
-                <button class="pl-mini-btn gold" data-action="puzzle" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>何切</button>
-                <button class="pl-mini-btn green" data-action="play" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>接管</button>
+                <button class="pl-mini-btn gold" data-action="${current?"grade-puzzle":"puzzle"}" data-filter="${filter}" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>何切</button>
+                ${current?`<button class="pl-mini-btn green" data-action="grade-explain" data-filter="${filter}" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>讲解</button>`:""}
+                ${mid?"":`<button class="pl-mini-btn" data-action="play" data-seat="${Number(sObj.seat)}" data-index="${bi}" ${disabled}>接管</button>`}
               </div>`;
           }).join("")
           : `<div style="font-size:11px;color:#7fa699;padding:4px 2px;">${current && !sObj.decisions ? "该视角暂无可评分的决策" : "该视角本场无恶手"}</div>`;
@@ -633,7 +685,7 @@ function renderPaipuLibrary() {
             "转换牌谱仅重建已知摸牌，未知牌山由本机补全。" + associate + upgrade + "</div>" : "";
         const standing = _isTenhouEntry(e) || _isDojoReviewEntry(e) ? "" :
           `<details class="rk-history" data-seat="${Number(sObj.seat)}"><summary>顺位回顾</summary></details>`;
-        badsHtml = `<div class="pl-bads-box"><div class="sq-times">${paipuHtml(times)}</div>${sourceNote}${rescore}${lead?leadBtn("all","逐巡复盘"):""}<div class="pl-seat-pills">${seatPills}</div>${renderSeatStats(sObj, current, updated && !busy ? button : "",live,lead)}${rows}${standing}</div>`;
+        badsHtml = `<div class="pl-bads-box"><div class="sq-times">${paipuHtml(times)}</div>${sourceNote}${rescore}${lead?leadBtn("all","逐巡复盘"):""}<div class="pl-seat-pills">${seatPills}</div>${renderSeatStats(sObj, current, updated && !busy ? button : "",live,lead,disabled)}${current?`<div class="pl-grade-head pl-${filter}">${mid?"可改进":"恶手"} · ${bads.length} 手</div>`:""}${rows}${standing}</div>`;
       }
       const isTenhou = _isTenhouEntry(e);
       const isDojo = _isDojoReviewEntry(e);
@@ -647,14 +699,15 @@ function renderPaipuLibrary() {
             <span class="pl-row-date${started ? "" : " unknown"}">${paipuHtml(dateLabel)}</span><span class="pl-row-dot">·</span><b>${paipuHtml(e.rank ?? "—")}位 ${paipuHtml(e.score ?? "—")}</b>
           </span>
           <span class="pl-item-btns">
+            ${isDojo && e.source==="dojo" ? `<button type="button" class="pl-mini-btn sq-launch" data-action="match-replay" aria-haspopup="dialog">整场回放</button>` : ""}
             ${sequence}
             ${sequence && e.game_mode==="4p-red-half" ? `<button type="button" class="pl-mini-btn sq-launch" data-action="south" data-seat="${sObj.seat}" ${disabled} aria-haspopup="dialog">南场追分</button>` : ""}
-            ${lead?(lead.bad?`<button type="button" class="pl-mini-btn gold" data-action="miai-mistakes" data-seat="${Number(sObj.seat)}" ${disabled} title="逐手重练本场恶手">错题(${paipuHtml(lead.bad)})</button>`:leadBtn("all","逐巡")):sObj.bad_count > 0 ? `<button class="pl-mini-btn gold" data-action="mistakes" data-seat="${Number(sObj.seat)}" ${disabled}>错题(${paipuHtml(sObj.bad_count)})</button>` : ""}
+            ${lead?(lead.bad?`<button type="button" class="pl-mini-btn gold" data-action="miai-mistakes" data-seat="${Number(sObj.seat)}" ${disabled} title="按原局顺序连续练习恶手">连练恶手</button>`:leadBtn("all","逐巡")):sObj.bad_count > 0 ? `<button class="pl-mini-btn gold" data-action="mistakes" data-seat="${Number(sObj.seat)}" ${disabled}>${current?"连练恶手":"错题("+paipuHtml(sObj.bad_count)+")"}</button>` : ""}
             <button class="pl-mini-btn" data-action="expand">${isOpen ? "收起▴" : "详情▾"}</button>
             ${delBtn}
           </span>
         </div>
-        ${isOpen ? badsHtml : renderScorePair(pov, current, lead)}
+        ${isOpen ? badsHtml : renderScorePair(pov, current, lead,disabled)}
       </div>`;
     }
 

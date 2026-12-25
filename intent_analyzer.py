@@ -489,6 +489,11 @@ def analyze_puzzle_options(
     offset = control.begin(stats, terminal, continuation, base_seed, n_rollouts) if control else 0
     size = max(1, batch_budget() // len(ranked_options))
     fixed = control is not None and control.fixed
+    # An interactive hand can expose the first settled paired world directly.
+    # It stays in the same 200-pair accumulator; durable and terminal jobs keep
+    # their original batching and continuation RNG order.
+    live_hand = (fixed and on_partial is not None and not terminal and n_rollouts == ROLLOUTS
+                 and not control.save and not control.resume)
     # A full hand with reactions/riichi can exceed 95 ticks. Retain a safety
     # limit but never count unresolved games as draws or as zero-point results.
     max_ticks = 256
@@ -501,6 +506,10 @@ def analyze_puzzle_options(
         start_r = offset
         remaining = n_rollouts - (control.valid if fixed else start_r)
         count = min(size, remaining, 2 if start_r == 0 else size)
+        if live_hand and control.valid < 2:
+            # Split the old first batch in two. The second sample joins the
+            # first before we switch back to the normal throughput batch size.
+            count = 1
         if fixed:
             count = min(count, control.budget - start_r)
         end_r = offset = start_r + count

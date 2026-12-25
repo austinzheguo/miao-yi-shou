@@ -8,32 +8,34 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/static/brand/miao-32.png?art=paw5" />
 <link rel="icon" type="image/png" sizes="64x64" href="/static/brand/miao-64.png?art=paw5" />
 <link rel="apple-touch-icon" sizes="180x180" href="/static/brand/miao-180.png?art=paw5" />
-<link rel="stylesheet" href="/static/css/panel.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/table.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/decision.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/shape_review.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/placement.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/study.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/diagnosis.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/coach.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/jade.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/training.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/coach_rollout.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/practice_book.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/sequence.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/intake.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/account_sync.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/practice.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/growth.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/south.css?v=5.10.2" />
+<link rel="stylesheet" href="/static/css/panel.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/table.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/decision.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/shape_review.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/placement.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/study.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/diagnosis.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/coach.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/jade.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/training.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/coach_rollout.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/practice_book.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/sequence.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/intake.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/account_sync.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/practice.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/growth.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/south.css?v=5.12.0" />
 <link rel="stylesheet" href="/static/css/tile_faces.css?art=watercolor5.2" />
-<link rel="stylesheet" href="/static/css/trend.css?v=5.10.2" />
+<link rel="stylesheet" href="/static/css/trend.css?v=5.12.0" />
 <link rel="stylesheet" href="/static/css/teacher.css?v=2612.2" />
-<link rel="stylesheet" href="/static/css/miai.css?v=2612.1" />
+<link rel="stylesheet" href="/static/css/miai.css?v=5.12.0" />
 <link rel="stylesheet" href="/static/css/engines.css?v=2612.3" />
 <link rel="stylesheet" href="/static/css/live_review.css?v=2612.4" />
-<link rel="stylesheet" href="/static/css/lab.css?v=5.10.2" />
-<link rel="stylesheet" href="/static/css/lens.css?v=5.10.2">
+<link rel="stylesheet" href="/static/css/lab.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/lens.css?v=5.12.0">
+<link rel="stylesheet" href="/static/css/guide.css?v=5.12.0" />
+<link rel="stylesheet" href="/static/css/match_room.css?v=5.12.0">
 </head>
 <body>
 
@@ -69,6 +71,7 @@
   <div class="table-col">
     <div class="table-wrap" id="pzTableWrap"></div>
     <div class="table-wrap" id="playTableWrap" style="display:none;"></div>
+    <span id="mrCall" hidden role="status"></span>
   </div>
 
   <!-- Right: Full 100vh Dock Sidebar -->
@@ -80,7 +83,7 @@
           <img class="brand-emblem" src="/static/brand/miao-64.png?art=paw5" width="38" height="38" alt="" draggable="false" />
           <div class="brand-text">
             <span class="brand-title">喵之一手</span>
-            <span id="brandVer">v5.10.2</span>
+            <span id="brandVer">v5.12.0</span>
           </div>
         </div>
         <button type="button" id="faceCompact" class="face-open" aria-haspopup="dialog" aria-controls="faceDialog">牌面</button>
@@ -159,7 +162,7 @@
       <div id="playCfgPop" class="play-cfg-pop">
         <div class="play-cfg-title">对局与三家 AI 难度</div>
         <div class="play-cfg-grid">
-          <label>场次</label>
+          <label for="modeSel">新场</label>
           <select id="modeSel" class="dock-select" onchange="updatePlayCfgSummary()">
             <option value="4p-red-half">南风场 (半庄)</option>
             <option value="4p-red-east">东风场</option>
@@ -181,7 +184,7 @@
         <strong>固定 200 组</strong>
         <button type="button" aria-expanded="false" aria-controls="engineHelp" aria-label="推演说明" id="engineHelpBtn">?</button>
       </div>
-      <div id="engineHelp" hidden>每手固定 200 组有效配对，不限时。Miai C 用同一组牌山比较不同打法，未完整结算的组会补算。小局比较净收支，终局比较四位率。<br>过程中先显示已完成的样本，可以取消或切题。推演不改变何切评分。即使算满 200 组，差距很小时也可能无法区分。</div>
+      <div id="engineHelp" hidden>每手固定 200 组有效配对，不限时。Miai C 用同一组牌山比较不同打法，未完整结算的组会补算。小局比较净收支，终局比较四位率。<br>何切作答后先看即时牌效，首组结算后自动显示收支，按有效组数更新。样本少时波动很大。终局和后台精算满 50 组可展开阶段结果。随时可以取消或切题。推演不改变何切评分。即使算满 200 组，差距很小时也可能无法区分。</div>
       <div id="rolloutNotice" role="status" hidden></div>
       <button type="button" id="trainingLaunch" aria-haspopup="dialog" aria-controls="coachDialog"
               aria-label="训练" onclick="CoachTraining.training()">
@@ -200,6 +203,7 @@
         <div class="pz-step-pill" id="pzStepPill" style="margin-bottom:8px;"></div>
         <div class="pz-scroll-wrap">
           <div class="pz-options" id="pzOptions"></div>
+          <section id="pzQuickResults" aria-label="何切即时估算" hidden></section>
           <div id="pzBookStrip" hidden></div>
           <div id="pzCoach" hidden></div>
           <section id="pzPlacement" class="rk-panel" aria-label="顺位与避四" hidden></section>
@@ -224,6 +228,7 @@
     <!-- Dock Body: Play -->
     <div class="dock-body" id="playSideBody" style="display:none;overflow-y:auto;">
       <div id="msPlayBar" class="ms-play-bar" style="display:none;"></div>
+      <section id="matchRoom" aria-label="全局对战"></section>
       <section id="playPlacement" class="rk-panel" aria-label="顺位与避四" hidden></section>
 
       <div class="side-card collapsible" id="cardUkeire">
@@ -252,7 +257,7 @@
         <span class="fab-sep"></span>
         <button class="fab-reveal" id="playRevealBtn" onclick="togglePlayHiddenHands()" title="随时开关上帝视角查看三家暗牌与点炮红叉">看暗牌</button>
         <button class="fab-amber" onclick="convertPlayToPuzzle()" title="转为当前局面何切并启动推演">转何切</button>
-        <button class="primary fab-primary" onclick="startNewGame()" title="开始一局新的实战对局">开新局</button>
+        <button class="primary fab-primary" onclick="MatchRoom.setup()" aria-haspopup="dialog" title="选择东风或半庄，开始一场新对局">开新场</button>
       </div>
     </div>
 
@@ -268,7 +273,6 @@
       </div>
       <nav class="ri-hub" aria-label="个人牌谱工具">
         <button type="button" id="syncOpen" onclick="AccountSync.open()" aria-haspopup="dialog">雀魂同步</button>
-        <button type="button" onclick="ReplayIntake.open()" aria-haspopup="dialog">补谱与逐巡分析</button>
         <button type="button" onclick="GrowthReport.open()" aria-haspopup="dialog">打法成长报告</button>
         <button type="button" id="trendOpen" onclick="TrendView.open()" aria-haspopup="dialog" aria-controls="trendDialog">
           <svg viewBox="0 0 20 16" width="18" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 14h18M2 10l5-5 4 3 7-6m-5 0h5v5" stroke-linejoin="round"/></svg>图表诊断
@@ -317,41 +321,43 @@
   </section>
 </dialog>
 <dialog id="labDialog" aria-labelledby="labTitle"></dialog>
-<script src="/static/js/precision.js?v=5.10.2"></script>
-<script src="/static/js/lab.js?v=5.10.2"></script>
+<script src="/static/js/precision.js?v=5.12.0"></script>
+<script src="/static/js/lab.js?v=5.12.0"></script>
 <script src="/static/js/teacher.js?v=2612.6"></script>
-<script src="/static/js/engines.js?v=5.10.2"></script>
-<script src="/static/js/live_review.js?v=2612.6"></script>
+<script src="/static/js/engines.js?v=5.12.0"></script>
+<script src="/static/js/live_review.js?v=5.12.0"></script>
 <script src="/static/js/tile_faces.js?art=watercolor5.2"></script>
 <script src="/static/js/table.js?art=watercolor5.2"></script>
-<script src="/static/js/shape_review.js?v=5.10.2"></script>
-<script src="/static/js/decision.js?v=5.10.2"></script>
-<script src="/static/js/rank_points.js?v=5.10.2"></script>
-<script src="/static/js/placement.js?v=5.10.2"></script>
-<script src="/static/js/match_study.js?v=5.10.2"></script>
-<script src="/static/js/rank_panel.js?v=5.10.2"></script>
-<script src="/static/js/play.js?v=2612.6"></script>
-<script src="/static/js/puzzle.js?v=5.10.2"></script>
-<script src="/static/js/paipu_lib.js?v=5.10.2"></script>
-<script src="/static/js/study_plan.js?v=5.10.2"></script>
-<script src="/static/js/study.js?v=5.10.2"></script>
-<script src="/static/js/diagnosis.js?v=5.10.2"></script>
-<script src="/static/js/coach_rollout.js?v=5.10.2"></script>
-<script src="/static/js/jade.js?v=5.10.2"></script>
-<script src="/static/js/training.js?v=5.10.2"></script>
-<script src="/static/js/coach.js?v=5.10.2"></script>
-<script src="/static/js/practice_book.js?v=5.10.2"></script>
+<script src="/static/js/shape_review.js?v=5.12.0"></script>
+<script src="/static/js/decision.js?v=5.12.0"></script>
+<script src="/static/js/rank_points.js?v=5.12.0"></script>
+<script src="/static/js/placement.js?v=5.12.0"></script>
+<script src="/static/js/match_study.js?v=5.12.0"></script>
+<script src="/static/js/rank_panel.js?v=5.12.0"></script>
+<script src="/static/js/match_room.js?v=5.12.0"></script>
+<script src="/static/js/play.js?v=5.12.0"></script>
+<script src="/static/js/puzzle.js?v=5.12.0"></script>
+<script src="/static/js/paipu_lib.js?v=5.12.0"></script>
+<script src="/static/js/study_plan.js?v=5.12.0"></script>
+<script src="/static/js/study.js?v=5.12.0"></script>
+<script src="/static/js/diagnosis.js?v=5.12.0"></script>
+<script src="/static/js/coach_rollout.js?v=5.12.0"></script>
+<script src="/static/js/jade.js?v=5.12.0"></script>
+<script src="/static/js/training.js?v=5.12.0"></script>
+<script src="/static/js/thinking.js?v=5.12.0"></script>
+<script src="/static/js/coach.js?v=5.12.0"></script>
+<script src="/static/js/practice_book.js?v=5.12.0"></script>
 <dialog id="miaiDialog" aria-labelledby="miaiTitle"></dialog>
-<script src="/static/js/miai.js?v=5.10.2"></script>
-<script src="/static/js/sequence.js?v=5.10.2"></script>
-<script src="/static/js/south.js?v=5.10.2"></script>
+<script src="/static/js/miai.js?v=5.12.0"></script>
+<script src="/static/js/sequence.js?v=5.12.0"></script>
+<script src="/static/js/south.js?v=5.12.0"></script>
 <dialog id="trendDialog" aria-labelledby="trendTitle"></dialog>
-<script src="/static/js/trend_stats.js?v=5.10.2"></script>
-<script src="/static/js/trend_view.js?v=5.10.2"></script>
-<script src="/static/js/growth.js?v=5.10.2"></script>
-<script src="/static/js/intake.js?v=5.10.2"></script>
-<script src="/static/js/account_sync.js?v=5.10.2"></script>
-<script src="/static/js/lens.js?v=5.10.2"></script>
-<script src="/static/js/app.js?v=5.10.2"></script>
+<script src="/static/js/trend_stats.js?v=5.12.0"></script>
+<script src="/static/js/trend_view.js?v=5.12.0"></script>
+<script src="/static/js/growth.js?v=5.12.0"></script>
+<script src="/static/js/intake.js?v=5.12.0"></script>
+<script src="/static/js/account_sync.js?v=5.12.0"></script>
+<script src="/static/js/lens.js?v=5.12.0"></script>
+<script src="/static/js/app.js?v=5.12.0"></script>
 </body>
 </html>

@@ -122,6 +122,7 @@ const MatchStudy = (() => {
       const cmp=comparison(pair,table,celestial);
       html+='<p>'+profileName+' · '+(a.ruleset==="mjsoul"?"雀魂规则":"天凤规则")+' · '+(busy && job.key===key?"已完成":"有效")+' '+n+' 组'+
         (a.n_attempted>n?' · 排除 '+(a.n_attempted-n)+' 组':'')+'</p>';
+      const start=html.length;
       if (cmp) {
         const row=(o,r,value)=>'<tr><th>'+name(o)+'</th><td>'+pct(r.counts[0]+r.counts[1],n)+'</td>'+
           '<td class="rk-fall">'+pct(r.counts[3],n)+'</td><td>'+signed(value,precision)+'</td></tr>';
@@ -134,6 +135,7 @@ const MatchStudy = (() => {
         if(n<40 || cmp.onlyA+cmp.onlyB<10 || cmp.se===0 || Math.abs(cmp.delta)<2*cmp.se)
           html+='<p class="rk-warn">样本有限或差异不够稳定，暂不据此判断优劣。</p>';
       } else html+='<p>暂无成对完成的终局样本。</p>';
+      if(cmp&&typeof Precision!=="undefined")html=html.slice(0,start)+Precision.stage(n,html.slice(start),"match");
     }
     return html+'<small>两种打法共用同批局面，四家按 '+modelName(busy?job.model:policy())+' 首选继续到整场结束，含连庄与延长。'+
       (mode==="original"?"固定这手的三家暗牌。":"从公开信息估计暗牌。")+samplingNote(pz.board,mode)+

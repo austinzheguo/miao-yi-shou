@@ -30,7 +30,7 @@ def south_four(draw, scores):
     return env
 
 
-def analyze(env, options, *, take_ron=False, perspective="original", n=1, on_partial=None):
+def analyze(env, options, *, take_ron=False, perspective="original", n=1, on_partial=None, control=None):
     # Use real legal actions and settlements with deterministic non-Miai
     # continuation play. If ron is disabled all players simply draw/discard.
     def choose(state, _seat, _mode, legal):
@@ -49,7 +49,7 @@ def analyze(env, options, *, take_ron=False, perspective="original", n=1, on_par
     with patch("miai_policy.Policy",return_value=model), patch("miai_policy.batch_budget",return_value=20), patch("intent_analyzer.MiaiModel.get", return_value=model), \
             patch("intent_analyzer.random.randint", return_value=3422):
         return analyze_puzzle_options(env, events, 3, board, options, n_rollouts=n,
-                                      perspective=perspective, on_partial=on_partial)
+                                      perspective=perspective, on_partial=on_partial, control=control)
 
 
 class RankRolloutTests(unittest.TestCase):
@@ -62,6 +62,23 @@ class RankRolloutTests(unittest.TestCase):
         self.assertEqual([rows[k]["mean_delta"] for k in [31, 131]], [1000, 0])
         self.assertEqual(rows[31]["placement"], {"counts": [0, 0, 4, 0], "paired": {"131": [0, 4]}})
         self.assertEqual(rows[131]["placement"], {"counts": [0, 0, 0, 4], "paired": {"31": [4, 0]}})
+
+    def test_first_pair_and_full_200_match_uninterrupted_batch(self):
+        from rollout_control import Pilot, ROLLOUTS
+        def run(callback):
+            env = south_four("N", [31000, 25600, 15000, 27400])
+            choices = [{"action_idx": 30, "mjai_type": "dahai", "pai": "N"},
+                       {"action_idx": 130, "mjai_type": "reach", "pai": "N"}]
+            return analyze(env, choices, n=ROLLOUTS, take_ron=True, on_partial=callback,
+                           control=Pilot(fixed=True))
+        seen = []
+        live = run(lambda rows, k, limit: seen.append((k, limit, rows)))
+        self.assertEqual([k for k, _, _ in seen[:2]], [1, 2])
+        for k, limit, rows in seen:
+            self.assertEqual(limit, 200)
+            self.assertEqual([r["n_rollouts"] for r in rows.values()], [k, k])
+        self.assertEqual(live, run(None))
+        self.assertEqual([r["n_rollouts"] for r in live.values()], [200, 200])
 
     def test_double_ron_changes_rank_only_after_second_payment(self):
         # After paying one 8,000 ron the dealer would still beat seat 2.

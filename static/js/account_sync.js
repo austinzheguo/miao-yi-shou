@@ -22,7 +22,7 @@ const AccountSync=(()=>{
       init.body=JSON.stringify(payload);
     }
     const res=await fetch("/api/account-sync/"+path,init);
-    if(res.status===404)throw Error("当前服务尚未升级。请重新双击桌面的「喵之一手」，在 v5.6 窗口打开雀魂同步。");
+    if(res.status===404)throw Error("当前服务尚未升级。请重新双击桌面的「喵之一手」，在新版窗口打开雀魂同步。");
     const d=await res.json();
     if(!res.ok)throw Error(typeof d.detail==="string"?d.detail:"本机请求失败，请刷新后重试。");
     return d;
@@ -64,6 +64,7 @@ const AccountSync=(()=>{
           <select id="as-filter" aria-label="复盘状态"><option value="all">全部状态</option>
             <option value="ready">已复盘</option><option value="missing">待取谱</option><option value="pending">待本机复盘</option><option value="conflict">需核对</option></select>
           <span id="as-count"></span><span class="as-fill"></span>
+          <button type="button" data-a="files" id="as-files" aria-haspopup="dialog">玉南导入与导出</button>
           <button data-a="refresh" id="as-refresh" type="button">刷新本机</button>
         </div>
         <div id="as-list" tabindex="0" aria-label="同步对局，按开局时间倒序"></div>
@@ -98,6 +99,7 @@ const AccountSync=(()=>{
     const running=!!job?.running, locked=busy||running;
     $("room").disabled=$("limit").disabled=locked;
     $("refresh").disabled=busy;
+    $("files").disabled=locked;
     $("server").hidden=running;
     $("pause").hidden=!running;
     $("pause").disabled=busy||!!job?.stopping;
@@ -208,6 +210,14 @@ const AccountSync=(()=>{
     const a=b.dataset.a;
     if(a==="close"){dialog.close();return;}
     if(a==="refresh")return refresh(true);
+    if(a==="files"){
+      if(job?.running||busy)return;
+      await ReplayIntake.open();
+      document.getElementById("intakeDialog")?.addEventListener("close",()=>{
+        if(dialog.open&&!busy)refresh(true);
+      },{once:true});
+      return;
+    }
     if(a==="restore"){
       $("room").value=job.room;$("limit").value=job.limit;page=1;$("filter").value="all";
       return refresh();

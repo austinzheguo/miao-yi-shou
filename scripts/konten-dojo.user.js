@@ -4,7 +4,7 @@
 // @name:zh-TW   喵之一手 · 雀魂復盤
 // @name:zh-HK   喵之一手 · 雀魂復盤
 // @namespace    https://github.com/iqichen/konten-dojo
-// @version      5.10.2.1
+// @version      5.12.0.0
 // @homepageURL  http://127.0.0.1:8765/
 // @updateURL    http://127.0.0.1:8765/konten-dojo.user.js
 // @downloadURL  http://127.0.0.1:8765/konten-dojo.user.js
@@ -32,7 +32,7 @@
 
   const PAGE_WIN = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
   // Stable identity upgrades the installed copy in place. Only loopback supplies releases.
-  const VERSION = '5.10.2.1';
+  const VERSION = '5.12.0.0';
   const DOJO_URL = 'http://127.0.0.1:8765';
   const MAX_RAW_QUEUE = 120;
 

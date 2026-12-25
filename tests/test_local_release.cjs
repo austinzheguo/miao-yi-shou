@@ -46,11 +46,13 @@ test('replay scores stay visible alongside turn counts and follow the selected s
     id:'sample', category:'majsoul', source:'majsoul', model_tag:'Miai C 2612',
     score_version:vm.runInContext('MIAI_SCORE_VERSION',ui), pov_seat:3, overall_play:55.1,
     seats:[{seat:0,overall_play:64,overall_luck:87},{seat:3,overall_play:55.1,overall_luck:72}],
-    lead:{ref:'123456789abc',hit:133,count:199,bad:30,waiting:1},
+    lead:{ref:'123456789abc',hit:133,count:199,bad:30,mid:26,waiting:1},
   };
   const checkPov=()=>{
     assert.match(list.innerHTML,/操作分 <b>55\.1<\/b>[\s\S]*运气分 <b>72[\s\S]*平常/);
-    assert.match(list.innerHTML,/首选 133\/199[\s\S]*恶手 30 手[\s\S]*待核 1 手/);
+    assert.match(list.innerHTML,/首选 133\/199[\s\S]*待核 1 手/);
+    assert.match(list.innerHTML,/class="pl-grade pl-low" data-action="lead" data-seat="3" data-filter="low" data-ref="123456789abc"[^>]*>恶手 30</);
+    assert.match(list.innerHTML,/class="pl-grade pl-mid" data-action="lead" data-seat="3" data-filter="mid" data-ref="123456789abc"[^>]*>可改进 26</);
     assert.equal((list.innerHTML.match(/class="pl-score-pair"/g)||[]).length,1);
     assert.doesNotMatch(list.innerHTML,/Miai C/);
   };
@@ -62,7 +64,8 @@ test('replay scores stay visible alongside turn counts and follow the selected s
   assert.match(list.innerHTML,/data-action="lead"/);
   ui.setPaipuSeat('sample',0);
   assert.match(list.innerHTML,/操作分 <b>64\.0<\/b>[\s\S]*运气分 <b>87[\s\S]*好调/);
-  assert.doesNotMatch(list.innerHTML,/pl-turn-counts/);
+  assert.doesNotMatch(list.innerHTML,/pl-turn-counts|可改进 26|恶手 30/);
+  assert.match(list.innerHTML,/可改进 · 未存/);
   ui.togglePaipuExpand('sample');
   checkPov();
   ui.sample.lead=null;

@@ -6,6 +6,8 @@
 
 ![東一局の第9巡。対面のリーチに対して現物がない局面](docs/screenshots/puzzle.png)
 
+**v5.12.0** では、AI 3 人を相手に東風戦や半荘戦を打てます。対局中でも「対战」と「教学」を切り替えられ、打牌音と日本語の発声は個別に設定できます。終局時に牌譜が自動保存されます。「牌谱 → 全局 → 整场回放」で[対局を再生](docs/screenshots/replay.jpg)し、気になる判断の直前まで戻れます。
+
 ## Windows での導入
 
 1. **Windows x64、64 ビット版 [Python 3.12](https://www.python.org/downloads/windows/)、[Compute Capability](https://developer.nvidia.com/cuda/gpus) 8.0 以上の NVIDIA GPU** を用意します。CUDA 12.8 版 PyTorch に対応するドライバーが必要です。Python Launcher を有効にするか、Python を PATH に追加してください。

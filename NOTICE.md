@@ -1,6 +1,6 @@
 # Source and licenses / 来源与许可 / 原作とライセンス
 
-喵之一手 is an independent, unofficial adaptation of **魂天道场**. Release 5.10.2 uses Miai C 2612.
+喵之一手 is an independent, unofficial adaptation of **魂天道场**. Release 5.12.0 uses Miai C 2612.
 
 | Component | Source and terms |
 | --- | --- |
@@ -11,6 +11,10 @@
 ## Artwork
 
 The paw icon and porcelain sheet use artwork supplied for this edition. The optional Duobaota face set uses a small set of glyph outlines from Aa颜真卿多宝塔碑 (非商业使用), © 2023 HanMeiHutong (XiaMen) Technology Co., Ltd. See [glyph credits](scripts/sumi_duobaota.mjs). The font archive and font file are not included. The MIT license for the application code does not grant additional rights to these assets.
+
+## Table audio
+
+The tile sounds and Japanese action calls in `static/audio/table/` were generated with OpenAI Sound for this edition. The application plays the bundled WAV clips locally.
 
 ## Replay sources
 

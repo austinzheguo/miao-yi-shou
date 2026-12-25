@@ -1,0 +1,110 @@
+/* The same live session can be studied or played with assistance hidden. */
+body[data-table-mode="match"] :is(#playPlacement,#cardUkeire,#cardHint,#playStatsPill,#playStatsPop,
+  #undoPlayBtn,#playRevealBtn,#shantenBadge,#fabPlay .fab-sep,#fabPlay .fab-amber),
+body[data-table-mode="study"] .mr-standings,
+#matchReplay [hidden], #mrCall[hidden], #playTableWrap[style*="display: none"] + #mrCall {
+  display:none!important;
+}
+#matchRoom {flex:none; color:#deedea; font-size:13px; line-height:1.5; font-variant-numeric:tabular-nums}
+.mr-flex {display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0}
+.mr-options {display:grid; grid-template-columns:1fr 1fr; padding:3px; gap:4px;
+  border-radius:10px; background:#0b1b2ae6; border:1px solid #355365}
+.mr-options button, .mr-btn, .mr-dialog select {
+  min-height:32px; padding:5px 12px; white-space:nowrap; line-height:1.45; font-size:13px;
+  border-radius:7px; background:#193547; color:#dcf3f1; border:1px solid #466275; cursor:pointer;
+}
+.mr-options button {background:none; border:1px solid transparent; font-weight:bold; color:#9eb9c8}
+.mr-btn:hover:not(:disabled),.mr-options button:hover {border-color:#78cbba; color:#fff}
+.mr-options button[aria-pressed="true"],.mr-btn[aria-pressed="true"] {
+  color:#c5fff0; background:linear-gradient(165deg,#265c58,#214e51); border-color:#448e83}
+.mr-dialog .mr-primary,.mr-dialog .mr-primary:hover:not(:disabled) {
+  font-weight:bold; background:linear-gradient(#ffe5aa,#e5b76b); color:#301e0f; border-color:#f8d48f;
+}
+.mr-btn:disabled {opacity:.45;cursor:default}
+#mrTip {font-size:12px; margin:8px 4px; color:#aac8d3}
+.mr-standings {margin-top:12px; padding:14px 12px 10px; border:1px solid #38596a; border-radius:13px;
+  background:linear-gradient(150deg,#18484a,#10293a 75%); box-shadow:0 4px 15px #09151a33}
+.mr-standings strong, .mr-dialog header strong, #mrHeading {font-size:16px;color:#ffda92}
+#mrCounter,.mr-foot {font-size:12px; color:#add7d1}
+#mrRanks {margin:12px 0}
+.mr-rank {display:grid;grid-template-columns:34px 1fr 32px 1fr 1fr;align-items:center;
+  padding:10px 8px; border-bottom:1px solid #bfd3dd1a; white-space:nowrap}
+.mr-rank b {color:#a4b9c8;font-size:12px}
+.mr-rank strong {text-align:right;color:#fff; font-size:15px}
+.mr-rank span:last-child {text-align:right;color:#afc6cd;font-size:12px}
+.mr-rank small {color:#ffac97; font-weight:bold}
+.mr-rank.me {background:#2e615e;border-radius:6px;box-shadow:inset 3px 0 #81e2be}
+.mr-rank.me :is(b,strong,span:last-child) {color:#b7ffe5}
+.mr-foot .mr-btn {font-size:12px;background:transparent;border:0;color:#aaf1df;padding:3px 5px}
+.mr-audio {padding:11px 6px; margin-top:6px}
+#mrVolume,#mrStep {flex:1;min-width:48px; height:20px;cursor:pointer;accent-color:#79dcca}
+#mrLevel {min-width:36px;text-align:right;color:#bcd7dc}
+#mrCall {position:absolute;top:20%;left:50%;transform:translateX(-50%);z-index:20;
+  border-radius:12px; pointer-events:none; padding:8px 24px; border:1px solid #efc988;
+  font-size:clamp(16px,1.5vw,26px);font-weight:bold;color:#ffe7ac;background:#102335f2;box-shadow:0 6px 32px #00121c99}
+.mr-saved {margin-top:14px; color:#95ead1;display:flex;justify-content:center;align-items:center; gap:12px}
+.mr-warn {color:#f9d28a}
+#modalContent .modal-footer {flex-wrap:wrap}
+dialog.mr-dialog {margin:auto;position:fixed;inset:0;box-sizing:border-box;color:#dcf3ef;line-height:1.45;
+  background:linear-gradient(155deg,#18394a,#0c1d2b);border:1px solid #69818b;box-shadow:0 14px 60px #0008;
+  border-radius:16px;padding:18px;font-size:14px;color-scheme:dark}
+dialog.mr-dialog::backdrop {background:#020b14c9}
+#matchSetup {width:min(90vw,400px);max-height:94dvh;padding:22px}
+#matchSetup .mr-config {display:grid;grid-template-columns:60px 1fr;gap:10px;
+  align-items:center; margin:14px 0 18px; color:#b6ced4}
+#mrWarning {color:#edd2a2;line-height:1.7;font-size:13px;margin:5px 0 18px}
+#mrStart {min-width:120px}
+#matchReplay[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto; gap:10px;
+  width:97vw; height:96dvh; max-width:97vw; max-height:96dvh; padding:14px 18px; overflow:auto}
+#matchReplay header {justify-content:flex-start; flex-wrap:wrap}
+#matchReplay header label {margin-left:auto; cursor:pointer}
+#mrBoard {min-height:0; min-width:0}
+#mrProgress {display:grid;place-content:center;gap:10px}
+#mrActionBar {font-size:20px;font-weight:bold;color:#ffdfa6}
+#mrWrap .corner-back {display:none}
+#mrIndex {min-width:74px;font-variant-numeric:tabular-nums;color:#b2ced5;text-align:right}
+#mrControls {margin:0;border:0;padding:0}
+.mr-notes b {white-space:nowrap;font-size:13px}
+#mrMarks {flex:1;display:flex;gap:6px; overflow:auto;scrollbar-width:thin; padding:3px;color:#a9c4ce;font-size:13px}
+#mrMarks .mr-btn {font-size:12px; padding:4px 9px;min-height:28px}
+#mrMarks .low {color:#ffb5aa; background:#532f37; border-color:#955058}
+#mrMarks .mid {color:#ffdd95; background:#443b2d; border-color:#7f6a48}
+#mrMarks [aria-current=true] {outline:2px solid #fff; outline-offset:1px}
+#mrWhy:empty {display:none}
+#matchReplay #mrStep {width:auto}
+@media(max-width:820px),(max-height:610px) {
+  #matchReplay[open] {padding:8px;gap:5px}
+  .mr-dialog .mr-flex {gap:5px}
+  .mr-dialog .mr-btn, .mr-dialog select {padding:4px 7px;min-height:27px;font-size:12px}
+  #matchReplay header strong,.mr-notes b {display:none}
+  #mrControls {flex-wrap:wrap}
+}
+
+#matchRoom .mr-columns {color:#9fc1c8;font-size:11px;margin-top:12px;padding-block:5px}
+.mr-columns span:nth-child(4) {text-align:right}
+#mrRanks {margin-top:0}
+#mrMarks {position:relative}
+#mrTrail {padding:4px 0 10px;font-size:12px;color:#bddad9}
+#mrTrail span {float:right;color:#9ebac5}
+#mrRecent {display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+#mrRecent>div {display:grid;justify-items:center;gap:5px;align-items:center;
+  grid-template-rows:auto 40px; background:#091f2b94; border:1px solid #49707955;border-radius:7px;padding:5px 2px}
+#mrRecent>div.latest {background:#27515a; border-color:#7dcebe}
+#mrRecent small {font-size:11px;color:#d2e8ea}
+#mrRecent b {font-size:13px;color:#ffda92}
+#mrRecent .tile {width:27px;height:37px;pointer-events:none}
+@media(max-height:710px) {
+  #mrTrail {display:none}
+  .mr-rank {padding-block:6px}
+}
+
+/* Waiting to call is still a decision. Keep the whole hand legible. */
+#playTableWrap .hand-tiles:not(:has(.playable)) .tile.lg.disabled {opacity:.94;cursor:default}
+#playTableWrap .act-btn {min-height:46px; min-width:90px}
+
+.mr-channels {padding:2px 6px 8px;flex-wrap:wrap}
+.mr-channels label,#matchReplay header label {cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.mr-channels input,#matchReplay header input {margin:0;accent-color:#70d4ba;width:15px;height:15px}
+#mrDemo {background:#132c3b;color:#cdede4;border:1px solid #476774;border-radius:7px;padding:5px 7px;font-size:12px}
+#matchReplay header label.mr-speech {margin-left:4px}
+#mrOld {padding:6px}

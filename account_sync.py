@@ -75,7 +75,7 @@ def checkpoint():
     return None
 
 
-def catalog(room, incoming=None):
+def catalog(room, incoming=None, *, entries=None, cursor=False):
     path = history_path(room)
     original = study_catalog.load()
     if original.get("study_catalog_error"):
@@ -99,6 +99,8 @@ def catalog(room, incoming=None):
         checked = int(time.time())
         data = dict(room=room, account=ACCOUNT, checked=checked, records=merge(previous, incoming))
         atomic(path, json.dumps(data, separators=(",", ":")).encode())
+    if room == 12 and not cursor:
+        records = study_catalog.combine(records, entries)
     return records, checked
 
 
@@ -270,7 +272,7 @@ class Manager:
                 self.update(current="")
 
     def online(self, room, limit, source, tasks, known):
-        base, _ = catalog(room)
+        base, _ = catalog(room, cursor=True)
         # For a covered window stop paging only on a full metadata match with
         # its newest known game. Unlimited history always requests every page.
         anchor = base[0] if source == "server" and limit and len(base) >= limit else None

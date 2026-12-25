@@ -157,7 +157,8 @@ const ReviewLens=(()=>{
  function preview(o){
   const a=s.p.analysis?.[o.action_idx];
   if(s.source||!a||!a.n_rollouts||!Number.isFinite(a.mean_delta)||s.p._legacyScores)return "";
-  return `<small class="lx-preview">原题推演 ${Number(a.n_rollouts)} 组　和 ${Number(a.wins)}　铳 ${Number(a.deal_ins)}　净点 ${sign(a.mean_delta)}</small>`;
+  const text=`<small class="lx-preview">原题推演 ${Number(a.n_rollouts)} 组　和 ${Number(a.wins)}　铳 ${Number(a.deal_ins)}　净点 ${sign(a.mean_delta)}</small>`;
+  return typeof Precision==="undefined"?text:Precision.stage(a.n_rollouts,text,"preview");
  }
  function why(){
   const {o:a,best:b,high,p}=s;
@@ -309,6 +310,8 @@ const ReviewLens=(()=>{
    const head=(j.state==="ready"&&e?.n<200?"历史 · ":"")+(j.info.trial?"试切 "+esc(j.info.actual)+" · ":"")+(hand?"小局":"终局")+" · "+(e?.n||0)+" / "+j.info.limit+" 组";
    if(j.state!=="ready"||!c)return `<p>${head}　${j.state==="failed"?"需在队列重试":paused?"已暂停":"已入队，等待空闲计算"}</p>`;
    const stat=v=>hand?`和 ${v.wins}　铳 ${v.deal_ins}　净点 ${sign(v.mean_delta)}`:`四位率 ${(v.counts[3]/e.n*100).toFixed(1)}%`;
+   if(e.n<200&&typeof Precision!=="undefined")return `<div class="lx-run"><b>${head}</b>${Precision.stage(e.n,
+     `<span>${j.info.trial?"试切":"实战"}　${stat(j.result.moves[1])}<br>首选　${stat(j.result.moves[0])}</span>`,"lens")}</div>`;
    return `<div class="lx-run"><b>${head}　${hand?"净点差 ":"四位率改善 "}${sign(c.mean)}${hand?" 点":" 个百分点"}</b>
    <span>${j.info.trial?"试切":"实战"}　${stat(j.result.moves[1])}<br>首选　${stat(j.result.moves[0])}</span><small>标准误 ${c.se??"—"} · ${c.clear?"达到程序区分阈值":"尚未达到区分阈值"}${hand&&c.mean<0&&e.n>=32?" · 策略首选净点较低，建议复核":""}</small></div>`;
   };
@@ -356,5 +359,12 @@ const ReviewLens=(()=>{
   if(!errors.length)return "";
   return `<div class="lx-group"><span>本组待复盘</span>${errors.map(q=>`<button type="button" data-ct="tab-${q.i}">第 ${q.i+1} 题 · ${esc(tags[q.tag])}</button>`).join("")}</div>`;
  }
- return {button,bind,fromSource,summary};
+ function fromArchive(p,it){
+  const played=p?.all_legal?.find(o=>o.is_actual);
+  if(!played||played.label!==it.actual||p.all_legal[0].label!==it.best)
+   throw Error("动作与原评分未能对应，请重新核对该巡。");
+  const current=begin(null);
+  mount(current,{...p,turn:it.turn},played);
+ }
+ return {button,bind,fromSource,fromArchive,summary};
 })();

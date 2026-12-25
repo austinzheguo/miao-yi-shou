@@ -175,7 +175,7 @@ def record(key: str, verdict: str, *, token: str | None = None, source: bytes | 
         return row, True
 
 
-def mint(key: str, puzzle: dict, *, source: bytes | None = None) -> str:
+def mint(key: str, puzzle: dict, *, source: bytes | None = None, verified_digest=None) -> str:
     """Snapshot concrete legal actions on the server before handing out a puzzle."""
     _check_key(key)
     legal = puzzle.get("all_legal") if isinstance(puzzle, dict) else None
@@ -195,7 +195,9 @@ def mint(key: str, puzzle: dict, *, source: bytes | None = None) -> str:
     if not all(math.isfinite(gap) for gap in gaps.values()):
         raise ValueError("复习候选评价差无效")
     token = secrets.token_urlsafe(32)
-    digest = hashlib.sha256(source).digest() if source is not None else None
+    digest = hashlib.sha256(source).digest() if source is not None else verified_digest
+    if digest is not None and (type(digest) is not bytes or len(digest) != 32):
+        raise ValueError("原谱身份无法核对")
     with _TOKEN_LOCK:
         _tokens[token] = (_today(), time.monotonic() + _TOKEN_TTL, key, gaps, digest)
         while len(_tokens) > _TOKEN_LIMIT:

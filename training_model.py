@@ -74,17 +74,30 @@ def archive(entry, digest, records=None):
         return {}
 
 
+def turn_grade(row):
+    """Use original probabilities and policy loss, never percentages rounded for display."""
+    if row.get("delayed"):
+        return "pending"
+    if row["actual"] == row["best"]:
+        return "hit"
+    played = row["options"][row["actual"]]
+    if played["prob"] < .01:
+        return "low"
+    gap = played.get("gap")
+    if gap is None:
+        gap = loss(played["prob"], row["options"][row["best"]]["prob"])
+    return "near" if gap < Q_BEST_MAX else "mid"
+
+
 @lru_cache(maxsize=280)
 def _summary(key, modified, size):
     doc=engine.read(key)
     if not doc:
         return None
     turns=doc["turns"]
-    verified=[r for r in turns if not r.get("delayed")]
-    return dict(model=TAG,count=len(verified),
-                hit=sum(r["actual"]==r["best"] for r in verified),
-                bad=sum(r["options"][r["actual"]]["prob"]<.01 for r in verified),
-                waiting=len(turns)-len(verified))
+    grades=Counter(turn_grade(r) for r in turns)
+    return dict(model=TAG, count=len(turns)-grades["pending"], hit=grades["hit"],
+                bad=grades["low"], mid=grades["mid"], near=grades["near"], waiting=grades["pending"])
 
 
 def summary(entry, records):

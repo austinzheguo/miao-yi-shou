@@ -32,7 +32,7 @@ const GrowthReport = (() => {
   const date=t=>clock(t).slice(0,10);
   const period=p=>p.n?date(p.oldest)+" 至 "+date(p.newest):"暂无对局";
   const avg=p=>p.known?(p.ranks.reduce((s,n,i)=>s+(i+1)*n,0)/p.known).toFixed(2):"—";
-  const cutMode=x=>x.kind==="catalog"?"目录快照":"本机开局";
+  const cutMode=x=>x.kind==="rolling"?"最新同步与本机原谱":x.kind==="catalog"?"目录快照":"本机开局";
   const scopeLabel=x=>x.name+" · "+x.suffix+" · "+x.room+" · "+cutMode(x);
   const current=d=>d.scopes.find(x=>x.id===d.scope);
   const fraction=(a,b)=>b?pair(a,b)+" · "+pct(a,b):"—";
@@ -150,14 +150,14 @@ const GrowthReport = (() => {
     const notReady=[["missing","缺谱"],["pending","待分析"],["outdated","需重评"],["invalid","需核验"]]
       .filter(([key])=>z[key]).map(([key,name])=>name+" "+z[key]).join(" · ");
     const id=d.scope.replace(/-catalog$/,"-local");
-    const local=k.kind==="catalog"&&d.scopes.some(s=>s.id===id);
+    const local=k.kind==="rolling"&&d.scopes.some(s=>s.id===id);
     return `<section class="gr-coverage">
       <div><div class="gr-caption">${cutMode(k)}${k.date?" · 截至 "+esc(k.date):""}　${period(p)}（UTC+8）</div>
         <b>逐巡已分析 ${pair(p.ready,p.n)} 场 · ${coverage}</b>
         <span class="gr-muted">${notReady?"　"+notReady:""}</span>
         <div class="gr-strip" role="img" aria-label="逐巡覆盖 ${coverage}"><i style="width:${coverage}"></i></div>
         <small>${warning}${p.ready&&p.ready<p.n?" 已入库样本可能偏向某些顺位。":""}</small></div>
-      <div class="gr-actions">${local?button("local","看本机开局"):""}${d.course?button("intake","补谱与分析",!p.ready):""}</div>
+      <div class="gr-actions">${local?button("local","看本机开局"):""}${d.course?button("intake","雀魂同步",!p.ready):""}</div>
       </section>`;
   }
   function headline(d){
@@ -263,7 +263,7 @@ const GrowthReport = (() => {
       <div><span>选课</span>${Object.values(phases).map(p=>"<span>"+p+"</span>").join("")}</div>
       ${rows}
       <p class="gr-why">${esc(transfer(key,d.training[key],metric))}</p>
-      <p class="gr-caption">上表包含本机该课全部同版记录。实战只取所选范围，在首次练习日前后各取最近 30 场，按本机日期排除当天。未补录的场次保留空缺。练后变化不能直接归因于训练。</p>`}
+      <p class="gr-caption">上表合并当前评分版本的两周计划、加练和专项。计划末两天首次出现的题列入同类新题。历史作答仍可在训练记录查看。实战只取所选范围，在首次练习日前后各取最近 30 场，按本机日期排除当天。未补录的场次保留空缺。练后变化不能直接归因于训练。</p>`}
       <footer class="gr-actions">${button("course","进入专项与盲测")}${units.includes(key)?button("fresh","练同类新题",true):""}</footer>
       </section>`;
   }
@@ -275,12 +275,12 @@ const GrowthReport = (() => {
         <small>${clock(item.start)} 开局</small>
         <div class="gr-actions">${Number.isInteger(item.event)?button("event-"+i,"重打此手",true):""}${button("replay-"+i,"重练本局")}${south(key)?button("south-"+i,"南场追分"):""}</div></div>`).join("");
     return `<section class="gr-practice"><h3>回到实战 <small>${topics[key][0]}</small></h3>
-      ${contrast?`<p class="gr-caption">盲练另从玉南目录近 200 场已分析的实战中抽取，不受本页场次选择影响。</p>
+      ${contrast?`<p class="gr-caption">盲练从最新玉南近 200 场已分析的实战中抽取，不受本页场次选择影响。</p>
         ${button("contrast",contrast+"对照盲练",true)}`:""}
       ${items.length?`<p>${topics[key][2]}</p>${picks}
       <p class="gr-caption">每场至多一局，${metric==="first"?"只取首次机会就有明显分歧的判断":"只取该局首次明显分歧"}。${key==="riichi"||key==="call"?"尽量覆盖两种方向。":""}重练本局会按原谱推进。</p>`:
       `<p>${metric==="first"&&d.total.scenes[key].bad_hands?"首次机会未见明显分歧。切换到「整局有无」查看后来才出现的分歧。":"暂无可回看的同类明显分歧，可查看其他判断。"}</p>
-        ${d.course&&d.total.ready<d.total.n?button("intake","查看补谱与分析"):""}`}
+        ${d.course&&d.total.ready<d.total.n?button("intake","查看雀魂同步"):""}`}
       </section>`;
   }
   const rule=d=>`Miai C 已核对 ${d.primary_games||0} 场。实战动作权重低于 1% 计为明显分歧，跳过翻宝牌时点待核的选择。模型权重不能换算为失点。`;
@@ -339,7 +339,7 @@ const GrowthReport = (() => {
       lines.push("","重打提示 · "+guide(k,s,metric));
     }
     if(d.course){
-      lines.push("","## 本机专项对照","",d.training_error||"累计妙手 / 作答。仅按所选实战核对首次练习日前后各最近 30 场，排除当天，不能据此推断因果。");
+      lines.push("","## 本机专项对照","",d.training_error||"同版计划、加练和专项的累计妙手 / 作答。仅按所选实战核对首次练习日前后各最近 30 场，排除当天，不能据此推断因果。");
       if(!d.training_error)for(const k of units){
         const t=d.training[k]||{};
         lines.push("","### "+topics[k][0],"",Object.keys(phases).map(x=>phases[x]+" "+(t[x]?.n?pair(t[x].good,t[x].n):"—")).join(" · "),"",transfer(k,d.training[k],metric));
@@ -440,7 +440,7 @@ const GrowthReport = (() => {
     try{
       if(act==="intake"){
         if(document.getElementById("intakeDialog")?.open)return dialog.close();
-        return await ReplayIntake.open();
+        return AccountSync.open();
       }
       if(!data)return;
       if(act==="export")return save();

@@ -156,3 +156,5 @@
   .td-legend label{margin-left:0}
   .td-links span{width:100%}
 }
+
+@media(min-width:650px){.td-numbers.td-personal{grid-template-columns:repeat(3,minmax(0,1fr))}}

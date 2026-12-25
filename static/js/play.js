@@ -1,4 +1,5 @@
 let playShowHiddenHands = false;
+const matchOnly = () => typeof MatchRoom !== "undefined" && MatchRoom.competitive();
 const BOT_SPEED_KEY = "kd_bot_speed_ms";
 const BOT_SPEED_MIN = 200;
 const BOT_SPEED_MAX = 3000;
@@ -57,13 +58,14 @@ async function fetchPlayFullReview(matchUid) {
   playFullReviewError = null;
   playFullReviewLoading = true;
   try {
-    const res = await fetch("/api/review_current_play", { method: "POST", headers: playHeaders() });
+    const res = await fetch("/api/review_current_play" + (gState?.table_archive ? "" : "?retry_archive=true"), { method: "POST", headers: playHeaders() });
     const d = await res.json().catch(() => ({}));
     if (playFullReviewUid !== matchUid) return;
     if (!res.ok) {
       playFullReviewError = d.detail || `复盘失败 (HTTP ${res.status})`;
     } else {
       playFullReviewData = d;
+      if (d.archived_id && gState?.game_over?.match_uid === matchUid) gState.table_archive = d.archived_id;
       if (typeof refreshPaipuLibrary === "function") {
         refreshPaipuLibrary();
       }
@@ -190,7 +192,7 @@ function togglePlayPanel(key) {
 }
 
 function previewUkeire(pai) {
-  if (!playPanels.ukeire) return;
+  if (matchOnly() || !playPanels.ukeire) return;
   hoveredPlayPai = pai;
   renderUkeirePanel();
 }
@@ -267,6 +269,8 @@ function renderHintPanel() {
 
 function render() {
   if (!gState) return;
+  if (typeof MatchRoom !== "undefined") MatchRoom.sync(gState);
+  if (matchOnly()) playShowHiddenHands = false;
   if (gState.model_tag) modelTagStr = gState.model_tag;
   document.getElementById("modeSel").value = gState.game_mode;
   document.getElementById("diff1").value = gState.difficulties[0];
@@ -278,7 +282,7 @@ function render() {
   const canWin = legal.some(a => a.kind === "tsumo" || a.kind === "ron");
   const revealHands = (playShowHiddenHands && gState.hidden_hands) ? gState.hidden_hands : null;
   renderSharedTable("", gState, gState.shanten, gState.waits, gState.at_furiten, canWin, revealHands);
-  if (typeof RankPanel !== "undefined") RankPanel.play(gState);
+  if (!matchOnly() && typeof RankPanel !== "undefined") RankPanel.play(gState);
   syncRevealHandsBtn("playRevealBtn", !!gState.hidden_hands, playShowHiddenHands);
 
   const discards = legal.filter(a => a.kind === "discard");
@@ -286,7 +290,7 @@ function render() {
 
   // Highlight the top discard only when the suggestion panel is expanded.
   let hintPai = null;
-  if (playPanels.hint && gState.hint && gState.hint.available && gState.hint.top && gState.hint.top[0]) {
+  if (!matchOnly() && playPanels.hint && gState.hint && gState.hint.available && gState.hint.top && gState.hint.top[0]) {
     const m = gState.hint.top[0].mjai;
     if (m && (m.type === "dahai" || gState.hint.declaring && m.type === "reach")) hintPai = m.pai;
   }
@@ -329,9 +333,10 @@ function render() {
     };
     nonDiscard.sort((a, b) => (kindOrder[a.kind] ?? 50) - (kindOrder[b.kind] ?? 50));
     const ponCount = nonDiscard.filter(a => a.kind === "pon").length;
-    const fmtCallTile = (p) => p && p.endsWith("r")
-      ? `<span style="color:#fde68a;">赤${p.slice(0, -1)}</span>`
-      : (Z_CN[p] || p || "");
+    const fmtCallTile = p => {
+      const text = decisionReview.tileName(p);
+      return p?.endsWith("r") ? `<span style="color:#fde68a;">${text}</span>` : text;
+    };
     const fmtConsume = (arr) => (arr || []).map(fmtCallTile).join("+");
 
     bar.classList.add("has-actions");
@@ -355,9 +360,11 @@ function render() {
   // Render right sidebar panels
   const undoBtn = document.getElementById("undoPlayBtn");
   if (undoBtn) undoBtn.disabled = busy || !gState.can_undo;
-  renderHintPanel();
-  renderLiveEvalPanel();
-  renderUkeirePanel();
+  if (!matchOnly()) {
+    renderHintPanel();
+    renderLiveEvalPanel();
+    renderUkeirePanel();
+  }
 
   // Modals
   const modalBg = document.getElementById("summaryModal");
@@ -421,8 +428,13 @@ function render() {
     }
     body += `</table>`;
     if (rt?.decisions) body += PlayReview.round(rt);
+    if (r.game_over) {
+      body += gState.table_archive
+        ? `<div class="mr-saved">已自动保存至「牌谱 → 全局」<button class="mr-btn" onclick="MatchRoom.replay(gState.table_archive)">整场回放</button></div>`
+        : `<div class="mr-saved mr-warn">尚未存谱，查看终局排名时会重新尝试。</div>`;
+    }
     body += `<div class="modal-footer">
-      ${gState.can_undo ? `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="undoPlayMove()">悔棋重打</button>` : ""}
+      ${!matchOnly() && gState.can_undo ? `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="undoPlayMove()">悔棋重打</button>` : ""}
       <button class="primary" style="padding:8px 20px;font-size:14px;" onclick="nextRound()">${r.game_over ? "查看终局排名" : "继续下一局 →"}</button>
     </div>`;
     modalEl.innerHTML = body;
@@ -466,7 +478,7 @@ function render() {
 
     if (playFullReviewLoading) {
       body += `<div class="win-box" style="font-size:12px;border-color:rgba(56,189,248,0.35);color:#93c5fd;">
-        正在自动生成四家深度复盘与错题本并归档至牌谱库…
+        ${gState.table_archive ? "已自动保存，正在读取四家复盘…" : "正在生成四家复盘并保存至牌谱库…"}
       </div>`;
     } else if (playFullReviewError) {
       body += `<div class="win-box" style="font-size:12px;border-color:rgba(248,113,113,0.35);color:#fca5a5;">
@@ -490,10 +502,12 @@ function render() {
     } else if (archivedId && povRec?.bad_moves>0) {
       footerBtns += `<button class="lv-retry" onclick="openPlayReviewMistakes('${archivedId}', ${povSeat})">错题何切（${povRec.bad_moves}）</button>`;
     }
+    if (rev && !archivedId) footerBtns += `<button class="mr-btn" onclick="retryPlayReview()">重试保存</button>`;
     if (archivedId) {
+      footerBtns += `<button class="mr-btn" onclick="MatchRoom.replay(playFullReviewData.archived_id)">整场回放</button>`;
       footerBtns += `<button class="dock-ghost-btn" style="padding:8px 16px;font-size:13px;" onclick="openPlayReviewInPaipu('${archivedId}')">在牌谱中查看详情</button>`;
     }
-    footerBtns += `<button class="primary" style="padding:8px 20px;font-size:14px;" onclick="startNewGame()">再来一盘</button>`;
+    footerBtns += `<button class="primary" style="padding:8px 20px;font-size:14px;" onclick="MatchRoom.setup()">再来一场</button>`;
     body += `<div class="modal-footer">${footerBtns}</div>`;
     modalEl.innerHTML = body;
     modalBg.classList.add("show");
@@ -511,7 +525,7 @@ async function afterStateUpdate() {
   }
   if (
     gState &&
-    playPanels.hint &&
+    !matchOnly() && playPanels.hint &&
     !gState.pending_round_summary &&
     !gState.game_over &&
     gState.legal_actions &&
@@ -606,14 +620,26 @@ async function playRequest(path, body) {
     busy = false;
     for (const el of selectors) el.disabled = false;
   }
+  if (ok && typeof MatchRoom !== "undefined" && (path === "/api/action" || path === "/api/step_bot")) {
+    MatchRoom.play(gState);
+  }
   playBotPaused = !ok && (!synced || path === "/api/step_bot");
   if (!playBotPaused) await afterStateUpdate();
   else render();
   return ok;
 }
 
+// Do not advance a live match behind the library, replay, or setup dialog.
+function resumeMatchBots() {
+  if (botTimer == null && !busy && !playBotPaused && gState?.waiting_for_bots &&
+      !gState.pending_round_summary && !gState.game_over && MatchRoom.canStep()) {
+    botTimer = setTimeout(stepBotOnce, botSpeedMs);
+  }
+}
+
 async function stepBotOnce() {
   botTimer = null;
+  if (typeof MatchRoom !== "undefined" && !MatchRoom.canStep()) return;
   if (busy || !gState?.waiting_for_bots || gState.pending_round_summary || gState.game_over) return;
   await playRequest("/api/step_bot");
 }

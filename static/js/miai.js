@@ -15,6 +15,7 @@ const MiaiReview=(()=>{
   const opt=(r,i)=>r.options[i], m=r=>opt(r,r.best), a=r=>opt(r,r.actual);
   function grade(r){
     if(r.delayed)return "pending";
+    if(["hit","near","mid","low","pending"].includes(r.grade))return r.grade;
     if(r.best===r.actual)return "hit";
     if(a(r)[1]<.01)return "low";
     return a(r)[2]<.4?"near":"mid";
@@ -107,7 +108,7 @@ const MiaiReview=(()=>{
         topic=back.topic;game=back.game;filter=back.filter;
         if(back.expanded)expanded.add(back.key);
       }
-      draw(true);
+      draw();
       if(back){
         const idx=shown.findIndex(r=>r.key===back.key);
         if(idx>=0){
@@ -138,7 +139,7 @@ const MiaiReview=(()=>{
       box.addEventListener("click",click);
       box.addEventListener("change",e=>{
         if(e.target.id==="miGame"){
-          game=e.target.value;filter="all";
+          game=e.target.value;
           if(choices){
             pinned=game;
             resetPage();
@@ -172,7 +173,7 @@ const MiaiReview=(()=>{
     return `<div><small>${label}</small><b>${value}</b><span>${caption}</span></div>`;
   }
   function fact(pool){
-    if(!pool.length)return "当前范围没有可已核实的决策。";
+    if(!pool.length)return "当前范围没有可核实的决策。";
     const n=pred=>pool.filter(pred).length;
     if(["first","call","riichi"].includes(topic)){
       const ri=topic==="riichi", take=o=>ri?o[3]==="reach":o[3]!=="none";
@@ -184,7 +185,7 @@ const MiaiReview=(()=>{
       return `面对立直 ${n(r=>r.threats)} 次 · 实战切全现物 ${n(r=>r.threats&&a(r)[4])} 次 · 首选全现物 ${n(r=>r.threats&&m(r)[4])} 次。非现物仍可能安全。`;
     }
     if(topic==="avoid")return `南四及西入，三四位差不超过 8,000 点。守三 ${n(r=>r.rank===3)} 次 · 追三 ${n(r=>r.rank===4)} 次。与其他主题有交叉。`;
-    return "先重做恶手，再对照实战选择和推荐打法。可按场次和打法筛选。";
+    return "选定牌局和评价后，点「何切」独立作答，或点「讲解」直接对照实战与首选。";
   }
   function gameOptions(){
     return (choices||games).map(g=>{
@@ -193,12 +194,12 @@ const MiaiReview=(()=>{
       return `<option value="${esc(g.ref)}" ${game===g.ref?"selected":""} ${missing?"disabled":""}>${esc(g.at)}${missing?" · "+esc(issue):""}</option>`;
     }).join("");
   }
-  function draw(auto=false){
+  function draw(){
     const selected=rows.filter(r=>!game||r.g.ref===game);
     const pool=selected.filter(r=>inTopic(r,topic)),strict=pool.filter(r=>!r.delayed);
     const cc=k=>strict.filter(r=>accepts(r,k)).length;
     const ready=games.filter(g=>g.data),counts=Object.fromEntries(Object.keys(filters).map(k=>[k,k==="all"?pool.length:cc(k)]));
-    if(auto&&!counts[filter])filter="all";
+    // Keep explicit grade selections, even for empty topics and games.
     shown=pool.filter(r=>accepts(r,filter));
     if(focus)page=Math.max(0,Math.floor(shown.findIndex(r=>r.key===focus)/pageSize));
     const date=ready.length?ready.at(-1).at.slice(0,10)+" 至 "+ready[0].at.slice(0,10):"请先同步玉南原谱";
@@ -206,21 +207,22 @@ const MiaiReview=(()=>{
       ${game&&selected.length?card("当前牌谱","1 <i>场</i>",esc(selected[0].g.at)):card("最近玉南",ready.length+" <i>/ "+games.length+" 场</i>",date)}
       ${card("已核对",count(strict.length)+" <i>手</i>",`另有 ${pool.length-strict.length} 手时点待核`)}
       ${card("首选命中率",rate(counts.hit,strict.length),`近似首选 ${count(counts.near)} 手`)}
-      ${card("恶手率",rate(counts.low,strict.length),`恶手 ${count(counts.low)} 手 · 可改进 ${count(counts.mid)} 手`)}
+      ${card("恶手率",rate(counts.low,strict.length),`可改进率 ${rate(counts.mid,strict.length)}`)}
       </div>
       <nav aria-label="选择专项">${Object.entries(topics).map(([k,n])=>`<button type="button" data-mi="topic" data-kind="${k}" aria-pressed="${topic===k}">${n}<small>${count(selected.filter(r=>inTopic(r,k)&&!r.delayed).length)}</small></button>`).join("")}</nav>
       <p class="mi-fact">${fact(strict)}</p>
       <div class="mi-controls">
-      <label>筛选<select id="miFilter">${opts(Object.fromEntries(Object.keys(filters).map(k=>[k,filters[k]+" · "+count(counts[k])])),filter)}</select></label>
+      <div class="mi-grade-tabs" role="group" aria-label="操作评价">${["low","mid"].map(k=>`<button type="button" data-mi="grade" data-grade="${k}" aria-pressed="${filter===k}">${filters[k]} <b>${count(counts[k])}</b></button>`).join("")}</div>
+      <label class="mi-more"><select id="miFilter" aria-label="其他操作评价">${["low","mid"].includes(filter)?`<option value="${filter}" selected disabled>其他评价</option>`:""}${opts(Object.fromEntries(["all","near","hit"].map(k=>[k,filters[k]+" · "+count(counts[k])])),filter)}</select></label>
       <label>牌局<select id="miGame"><option value="">全部场次 · 最新在前</option>${gameOptions()}</select></label>
       ${btn("reset","清除筛选")}
       ${btn("batch","批量精算",true,!shown.some(r=>accepts(r,"low")))}${btn("queue","精算队列")}
       </div>
-      <div class="mi-mix" role="status">点「错题何切」重做恶手，点「重打本巡」从当时的牌桌继续对局。重练不改变原局评分。</div>
+      <div class="mi-mix" role="status">${filter==="low"?"恶手 · 非首选动作，模型权重低于 1%。权重反映选牌偏好，与放铳率、和牌率无关。":filter==="mid"?"可改进 · 非首选动作权重至少 1%，训练差达到 0.40。单独练习，不计入恶手复习。":"按原局时间排序，待核动作不参与评分。"}${topic==="all"?"":"点「何切」独立作答，点「讲解」对照实战与首选。"}</div>
       <section class="mi-list"></section>
       <details class="mi-notes"><summary>判定口径与数据说明</summary>
       <p>复盘以避四为目标。首选沿用 Mikiri 的第一候选，策略权重合并同色同牌的手切与摸切，保留赤五、鸣牌用牌及立直宣言差异。权重表示模型对动作的偏好，不代表和牌率。</p>
-      <p>实战动作与首选不同且权重低于 1% 时计为恶手。其余非首选动作按训练差分为近似首选和可改进。训练差不等于失点。</p>
+      <p>实战动作与首选不同且权重低于 1% 时计为恶手。其他非首选动作的训练差达到 0.40 计为可改进，低于 0.40 计为近似首选。采用原始数值判定，显示值可能四舍五入。训练差不等于失点。</p>
       <p>第一声指自己尚未开门时每次可鸣机会。受压指对手已立直或至少两副露时的普通舍牌。杠后出牌时公开的新指示牌计入他家的响应。时点不明的记录仅展示，不参与评分。</p>
       <p>Miai Mahjong by nanomena · riichi.miai.moe · 仅分析本机已结束的牌谱。</p></details>`;
     drawPage();
@@ -255,7 +257,7 @@ const MiaiReview=(()=>{
     };
     const table=all=>`<table><thead><tr><th>动作</th><th>权重</th><th>训练差</th><th>切后</th></tr></thead>
       <tbody>${r.options.map((o,i)=>all||important.has(i)?line(o,i):"").join("")}</tbody></table>`;
-    return `<div class="mi-detail">${!r.delayed&&typeof ReviewLens!=="undefined"?btn("lens","为什么 · 试切",true):""}<p>${esc(describe(r))}</p>${table(false)}${accepts(r,"low")?'<p class="lab-cache"></p>'+btn("single","精算本巡"):""}
+    return `<div class="mi-detail"><p>${esc(describe(r))}</p>${table(false)}${accepts(r,"low")?'<p class="lab-cache"></p>'+btn("single","精算本巡"):""}
       ${r.options.length>[...important].filter(i=>i>=0).length?`<details><summary>全部 ${r.options.length} 个候选</summary>${table(true)}</details>`:""}</div>`;
   }
   function drawPage(){
@@ -267,12 +269,12 @@ const MiaiReview=(()=>{
       const see=expanded.has(r.key)||focus===r.key;
       if(see)opened.add(r.key);
       const subtitle=names[r.topic]+(r.avoid?" · 避四":"")+(r.open?" · 已开门":"");
-      return `<article data-pos="${i+begin}" class="${focus===r.key?"mi-focus":""}">
+      const group=grade(r),retry=group==="low"||group==="mid";
+      return `<article data-pos="${i+begin}" data-grade="${group}" class="${focus===r.key?"mi-focus":""}">
         <div class="mi-row"><div><small>${r.g.at}</small><b>${title(r)}</b></div>
-         <div><small>${subtitle}</small>${see?category(r):`${r.rank} 位 · ${r.threats?"他家立直":r.open?r.open+" 副露":"门清"}`}</div>
-         <div class="mi-last">${accepts(r,"low")?btn("retry","错题何切",true):
-           r.last==null?(r.delayed?"待核":r.best===r.actual?"首选":"对照"):(r.last?"旧版命中":"旧版错题")}</div>
-         <div>${!see&&!r.delayed&&typeof ReviewLens!=="undefined"?btn("blind","先试切"):""}${btn("peek",see?"收起":"看解析")}${btn("play",see?"回到牌桌":"重打本巡",!accepts(r,"low"))}</div>
+         <div><small>${subtitle}</small>${r.rank} 位 · ${r.threats?"他家立直":r.open?r.open+" 副露":"门清"}</div>
+         <div class="mi-last"><span class="mi-grade-label">${category(r)}</span>${retry?`<small>训练差 ${gap(a(r)[2])}</small>`:""}</div>
+         <div>${retry?btn("retry",group==="low"?"错题何切":"何切",true):!r.delayed&&typeof ReviewLens!=="undefined"?btn("blind","先试切",true):""}${!r.delayed&&typeof ReviewLens!=="undefined"?btn("lens","讲解"):""}${btn("peek",see?"收起":"候选")}${btn("play","重打本巡")}</div>
         </div>${see?detail(r):""}
       </article>`;
     }).join("")+(pages>1?bar:""):`<p class="mi-empty">${rows.length?"此筛选下暂无题目，可切换到「全部决策」。":"尚无逐巡记录。请先同步雀魂原谱，再点「补算新谱」。"}</p>`);
@@ -292,6 +294,10 @@ const MiaiReview=(()=>{
     if(!b||b.disabled)return;
     const r=shown[Number(b.closest("article")?.dataset.pos)];
     switch(b.dataset.mi){
+      case "grade":
+        filter=b.dataset.grade;resetPage();draw();
+        qs('[data-mi="grade"][aria-pressed="true"]')?.focus({preventScroll:true});
+        return;
       case "blind":if(r&&!r.delayed)ReviewLens.fromSource({entry:r.g.id,digest:r.g.stamp,hand:r.hand,event:r.event},true);return;
       case "lens":if(r&&!r.delayed)ReviewLens.fromSource({entry:r.g.id,digest:r.g.stamp,hand:r.hand,event:r.event});return;
       case "batch":return StudyLab.pick(shown.filter(x=>accepts(x,"low")));
@@ -306,7 +312,7 @@ const MiaiReview=(()=>{
         finally{b.disabled=false;}
         return;
       }
-      case "topic":topic=b.dataset.kind;resetPage();draw(true);qs('[aria-pressed="true"]')?.focus({preventScroll:true});return;
+      case "topic":topic=b.dataset.kind;resetPage();draw();qs('[aria-pressed="true"]')?.focus({preventScroll:true});return;
       case "reset":{
         resetPage();topic="all";game="";filter="all";
         if(choices||pinned&&games.length===1){pinned="";return load();}
@@ -314,14 +320,14 @@ const MiaiReview=(()=>{
       }
       case "prev":case "next":page+=b.dataset.mi==="next"?1:-1;drawPage();qs(".mi-list").scrollIntoView({block:"start"});return;
       case "retry":{
-        if(!r||!accepts(r,"low"))return;
+        if(!r||!["low","mid"].includes(grade(r)))return;
         const row=b.closest("article");
         const back={key:r.key,game,topic,filter,pinned,hand:r.hand,event:r.event,actual:a(r)[0],best:m(r)[0],
           expanded:!!row.querySelector(".mi-detail"),
           offset:row.getBoundingClientRect().top-qs(".mi-body").getBoundingClientRect().top};
         b.disabled=true;
         try{
-          await openSavedMajsoulEntry(r.g.id,"miai_mistakes",r.g.seat,null,{back,button:b});
+          await openSavedMajsoulEntry(r.g.id,grade(r)==="low"?"miai_mistakes":"miai_improve",r.g.seat,null,{back,button:b});
         }catch(err){message(err.message);}
         finally{b.disabled=false;}
         return;
@@ -332,10 +338,10 @@ const MiaiReview=(()=>{
         const parent=b.closest("article");
         if(parent.querySelector(".mi-detail")){
           expanded.delete(r.key);if(focus===r.key)focus="";
-          parent.querySelector(".mi-detail").remove();b.textContent="看解析";
+          parent.querySelector(".mi-detail").remove();b.textContent="候选";
         }else{
           expanded.add(r.key);opened.add(r.key);parent.insertAdjacentHTML("beforeend",detail(r));showCache(parent,r);b.textContent="收起";
-          parent.querySelector('[data-mi="play"]').textContent="回到牌桌";
+
         }
       }
     }

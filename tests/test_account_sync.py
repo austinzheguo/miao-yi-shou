@@ -69,7 +69,8 @@ class Sandbox(unittest.TestCase):
         self.assertEqual(len(sync.snapshot(12,50)[0]["rows"]),50)
         self.assertEqual(len(sync.snapshot(12,200)[0]["rows"]),200)
         self.assertEqual(len(sync.snapshot(12,0)[0]["rows"]),201)
-        self.assertEqual(replay_intake._catalog()["records"][0]["uuid"],sample(1)["uuid"])
+        self.assertEqual(study_catalog.load()["study_catalogs"][0]["records"][0]["uuid"],sample(1)["uuid"])
+        self.assertEqual(replay_intake._catalog()["records"][0]["uuid"],sample(0)["uuid"])
 
     def test_conflicting_duplicates_do_not_replace_history(self):
         sync.catalog(12,[sample()])

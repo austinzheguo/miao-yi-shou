@@ -271,27 +271,31 @@ def _fill_scope(entry):
     entry.update(fields)
 
 
+def turn_item(b, rd):
+    return {
+        "round_idx": b.get("round_idx", rd.get("idx", 0)),
+        "ev_idx": b["ev_idx"],
+        "label": rd.get("label", ""),
+        "turn": b.get("turn", 0),
+        "actual": b.get("actual_label") or "",
+        "best": b.get("best_label") or "",
+        "q_loss": b.get("q_loss"),
+        "actual_idx": b.get("actual_idx"),
+        "kind": "pass" if b.get("actual_idx") == 45 else b.get("kind"),
+        **{key: b[key] for key in ("topic", "avoid_four", "step", "actual_tsumogiri") if key in b},
+    }
+
+
 def _compact_seats(seats):
     # Extract compact per-seat bad_moves summary for instant right-sidebar accordion!
     compact_seats = []
     for s in seats:
         bads_flat = []
-        for rd in s.get("rounds") or []:
-            for b in rd.get("bad_moves") or []:
-                if isinstance(b.get("ev_idx"), int):
-                    bads_flat.append({
-                        "round_idx": b.get("round_idx", rd.get("idx", 0)),
-                        "ev_idx": b["ev_idx"],
-                        "label": rd.get("label", ""),
-                        "turn": b.get("turn", 0),
-                        "actual": b.get("actual_label") or "",
-                        "best": b.get("best_label") or "",
-                        "q_loss": b.get("q_loss"),
-                        "actual_idx": b.get("actual_idx"),
-                        "kind": "pass" if b.get("actual_idx") == 45 else b.get("kind"),
-                        **{key: b[key] for key in ("topic", "avoid_four", "step") if key in b},
-                        **({"actual_tsumogiri": b["actual_tsumogiri"]} if "actual_tsumogiri" in b else {}),
-                    })
+        mids = []
+        rounds = s.get("rounds") or []
+        for rd in rounds:
+            for field, target in (("bad_moves", bads_flat), ("mid_moves", mids)):
+                target.extend(turn_item(b, rd) for b in rd.get(field) or [] if isinstance(b.get("ev_idx"), int))
         compact_seats.append({
             "seat": int(s.get("seat", 0)),
             "name": str(s.get("name") or ""),
@@ -304,6 +308,7 @@ def _compact_seats(seats):
             **({"by_topic": s["by_topic"]} if "by_topic" in s else {}),
             "bad_count": len(bads_flat),
             "bads": bads_flat,
+            **({"improvements": mids} if rounds and all("mid_moves" in rd for rd in rounds) else {}),
         })
     return compact_seats
 

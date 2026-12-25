@@ -40,7 +40,9 @@ def _bundle(key, modified, size):
     doc = review.read(key)
     if not doc:
         raise Invalid("待补算")
+    from training_model import turn_grade
     for row in doc["turns"]:
+        row["grade"] = turn_grade(row)
         # Column order shared with miai.js. Weights and gaps come from the same policy.
         row["options"] = [[o["label"], o["prob"], o["gap"], o["type"], o.get("safe"), o.get("after")]
                           for o in row["options"]]

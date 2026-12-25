@@ -253,7 +253,7 @@ const ReviewDesk=(()=>{
     document.getElementById("pzOptions").textContent="";
   }
   function unsavedItem(job) {
-    if(!job?.study || job.closed)return -1;
+    if(!job?.items || job.closed)return -1;
     return job.items.findIndex(it=>{
       const s=it.saved?._study;
       return s?.inFlight || s?.error;
@@ -330,12 +330,21 @@ const ReviewDesk=(()=>{
     prepareNext(job,item);
     return data;
   }
+  function link(pz,job,index){
+    const data=pz?.linked_review,item=job?.items?.[index];
+    if(!data||!item||job.study||!data.token)return;
+    delete pz.linked_review;
+    Object.assign(item,{entry_id:data.entry_id,key:data.key});
+    Object.defineProperty(item,"saved",{configurable:true,writable:true,value:pz});
+    Object.defineProperty(pz,"_study",{value:{item,token:data.token,direct:true,limited:data.limited}});
+  }
   function status(pz) {
     const s=pz?._study;
-    if(!s)return "";
+    if(!s)return pz?.review_next?"已安排 "+escape(pz.review_next)+" 复练 · 提前练不改进度":escape(pz?.review_warning||"");
     if(s.error)return escape(s.error)+' <button type="button" class="ms-q-btn" data-study-retry>重试</button> <button class="ms-q-btn" data-study-leave>放弃未保存项并退出</button>';
     if(s.inFlight)return "正在保存复习进度…";
-    if(!s.row)return "";
+    if(!s.row)return s.direct?(s.limited?"已关联错题本 · 选项练习后安排自由切":"已关联错题本 · 今日首次独立作答计入复习"):"";
+    if(s.limited&&s.row.verdict==="assisted")return "已记录选项练习 · "+escape(s.row.due)+" 自由切验证";
     const r=s.row;
     return (s.duplicate?"今日已记录 · ":"")+
       (r.verdict==="assisted"?"辅助 · 不计成绩":r.verdict==="ok"?"连续妙手 "+r.streak+" 次":"已记录")+
@@ -343,9 +352,9 @@ const ReviewDesk=(()=>{
   }
   function answer(pz,choice=null){
     const s=pz?._study;
-    if(!s || s.row || s.inFlight || !msJob?.study || msJob.closed || !msJob.items.includes(s.item) ||
+    if(!s || s.row || s.inFlight || !msJob || !(msJob.study||s.direct) || msJob.closed || !msJob.items.includes(s.item) ||
        (!choice && !pz.assisted && !s.payload))return;
-    s.payload??={entry_id:s.item.entry_id,token:s.token,action_idx:choice?.action_idx??null,assisted:!!pz.assisted};
+    s.payload??={entry_id:s.item.entry_id,token:s.token,action_idx:choice?.action_idx??null,assisted:!!(pz.assisted||s.limited)};
     s.error=null;
     s.inFlight=true;
     pending.add(s);
@@ -398,7 +407,7 @@ const ReviewDesk=(()=>{
     msg.setAttribute("role","status");
     msg.innerHTML=text;
     msg.querySelector("[data-study-retry]")?.addEventListener("click",()=>answer(pz));
-    msg.querySelector("[data-study-leave]")?.addEventListener("click",()=>finish(msJob,true));
+    msg.querySelector("[data-study-leave]")?.addEventListener("click",()=>{if(pz?._study?.direct){pz._study.error=null;exitMajsoulQueue();}else finish(msJob,true);});
     bar.appendChild(msg);
   }
   async function finish(job,discardFailed=false) {
@@ -436,5 +445,11 @@ const ReviewDesk=(()=>{
     render();
   }
   function close(){expanded=false; summary=null;}
-  return {sync,current,refresh,render,close,start,load,answer,showStatus,finish,enter,leave,canLeave,takeover};
+  function today(items){
+    if(!items?.length||pending.size)return;
+    const previous=deck;
+    deck=items;
+    try{return start();}finally{deck=previous;}
+  }
+  return {link,today,sync,current,refresh,render,close,start,load,answer,showStatus,finish,enter,leave,canLeave,takeover};
 })();

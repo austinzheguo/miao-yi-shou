@@ -428,7 +428,18 @@ def _training():
     result = defaultdict(dict)
     seen = set()
     with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=2)) as db:
-        rows = db.execute("""
+        import jade_course as jade
+        db.execute("BEGIN")
+        answers,cards=jade.current_answers(db)
+        teachers=db.execute("SELECT 1 FROM sqlite_master WHERE name='session_teacher'").fetchone()
+        if teachers:
+            rows=db.execute("""SELECT mode,focus,level,day,grade FROM attempts a
+                JOIN session_teacher t USING(session,pos)
+                WHERE a.scope=? AND a.version=? AND a.mode IN ('august','august_fresh','august_check')
+                  AND t.model=? AND t.rubric=? ORDER BY a.rowid""",
+                (august_course.SCOPE,coach_records._VERSION,MiaiModel.tag,SCORE_VERSION))
+        else:
+            rows = db.execute("""
             SELECT mode,focus,level,day,grade FROM attempts
             WHERE scope=? AND version=? AND mode IN ('august','august_fresh','august_check')
             ORDER BY rowid
@@ -449,6 +460,20 @@ def _training():
             row["n"] += 1
             row["good"] += int(grade == "ok")
             row["bad"] += int(grade == "bad")
+        for r in answers:
+            key=r["item"]
+            tag=cards.get(key,{}).get("topic")
+            if tag not in _UNITS:
+                continue
+            unit=result[tag]
+            unit["start"]=min(unit.get("start",r["day"]),r["day"])
+            # The last two days are unseen exams. Do not count them as a separate delayed test.
+            phase="repeat" if key in seen else "fresh" if r["step"]>=25 else "first"
+            seen.add(key)
+            row=unit.setdefault(phase,dict(good=0,n=0,bad=0))
+            row["n"]+=1
+            row["good"]+=int(r["grade"]=="ok")
+            row["bad"]+=int(r["grade"]=="bad")
     return dict(result)
 
 
@@ -488,6 +513,14 @@ def _examples(slots, field="examples"):
 
 def _build(req, entries, catalog):
     groups, excluded = _scopes(entries, catalog.get("study_catalogs", []))
+    if any(c.get("rolling") for c in catalog.get("study_catalogs", [])):
+        for g in groups:
+            if g["key"] == _AUGUST and g["room"] == 12 and g["kind"] == "catalog":
+                g["kind"] = "rolling"
+        past, _ = _scopes(entries, study_catalog.load()["study_catalogs"])
+        for g in past:
+            if g["kind"] == "catalog" and g["key"] == _AUGUST and g["room"] == 12:
+                groups.append(dict(g, id=_scope_id(_AUGUST, 12, "archive")))
     choices = [dict(id=g["id"], name=g["name"], suffix=g["key"][-6:], room=_ROOMS[g["room"]],
                     kind=g["kind"], date=g["date"], games=len(g["games"])) for g in groups]
     result = dict(scopes=choices, skipped=excluded, warning=catalog.get("study_catalog_error"))
@@ -529,6 +562,7 @@ def _build(req, entries, catalog):
 @router.post("/report")
 def report(req: Request):
     try:
-        return _build(req, paipu_store.list_entries("majsoul"), study_catalog.load())
+        entries = paipu_store.list_entries("majsoul")
+        return _build(req, entries, study_catalog.current(entries))
     except (OSError, sqlite3.Error, ValueError) as exc:
         raise HTTPException(503, "本机牌谱索引或逐巡缓存暂时无法读取。请稍后刷新。") from exc

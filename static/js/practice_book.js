@@ -259,5 +259,21 @@ const PracticeBook = (() => {
     catch (err) { showToast("重练失败 · "+err.message); }
   }
 
-  return {collect,attach,answer,assist,render,strip};
+  function daily(){
+    try{
+      const today=day(),cards=read().sort((a,b)=>a.due.localeCompare(b.due));
+      const due=cards.filter(c=>c.due<=today);
+      return {due:due.length,total:cards.length,card:due[0],next:cards[0]?.due};
+    }catch{return {error:true};}
+  }
+  async function nextDue(){
+    if(msJob||pzLoading)return showToast("请先结束当前练习。");
+    const card=daily().card;
+    if(!card)return showToast("暂无到期的普通何切。");
+    closeAllDockPopovers();
+    invalidateSavedPuzzleOpen();
+    try{await applyImportedJson({replay:card.replay},"puzzle",card);}
+    catch(err){showToast("重练失败 · "+err.message);}
+  }
+  return {daily,nextDue,collect,attach,answer,assist,render,strip};
 })();

@@ -197,7 +197,7 @@ const RankPanel = (() => {
       return `<tr><th scope="row">${name(o)}</th>${a.placement.counts.map(t=>"<td>"+t+"</td>").join("")}
         <td>${rateInterval95(count(a),a.n_rollouts)}</td></tr>`;
     }).join("");
-    return `<div class="rk-line"><b>${heading}${first.ruleset==="mjsoul"?" · 雀魂":first.ruleset==="tenhou"?" · 天凤":""}</b><span>${working?"推演中 · ":""}已结算 ${n} 盘/项</span></div>
+    const detail=`<div class="rk-line"><b>${heading}${first.ruleset==="mjsoul"?" · 雀魂":first.ruleset==="tenhou"?" · 天凤":""}</b><span>${working?"推演中 · ":""}已结算 ${n} 盘/项</span></div>
       <table class="rk-samples"><thead><tr><th>打法</th><th>局收支</th><th>前二</th><th>${labels[0]}</th></tr></thead><tbody>${rows}</tbody></table>
       ${pairedText}
       ${!pz._legacyScores && typeof pairedIncomeLine === "function" ? pairedIncomeLine(second, first) : ""}
@@ -205,6 +205,7 @@ const RankPanel = (() => {
       <details class="rk-try"${pz._rankIntervals?" open":""}><summary>名次计数与 95% 抽样区间</summary>
       <table class="rk-counts"><thead><tr><th>打法</th><th>一</th><th>二</th><th>三</th><th>四</th><th>${labels[0]}区间</th></tr></thead><tbody>${lines}</tbody></table>
       <small>每行独立计算 Wilson 区间，未计对手建模误差。两打法使用相同局面，单行区间不能检验配对差异。</small></details>`;
+    return typeof Precision==="undefined"?detail:Precision.stage(n,detail,"rank");
   }
 
   let playState, playKey;

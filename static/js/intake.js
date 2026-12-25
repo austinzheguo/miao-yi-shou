@@ -24,7 +24,7 @@ const ReplayIntake = (() => {
     dialog.id="intakeDialog";
     dialog.setAttribute("aria-labelledby","ri-title");
     dialog.innerHTML=`<header><div><small id="ri-scope">本机玩家　/　玉之间 · 四人南</small>
-      <h2 id="ri-title">补谱与逐巡分析</h2></div>${btn("close","关闭")}</header>
+      <h2 id="ri-title">玉南原谱 · 导入与导出</h2></div>${btn("close","关闭")}</header>
       <div id="ri-panel"></div><footer><span id="ri-note" role="status"></span>
       <input id="ri-files" type="file" accept=".json,.gz,.json.gz" multiple hidden></footer>`;
     document.body.append(dialog);
@@ -67,7 +67,7 @@ const ReplayIntake = (() => {
     mount();
     dialog.dataset.link=location.hash;
     if(dialog.open){dialog.focus();return;}
-    $("scope").textContent="本机玩家　/　玉之间 · 四人南　/　固定训练样本";
+    $("scope").textContent="本机玩家　/　玉之间 · 四人南　/　按开局时间取近 200 场";
     dialog.showModal();
     data=null;active=ledger=null;
     panel.textContent="正在核对本机牌谱与逐巡缓存…";
@@ -115,7 +115,7 @@ const ReplayIntake = (() => {
     const sum=k=>ready.reduce((n,r)=>n+r[k],0), todo=rows.length-ready.length-missing;
     const s=data.summary;
     const rate=(a,b)=>b?(a/b*100).toFixed(2)+"%":"—";
-    $("title").textContent="补谱与逐巡分析";
+    $("title").textContent="玉南原谱 · 导入与导出";
     panel.innerHTML=`<section class="ri-stats">
        <div><small>已逐巡分析 / 最近对局</small><b>${ready.length} <em>/ ${rows.length}</em></b></div>
        <div><small>待补完整牌谱</small><b>${missing}</b></div>
@@ -230,7 +230,7 @@ const ReplayIntake = (() => {
   }
   async function fromSync(r,doc,roomName){
     mount();
-    if(dialog.open || running)throw Error("请先关闭补谱与逐巡分析窗口。");
+    if(dialog.open || running)throw Error("请先关闭玉南原谱 · 导入与导出窗口。");
     dialog.dataset.link="";
     data={...doc,fromSync:true};
     $("scope").textContent="本机玩家　/　"+roomName+"　/　雀魂同步";
@@ -380,7 +380,8 @@ const ReplayIntake = (() => {
       action?.focus({preventScroll:true});
       return;
     }
-    const candidates=data.rows.filter(r=>r.status==="ready" && r.uuid.toLowerCase().endsWith(match[1].toLowerCase()));
+    const candidates=[...data.rows.filter(r=>r.status==="ready"),...(data.archive_links||[])]
+      .filter(r=>r.uuid.toLowerCase().endsWith(match[1].toLowerCase()));
     if(candidates.length!==1){note("该例局未在本机完成分析，或已移出当前目录。");return;}
     const [r]=candidates;
     return SequenceReview.openEvent(r.entry_id,r.seat,Number(match[2]),Number(match[3]));

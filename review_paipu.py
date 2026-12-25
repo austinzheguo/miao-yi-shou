@@ -1228,6 +1228,8 @@ def _seat_report(game, pov, model, decisions, decision_rows=None):
             "luck_score": luck_sc,
             "luck_tag": luck_tag_for(luck_sc),
             "bad_moves": bads,
+            "mid_moves": [d for d in decs if not d["is_bad"] and d.get("is_best") is False
+                          and not d.get("pending_teacher")],
         })
 
     score_curve.append(game["final_scores"][pov])

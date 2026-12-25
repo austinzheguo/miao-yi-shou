@@ -71,7 +71,8 @@ def share_ref(catalog):
             for row in json.loads(PATH.read_text(encoding="utf-8-sig")):
                 ref = row.get("share_ref")
                 if (isinstance(ref, str) and re.fullmatch(r"a[0-9]{1,14}", ref)
-                        and _catalog(row) == catalog):
+                        and (_catalog(row) == catalog or (catalog.get("rolling") and
+                             all(_catalog(row)[k] == catalog[k] for k in ("room_id","game_mode","account_key"))))):
                     return ref
     except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError):
         pass
@@ -94,3 +95,79 @@ def load():
         return {"study_catalogs": []}
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return {"study_catalogs": [], "study_catalog_error": "本机对局目录无法核对，以下仅统计已入库牌谱。"}
+
+
+# Keep the sync cursor independent from individual file imports. Only the view
+# of recent games combines the three sources. The archive itself is immutable.
+def _native_rows(entries):
+    from sync_catalog import OWNER, row, Invalid
+    account = paipu_store.account_key(OWNER)
+    seen, conflict = {}, set()
+    for e in entries:
+        if (e.get("category") != "majsoul" or e.get("source") != "majsoul"
+                or e.get("ruleset") != "mjsoul" or e.get("game_mode") != "4p-red-half"
+                or e.get("account_key") != account or e.get("room_id") != 12
+                or e.get("seat_detected") is not True or e.get("converted")):
+            continue
+        try:
+            scores = {s["seat"]: s["score"] for s in e["seats"]}
+            if len(e["seats"]) != 4:
+                continue
+            r = row(dict(uuid=e["ms_uuid"], seat=e["pov_seat"], start_time=e["start_time"],
+                         scores=[scores[i] for i in range(4)]))
+            if r["scores"][r["seat"]] != e.get("score"):
+                continue
+        except (KeyError, TypeError, Invalid):
+            continue
+        if seen.setdefault(r["uuid"], r) != r:
+            conflict.add(r["uuid"])
+    return [v for k, v in seen.items() if k not in conflict]
+
+
+from functools import lru_cache
+
+
+@lru_cache(maxsize=2)
+def _indexed(path, stamp, size):
+    return _native_rows(paipu_store.list_entries("majsoul"))
+
+
+def combine(records, entries=None):
+    from sync_catalog import merge
+    if entries is None:
+        try:
+            p = paipu_store.INDEX_PATH
+            info = p.stat()
+            local = _indexed(str(p), info.st_mtime_ns, info.st_size)
+        except FileNotFoundError:
+            local = []
+    else:
+        local = _native_rows(entries)
+    # A local conflict must not replace a known slot or shift the window.
+    known = {r["uuid"] for r in records}
+    return merge(records, [r for r in local if r["uuid"] not in known])
+
+
+def current(entries=None):
+    """Return the same confirmed Jade South slots for all consumers, including missing games."""
+    import account_sync
+    from sync_catalog import OWNER, Invalid, when
+    doc = load()
+    def target(c):
+        return (c["account_key"], c["room_id"], c["game_mode"]) == (account_sync.ACCOUNT, 12, "4p-red-half")
+    old = next((c for c in doc["study_catalogs"] if target(c)), None)
+    try:
+        records, checked = account_sync.catalog(12, entries=entries)
+        if not records:
+            return doc
+        stamp = max(when(records[0]["start_time"])[:10], when(checked)[:10] if checked else "",
+                    old["as_of"] if old else "")
+        live = _catalog(dict(account_id=OWNER, room_id=12, game_mode="4p-red-half",
+                             as_of=stamp, records=records))
+    except (Invalid, ValueError, KeyError, TypeError, OSError):
+        return dict(doc, study_catalog_error=doc.get("study_catalog_error") or
+                    "同步清单未能核对。正在显示历史快照，请到雀魂同步检查。")
+    live["rolling"] = True
+    if old and live["records"][:200] == old["records"][:200] and "summary_200" in old:
+        live["summary_200"] = old["summary_200"]
+    return dict(doc, study_catalogs=[live, *(c for c in doc["study_catalogs"] if not target(c))])

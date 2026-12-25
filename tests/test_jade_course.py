@@ -126,10 +126,10 @@ class Explanations(unittest.TestCase):
             ([None,None,None],(8765,False,"")),
             ([None,"5.4.1",None],(8765,False,"")),
             ([None,None,server.APP_VERSION],(8767,True,"#training")),
-            ([None,server.APP_VERSION],(8766,True,"#sync")),
+            ([None,server.APP_VERSION],(8766,True,"#training")),
             ([server.APP_VERSION],(8765,True,"")),
-            (["5.4.1",None,None],(8766,False,"#sync")),
-            (["5.4.1",server.APP_VERSION],(8766,True,"#sync"))):
+            (["5.4.1",None,None],(8766,False,"#training")),
+            (["5.4.1",server.APP_VERSION],(8766,True,"#training"))):
             with patch.object(server,"_local_version",side_effect=versions):
                 self.assertEqual(server._desktop_target(),expected)
         with patch.object(server,"_local_version",side_effect=["5.4.1","5.4.0","5.6.0"]):

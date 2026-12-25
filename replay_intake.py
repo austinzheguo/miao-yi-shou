@@ -40,7 +40,7 @@ _LOG = logging.getLogger(__name__)
 
 
 def _catalog():
-    doc = study_catalog.load()
+    doc = study_catalog.current()
     for cat in doc["study_catalogs"]:
         if (cat["account_key"], cat["room_id"], cat["game_mode"]) == (_OWNER, 12, "4p-red-half"):
             return cat
@@ -83,7 +83,11 @@ def _snapshot():
                        primary=val.get("primary"),bad=sum(d["is_bad"] for d in val["decisions"]
                                                        if not d.get("pending_teacher")))
     _priorities(rows)
-    return dict(rows=rows, date=cat["as_of"], model=teacher.TAG if any(r.get("primary") for r in rows) else MiaiModel.tag, bad=Q_BAD_MIN, near=Q_BEST_MAX,
+    # Resolve saved #intake bookmarks without moving old decisions back into
+    # this week's training pool or the exported 200-game sample.
+    archive_links=[dict(uuid=uid,entry_id=e["id"],seat=e["pov_seat"])
+                   for uid,e in found.items() if e["id"] not in selected]
+    return dict(rows=rows, archive_links=archive_links, date=cat["as_of"], model=teacher.TAG if any(r.get("primary") for r in rows) else MiaiModel.tag, bad=Q_BAD_MIN, near=Q_BEST_MAX,
                 summary=cat.get("summary_200")), selected, ledgers
 
 

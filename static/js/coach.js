@@ -239,6 +239,13 @@ const CoachTraining = (()=>{
     return start(params);
   }
   function hubClick(s,act,num,i){
+    if(act==="today"){
+      if(msJob||pzLoading)return showToast("请先结束当前牌谱队列或等待题面加载。");
+      const deck=s.menu?.daily?.[num]?.items;
+      if(num!=="local"&&!deck?.length)return;
+      close();
+      return num==="local"?PracticeBook.nextDue():ReviewDesk.today(deck);
+    }
     if(act==="jfocus")return jadeStart({kind:"focus",topic:num});
     const c=s.context;
     if(act==="threload")return training(s.view,s.day,{...TrainingHub.session(c.selected),size:c.size,metric:c.metric});
@@ -537,6 +544,7 @@ const CoachTraining = (()=>{
       if(state!==s)return;
       if(!round.questions?.length)throw Error("本组暂时无题，请返回专项选择其他课题。");
       s.round=round;
+      s.thoughts=null;
       s.picks=Array(round.questions.length).fill(null);
       if(s.jade){
         s.marks=s.picks.map(()=>false);s.notes=s.picks.map(()=>"");
@@ -738,6 +746,8 @@ const CoachTraining = (()=>{
         <small>${s.params.mode==="august_check"?"本次盲测已单独记录":"本课次日起可盲测"} · Miai C 自对局</small>
       </div>`:""}
       ${typeof TeacherUI!=="undefined"?TeacherUI.compare(r,picked,s.params.kind==="read"):""}
+      ${typeof Thinking!=="undefined"?Thinking.explain(r):""}
+      ${r.review_due?`<small class="rv-note">${r.review_saved?"已同步个人复习":"今日已练"} · 下次 ${esc(r.review_due)}</small>`:r.review_error?"<small>计划已保存，个人复习未能同步。</small>":r.review_early?"<small>提前练习，保留原复习日期。</small>":""}
       ${r.jade?JadeTraining.lesson(r,picked):r.lesson?augustLesson(r,picked):resultsTable(s)}
       ${r.pair?pairLesson(r):""}
       ${MoveDiagnosis.render({...r,board:q.board},picked)}
@@ -795,10 +805,12 @@ const CoachTraining = (()=>{
     frame(heading+(result?" · 复盘":s.params.review?" · 错题重练":""),true);
     tiles(q,chosen,result);
     if(result)return outcome(s,q,result);
+    const think=typeof Thinking!=="undefined"?Thinking.state(s,q):null;
+    const guide=think?Thinking.head(s,q):"";
     const actions=freeActionOrder(q.actions).map(o=>
       `<button class="ct-option" aria-pressed="${o===chosen}" data-ct="pick-${q.actions.indexOf(o)}" ${s.frozen?"disabled":""}>${move(o)}</button>`).join("");
     const discards=q.actions.some(o=>o.mjai_type==="dahai");
-    const done=s.picks.every(x=>x!=null);
+    const done=s.picks.every(x=>x!=null)&&!think?.active;
     body.innerHTML=`${tabs()}
       <section class="ct-round"><span>${modeText(q)} · ${esc(b.round_label)} · ${b.honba} 本场 · 第 ${q.turn} 巡</span>
         <strong>${v?margin(b,s.round.rival):b.seat_ranks[0]+"位 · "+count(b.scores[0])+" 点"}</strong>
@@ -807,14 +819,15 @@ const CoachTraining = (()=>{
       ${s.jade?JadeTraining.recent(q):""}
       <p class="ct-instruction">${s.jade||s.pair?esc(s.round.guide||"分别判断每一局，整组交卷后对照原谱。"):s.south?"只调整你与指定对手的开局点数。牌姿与此前动作相同，逐题判断要不要改变打法。":s.params.mode==="august"?esc(s.round.guide):v?"相同牌姿，只调整第三、四位点数。分别选出当前最合适的打法。":"独立判断新局面。每道题的选择都可以不同。"}
         ${!s.jade && !s.august && !v && s.picks.length<2?"本次只找到一道符合条件的新题。":""}</p>
-      <div class="ct-actions">${actions}</div>
-      <div class="ct-choice" aria-live="polite"><small>当前选择</small><strong>${chosen?move(chosen):discards?"点击手牌切牌":"请选择一个动作"}</strong></div>
+      ${guide}
+      <div class="ct-actions" ${think?.active?"hidden":""}>${think?.active?"":actions}</div>
+      <div class="ct-choice" ${think?.active?'style="display:none"':""} aria-live="polite"><small>当前选择</small><strong>${chosen?move(chosen):discards?"点击手牌切牌":"请选择一个动作"}</strong></div>
       ${s.jade?JadeTraining.reason(s):""}
-      <p class="ct-caption">${discards&&actions?"直接点手牌为普通切牌，特殊动作请用上方按钮。":""}
-        ${s.pair||s.jade||s.params.mode==="august"?"交卷前可改选，整组交卷后逐题查看实战和实战对照讲解。":"交卷前可改选，整组完成后统一查看答案。成绩与原题复习分开。"}</p>
+      <p class="ct-caption">${think?.active?"当前是推理步骤，点选后还需要做最终决定。":discards&&actions?"点手牌为普通切牌，特殊动作请用上方按钮。":""}
+        ${s.pair||s.jade||s.params.mode==="august"?"交卷前可改选，整组交卷后逐题查看原谱和对照讲解。":"交卷前可改选，整组完成后统一查看答案。成绩与原题复习分开。"}</p>
       <div id="ctError" role="alert" class="ct-alert" hidden></div>`;
     foot.innerHTML=(s.jade?link("jhome",JadeTraining.backLabel(s)):s.august?link("catalog",JadeTraining.backLabel(s)||"返回训练"):link("close","退出本组"))+
-      (done?link("submit","整组交卷",true):link("next","确认并下一题",true,!chosen));
+      (done?link("submit","整组交卷",true):link("next",think?.active?"请完成分步推理":"确认并下一题",true,!chosen||!!think?.active));
   }
 
   function jadeSaveError(s,message,expired){
@@ -859,6 +872,7 @@ const CoachTraining = (()=>{
         return;
       }
       s.round=round;
+      s.thoughtRound=round;
       s.saving=s.frozen=s.canRecover=false;
       display();
       const info=id("ctError");
@@ -880,6 +894,7 @@ const CoachTraining = (()=>{
     foot.innerHTML=link("submit",s.jade?"正在保存本组答案…":"正在保存首次答案…",true,true);
     try{
       const d=await post("submit",{token:s.round.token,picks:s.picks,postpone:s.params.postpone,
+        ...(typeof Thinking!=="undefined"?Thinking.payload(s):{}),
         ...(s.jade?{marked:s.marks,reasons:s.notes}:{})},25000);
       if(!Array.isArray(d.results) || d.results.length!==s.picks.length)throw Error("答卷未能核对，请重试。");
       if(s.august && d.results.some(r=>isTransfer(s.params.mode)?!r.transfer:!r.lesson))
@@ -992,6 +1007,15 @@ const CoachTraining = (()=>{
       s.index=i;display();
     }
     if(s.results)return;
+    if(typeof Thinking!=="undefined"&&Thinking.handle(s,act,num,i)){
+      display();
+      const step=body.querySelector(".think-panel h3");
+      if(step){
+        step.focus({preventScroll:true});
+        step.closest(".think-panel").scrollIntoView({block:"nearest"});
+      }
+      return;
+    }
     if(act==="pick" && !s.frozen){
       const top=body.scrollTop;
       s.picks[s.index]=i;

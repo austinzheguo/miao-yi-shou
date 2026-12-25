@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date
+from threading import Lock
+from time import monotonic
 import hashlib
 import json
 
@@ -79,7 +82,10 @@ def _signals(rows, old, cards, originals):
         key = level if mode == "august" else (mode, n)
         put(key_to_unit.get(level, focus), key, day, grade)
     for r in rows:
-        put(cards[r["item"]]["topic"], r["item"], r["day"], r["grade"], r["marked"])
+        if r.get("verified_later"):
+            put(cards[r["item"]]["topic"], r["item"], r["day"], "ok")
+        else:
+            put(cards[r["item"]]["topic"], r["item"], r["day"], r["grade"], r["marked"] or jade.step_miss(r))
     result = {}
     for k in LESSONS:
         recent24 = sorted(recent[k].values(), key=lambda t:t[0])[-24:]
@@ -112,8 +118,11 @@ def priorities(scenes, training):
 
 
 def _sources():
-    groups, _ = growth._scopes(paipu_store.list_entries("majsoul"), study_catalog.load()["study_catalogs"])
-    slots = next((g["games"] for g in groups if g["kind"]=="local" and g["room"]==12
+    entries = paipu_store.list_entries("majsoul")
+    doc = study_catalog.current(entries)
+    groups, _ = growth._scopes(entries, doc["study_catalogs"])
+    kind = "catalog" if any(c.get("rolling") for c in doc["study_catalogs"]) else "local"
+    slots = next((g["games"] for g in groups if g["kind"]==kind and g["room"]==12
                   and g["key"]==growth._AUGUST), [])
     return slots
 
@@ -249,7 +258,7 @@ def _allocate(cards, locked, rows, pools, stats, available, visible=frozenset(),
         if not exam:
             # At most one spaced correction per group. Never draw a review
             # from a later day just because the user trained out of order.
-            backlog = [i for i,r in previous.items() if (r["marked"] or r["grade"]!="ok")
+            backlog = [i for i,r in previous.items() if jade.outstanding(r)
                        and i in available and cards[i]["topic"]==topics[0]
                        and 0<latest_day.get(i,0)<=day-2 and i not in chosen
                        and cards[i]["digest"] not in local and i not in in_progress]
@@ -408,8 +417,10 @@ def snapshot():
     # assignments and the original library. Don't decompress an entire career.
     wanted = {r["digest"] for r in cards.values()}
     available = {}
-    to_read = list(slots[:200])
+    to_read = [s for s in slots[:200] if s.entry]
     for s in slots[200:]:
+        if not s.entry:
+            continue
         try:
             if hashlib.sha256(analysis_cache.source_bytes(s.entry)).hexdigest() in wanted:
                 to_read.append(s)
@@ -441,16 +452,31 @@ def snapshot():
                 s.summary=None
                 s.status="pending"
     period = growth._period(window)
-    stats = priorities(period["scenes"],_signals(rows,old,cards,original))
+    # Keep historical results in progress, without treating a different rubric as current evidence.
     import transfer_report
-    transfer_report.reinforce(stats,window,cards)
     excluded = {_hand(r) for r in cards.values()}
     cues={}
     pools = _candidates(window,ledgers,excluded,original,cues)
-    review_reasons.weight(stats,pools,rows,cards,cues)
     def library():
         return {i:available[r["digest"],r["seat"]] for i,r in cards.items()
                 if (r["digest"],r["seat"]) in available}
+    if rows:
+        import review_queue
+        try:
+            review_queue.join_history(rows,cards,library())
+        except (OSError, ValueError, KeyError):
+            pass  # Keep the original schedule usable if optional review data is unavailable.
+    if primary:
+        with records.db() as c:
+            old = c.execute("""SELECT a.mode,a.focus,a.level,a.grade,a.day FROM attempts a
+                JOIN session_teacher t USING (session,pos) WHERE scope=? AND version=?
+                AND a.mode IN ('august','august_fresh','august_check') AND t.model=? AND t.rubric=?
+                ORDER BY a.rowid""",(august_course.SCOPE,records._VERSION,jade.MiaiModel.tag,jade.SCORE_VERSION)).fetchall() if c.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='session_teacher'").fetchone() else []
+    evidence=[r for r in rows if jade.current(r)] if primary else rows
+    stats = priorities(period["scenes"],_signals(evidence,old,cards,original))
+    transfer_report.reinforce(stats,window,cards)
+    review_reasons.weight(stats,pools,[r for r in evidence if not r.get("verified_later")],cards,cues)
     visible = {(sample["stamp"],sample["hand"]) for scope in (window,window[:50])
                for key in ("examples","first_examples")
                for group in growth._examples(scope,key).values() for sample in group if sample.get("stamp")}
@@ -459,3 +485,39 @@ def snapshot():
     plan = {n:plan.get(n,ids) for n,ids in original_plan.items()}
     return Schedule(cards,plan,rows,library(),locked,stats,period["ready"],len(window),
                     period["newest"],fallback,primary,pools,available,cues)
+
+
+# Reuse a read-only analysis between the dashboard and starting a drill.
+# Copy per-request state (not the large ledgers). Source hashes are still
+# verified by jade.build and durable assignments by Schedule.freeze.
+_recent = None
+_recent_lock = Lock()
+
+
+def _stamp():
+    base = paipu_store.REPLAYS_DIR
+    files = ("index.json", "study_progress.json", "training.sqlite3", "training.sqlite3-wal",
+             "move_analysis.sqlite3", "move_analysis.sqlite3-wal", "review-cues-2612-v1.json",
+             "account-sync/history-12.json", "miai-c-2612", "majsoul")
+    def stat(path):
+        try:
+            info=path.stat()
+        except FileNotFoundError:
+            return None
+        return info.st_mtime_ns, info.st_size
+    return (str(base),date.today(),stat(study_catalog.PATH),tuple(stat(base/f) for f in files))
+
+
+def for_training():
+    global _recent
+    with _recent_lock:
+        stamp=_stamp()
+        if _recent is None or _recent[0]!=stamp or monotonic()-_recent[1]>45:
+            _recent=None
+            plan=snapshot()
+            if stamp==_stamp():
+                _recent=(stamp,monotonic(),plan)
+        else:
+            plan=_recent[2]
+        return replace(plan, cards=dict(plan.cards), library=dict(plan.library),
+                       rows=[dict(r) for r in plan.rows])

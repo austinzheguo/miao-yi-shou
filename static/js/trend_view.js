@@ -25,8 +25,9 @@ const TrendView = (() => {
   const widths=[10,20,30,50,100], ranges=[30,50,100,200];
   const opts=(items,cur)=>items.map(([v,t])=>`<option value="${v}" ${cur===v?"selected":""}>${t}</option>`).join("");
   const measure=id=>S.metrics.find(x=>x.id===id);
-  let data,worker,loading=false,span=200,win=30,ref="all",id="lost",raw=false,even=true;
+  let data,worker,loading=false,span=200,win=30,ref="self",id="lost",raw=false,even=true;
   let rows=[],metric,points=[],index=0,pin=false,chart,observer;
+  try{const v=localStorage.getItem("miao.trend.reference");if(["all","elite","none","self"].includes(v))ref=v;}catch{}
   const refLabel=()=>ref==="all"?"王座南 · 魂天":"王座南 · 魂天 Lv10+";
   const link=n=>"https://amae-koromo.sapk.ch/player/"+data.owner+"/12?limit="+n;
   const closeBtn='<button type="button" data-td="close" class="td-close" aria-label="关闭图表诊断">×</button>';
@@ -70,7 +71,7 @@ const TrendView = (() => {
     const pinned=pin&&focus?points[index]?.row:null;
     rows=data.rows.slice(-span);
     metric=measure(id);
-    const m=metric, base=data.refs[ref], target=base.values[id];
+    const m=metric, base=data.refs[ref], target=base?.values[id];
     // The range changes only which timestamps are shown. Earlier observations
     // still warm up the moving window, so a point keeps its value when zooming.
     points=S.moving(data.rows,m,win).slice(-span);
@@ -80,7 +81,7 @@ const TrendView = (() => {
     const c=S.total(rows),n=rows.length,from=date(rows[0].t).slice(0,10),to=date(rows.at(-1).t).slice(0,10);
     const now=S.aggregate(data.rows,m,win),before=S.aggregate(data.rows,m,win,win);
     const cur=now.avg,prior=before.avg,full=totalValue(c,n,m);
-    const change=cur!=null&&prior!=null?cur-prior:null,gap=cur!=null?cur-target:null;
+    const change=cur!=null&&prior!=null?cur-prior:null,gap=cur!=null&&base?cur-target:null;
     const proof=data.checks[n],complete=c.games===n,missing=n-c.games;
     const sub=(d,word)=>d===null?"样本不足":`<span class="${flow(d,m)}">${word} ${fmt(d,m,true)}</span>`;
     const right=now.c.games<win?`仅有 ${now.c.games} / ${win} 场原谱`:now.den?describe(m,now.c):"没有符合条件的机会";
@@ -106,7 +107,7 @@ const TrendView = (() => {
     ].filter(Boolean).join(" ");
     const comparison=cur!=null&&prior!=null?!rounded(change,m)?"近期和前期持平。":
       `近 ${win} 场比此前 ${win} 场${change>0?"上升":"下降"} ${fmt(Math.abs(change),m,true).replace(/^\+/,"")}。`:"";
-    const peer=cur==null?"":!rounded(gap,m)?"与所选参考线接近。":
+    const peer=!base||cur==null?"":!rounded(gap,m)?"与所选参考线接近。":
       `比所选参考线${gap>0?"高":"低"} ${fmt(Math.abs(gap),m,true).replace(/^\+/,"")}。`;
     dialog.innerHTML=`
     <header class="td-head">
@@ -115,7 +116,7 @@ const TrendView = (() => {
         ${select("tdMetric","指标",name.map((label,i)=>`<optgroup label="${label}">${opts(group(i).map(x=>[x.id,x.label]),id)}</optgroup>`).join(""))}
         ${select("tdSpan","显示",opts(ranges.map(x=>[x,"近 "+x+" 场"]),span))}
         ${select("tdWin","移动平均",opts(widths.map(x=>[x,x+" 场"]),win))}
-        ${select("tdRef","对照",opts([["all","王座南 · 魂天"],["elite","王座南 · 魂天 Lv10+"]],ref))}
+        ${select("tdRef","对照",opts([["self","本人前期"],["none","不显示参考线"],["all","王座南 · 魂天"],["elite","王座南 · 魂天 Lv10+"]],ref))}
       </div>
       <button class="td-refresh" type="button" data-td="reload" aria-label="重新读取最新牌谱" title="重新读取最新牌谱">↻</button>${closeBtn}
     </header>
@@ -123,14 +124,14 @@ const TrendView = (() => {
     <main id="tdMain">
       <div class="td-cap"><h3>${m.label}</h3><span>${from} 至 ${to}　·　${c.games} 场 / ${sep(c.n)} 局</span></div>
       <p class="td-definition">${m.definition}</p>
-      <div class="td-numbers">
+      <div class="td-numbers ${base?"":"td-personal"}">
         ${one("近 "+win+" 场",cur,right,"td-current")}
         ${one("此前 "+win+" 场",prior,sub(change,"近期变化"),"")}
-        ${one(refLabel(),target,sub(gap,"近期差距"),"td-target")}
+        ${base?one(refLabel(),target,sub(gap,"近期差距"),"td-target"):""}
         ${one("所选 "+n+" 场"+(complete?"":" · 有缺谱"),full,c.games?describe(m,c):"无有效数据","")}
       </div>
       <div class="td-figure">
-        <div class="td-legend"><span><i></i>${win} 场移动平均</span><span><i></i>魂天参考 ${fmt(target,m)}</span>
+        <div class="td-legend"><span><i></i>${win} 场移动平均</span>${base?'<span><i></i>魂天参考 '+fmt(target,m)+'</span>':ref==="self"?'<span><i></i>本人此前 '+win+' 场 '+(prior==null?'样本不足':fmt(prior,m))+'</span>':""}
           <label><input type="checkbox" id="tdRaw" ${raw?"checked":""}>显示单场值</label>
           <label title="每场等距排列，日期按实际开局时间标注"><input type="checkbox" id="tdEven" ${even?"checked":""}>跳过空白日期</label></div>
         <div id="tdPlot" tabindex="0" role="slider" aria-label="按开局时间查看对局，可用左右方向键逐场移动" aria-valuemin="1" aria-valuemax="${n}"></div>
@@ -142,7 +143,7 @@ const TrendView = (() => {
       <details id="tdSources"><summary>${proof?"牌谱屋同期数据已核对":"本机原谱统计"} · 口径和数据来源</summary>
         <p>横轴默认按开局顺序逐场等距排列，跳过没有对局的日期。日期取自实际开局时间（UTC+8）。取消勾选「跳过空白日期」可按实际时间间隔查看。点击图表锁定对局，再次点击解除。选择显示范围只缩放时间轴，近 ${win} 场及此前 ${win} 场始终按最近记录计算。移动线合并当场及之前共 ${win} 场的分子和分母。少于 ${win} 场、缺少原谱或分母为零时不画线。空心圆点表示有对应分母的单场值。</p>
         <p>${proof?`所选场次与 ${data.checkedOn} 获取的<a href="${link(n)}" target="_blank" rel="noopener noreferrer">雀魂牌谱屋 · 本机玩家玉南近 ${n} 场</a>一致。除推算的门清未立直放铳率外，所选范围汇总采用牌谱屋数值。`:`<a href="${link(span)}" target="_blank" rel="noopener noreferrer">雀魂牌谱屋 · 本机玩家</a>公开记录可能有延迟，本次按本机原谱计算。`}逐场值和移动平均按牌谱屋口径从本人原谱重算。点数汇总有取整差异。</p>
-        <p><a href="https://amae-koromo.sapk.ch/statistics/data-by-rank/16" target="_blank" rel="noopener noreferrer">牌谱屋 · 王座南年度活跃玩家</a>，${data.refs.date} 获取，${sep(base.players)} 人、${sep(base.games)} 人次、${sep(base.hands)} 小局。按指标分母加权，参考线是固定年度均值。不同房间的对手与局况不同，差距仅用于复盘选题。</p>
+        ${base?`<p><a href="https://amae-koromo.sapk.ch/statistics/data-by-rank/16" target="_blank" rel="noopener noreferrer">牌谱屋 · 王座南年度活跃玩家</a>，${data.refs.date} 获取，${sep(base.players)} 人、${sep(base.games)} 人次、${sep(base.hands)} 小局。按指标分母加权，参考线是固定年度均值。不同房间的对手与局况不同，差距仅用于复盘选题。</p>`:ref==="self"?`<p>虚线取最近 ${win} 场之前的 ${win} 场本人均值，随窗口调整。缺少完整样本时不绘制。</p>`:""}
       </details>
     </main></div>`;
     $("tdNav").scrollTop=oldNav;
@@ -163,13 +164,13 @@ const TrendView = (() => {
     if(!host||!dialog.open)return;
     const w=host.clientWidth,h=host.clientHeight;
     if(w<120||h<80)return;
-    const m=metric,goal=data.refs[ref].values[id],pct=m.unit==="%";
+    const m=metric,goal=ref==="self"?S.moving(data.rows,m,win).at(-win-1)?.avg:data.refs[ref]?.values[id],pct=m.unit==="%";
     const left=m.unit==="点"?54:44,right=w-14,top=17,bottom=h-28;
     const a=rows[0].t,b=rows.at(-1).t;
     const position=i=>fix(rows.length===1?(left+right)/2:left+(right-left)*i/(rows.length-1));
     const x=(t,i)=>even?position(i):fix(a===b?(right+left)/2:left+(right-left)*(t-a)/(b-a));
     const values=[goal,...points.flatMap(p=>raw?[p.raw,p.avg]:[p.avg])].filter(Number.isFinite);
-    const low=Math.min(...values),high=Math.max(...values);
+    const low=values.length?Math.min(...values):m.unit==="位"?1:0,high=values.length?Math.max(...values):m.unit==="位"?4:pct?1:100;
     const minGap=pct ? 0.04 : m.unit==="点" ? 150 : m.unit==="位" ? 0.3 : 1;
     const span=Math.max(high-low,minGap);
     let lo=low-(span-high+low)/2-span*.09,hi=high+(span-high+low)/2+span*.09;
@@ -221,7 +222,7 @@ const TrendView = (() => {
       <defs><linearGradient id="tdFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ae6c0" stop-opacity=".18"/><stop offset="1" stop-color="#4ae6c0" stop-opacity=".005"/></linearGradient></defs>
       <rect x="${startX}" y="${top}" width="${right-startX}" height="${bottom-top}" fill="#83e9d0" fill-opacity=".048"/>
       ${grid.join("")}${rawDots.join("")}
-      <path class="td-goal" d="M${left} ${y(goal)}H${right}"/>
+      ${Number.isFinite(goal)?`<path class="td-goal" d="M${left} ${y(goal)}H${right}"/>`:""}
       ${lines.join("")}${lastDot}<g id="tdCross"></g></svg>
       ${!lines.length?'<div class="td-no-line">没有满足窗口条件的均值，可缩短移动窗口</div>':""}
       <div id="tdTip" hidden></div>`;
@@ -295,7 +296,7 @@ const TrendView = (() => {
     if(key==="tdMetric")id=v;
     else if(key==="tdSpan")span=Number(v);
     else if(key==="tdWin")win=Number(v);
-    else if(key==="tdRef")ref=v;
+    else if(key==="tdRef"){ref=v;try{localStorage.setItem("miao.trend.reference",v);}catch{}}
     else return;
     render(key);
   });

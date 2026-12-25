@@ -9,6 +9,8 @@ from pathlib import Path
 import secrets
 import sqlite3
 
+from mahjong_engine import MiaiModel
+from move_scoring import SCORE_VERSION
 import analysis_cache
 import coach_records as records
 import growth_report
@@ -81,6 +83,12 @@ def history_from(c):
         for r in rows:
             if tag:=cues.get((r["session"],r["pos"])):
                 r["cue"]=tag
+    if rows and c.execute("SELECT 1 FROM sqlite_master WHERE name='jade_reasoning'").fetchone():
+        saved={(s,p):detail for s,p,detail in c.execute(
+            "SELECT session,pos,detail FROM jade_reasoning WHERE scope=?",(SCOPE,))}
+        for r in rows:
+            if detail:=saved.get((r["session"],r["pos"])):
+                r["reasoning"]=json.loads(detail)
     return rows
 
 
@@ -100,6 +108,12 @@ def save(token, step, results, marks, notes, *, extra=()):
             return
         today = date.today().isoformat()
         records.mark_teacher(c,sid,results)
+        c.execute("""CREATE TABLE IF NOT EXISTS jade_reasoning(
+            scope TEXT,session TEXT,pos INTEGER,detail TEXT NOT NULL,
+            PRIMARY KEY(scope,session,pos))""")
+        c.executemany("INSERT INTO jade_reasoning VALUES(?,?,?,?)",
+            [(SCOPE,sid,i,json.dumps(r["reasoning"],ensure_ascii=False))
+             for i,r in enumerate(results) if r.get("reasoning")])
         c.execute("""CREATE TABLE IF NOT EXISTS jade_cues(
             scope TEXT, session TEXT, pos INTEGER, tag TEXT NOT NULL,
             PRIMARY KEY(scope,session,pos))""")
@@ -124,8 +138,38 @@ def _summary(rows):
                 bad=sum(r["grade"] == "bad" for r in rows), marked=sum(r["marked"] for r in rows))
 
 
+def step_miss(r):
+    return any(m.get("passed") is False for m in r.get("reasoning",{}).get("rows",[]))
+
+
+def outstanding(r):
+    return not r.get("verified_later") and (r["grade"]!="ok" or r["marked"] or step_miss(r))
+
+
+def current(r):
+    return r.get("primary")==MiaiModel.tag and r.get("teacher_version")==SCORE_VERSION
+
+
+def current_answers(c):
+    """Read-only references for the current scoring rules, including frozen drills."""
+    tables={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not {"jade_answers","session_teacher"} <= tables:
+        return [],{}
+    rows=[r for r in history_from(c) if current(r)]
+    if not rows:
+        return [],{}
+    cards=dict(book()[0])
+    for table,column in (("jade_packs","manifest"),("jade_extra","ref")):
+        if table in tables:
+            for (data,) in c.execute(f"SELECT {column} FROM {table} WHERE scope=?",(SCOPE,)):
+                obj=json.loads(data)
+                for ref in obj if table=="jade_packs" else [obj]:
+                    cards[ref["index"]]=ref
+    return rows,cards
+
+
 def _due(latest):
-    return [r for r in latest.values() if r["grade"] != "ok" or r["marked"]]
+    return [r for r in latest.values() if outstanding(r)]
 
 
 def _library():
@@ -180,11 +224,22 @@ def catalog(library, rows, schedule=None):
                 days_done=sum(all(s["done"] for s in d["steps"]) for d in days),
                 next=next((s["step"] for s in steps if not s["done"]), None),
                 first=_summary(list(first.values())), repeat=_summary(repeats),
-                by_teacher=dict(miai=sum(bool(r.get("primary","").startswith("Miai")) for r in rows),
-                                history=sum(not r.get("primary","").startswith("Miai") for r in rows)),
+                by_teacher=dict(miai=sum(current(r) for r in rows),
+                                history=sum(not current(r) for r in rows)),
                 exam=_summary([r for r in first.values() if r["step"]>=25]),
                 review=len(valid), unavailable=len(due)-len(valid),
                 due=sum(r["day"] < date.today().isoformat() for r in valid))
+    steps={}
+    for row in rows:
+        if not current(row):
+            continue
+        for msg in row.get("reasoning",{}).get("rows",[]):
+            if type(msg.get("passed")) is bool:
+                line=steps.setdefault(msg["title"],dict(ok=0,n=0))
+                line["n"]+=1
+                line["ok"]+=int(msg["passed"])
+    result["reasoning"]=steps
+    result["steps_only"]=sum(r["grade"]=="ok" and not r["marked"] and step_miss(r) for r in valid)
     return schedule.describe(result) if schedule else result
 
 

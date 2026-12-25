@@ -88,7 +88,26 @@ class _Draft:
     questions: tuple | None = None
 
 
+import reasoning
+
+
+class Thinking(BaseModel):
+    reach: StrictInt | None = None
+    plain: StrictInt | None = None
+    method: StrictInt | None = None
+    cut: str | None = Field(None, pattern=r"^([1-9][mps]|5[mps]r|[ESWNPFC])$")
+    safe: str | None = Field(None, pattern=r"^(none|[1-9][mps]|5[mps]r|[ESWNPFC])$")
+    rivals: StrictInt | None = Field(None, ge=0, le=14)
+    shape: StrictInt | None = Field(None, ge=0, le=3)
+    dama: Literal["break","all","some","no","dead"] | None = None
+    swing: Literal["ahead","tie","behind"] | None = None
+    intent: Literal["push","fold","turn"] | None = None
+    role: Literal["value","simple","flush","other"] | None = None
+    aim: Literal["win","tempo","safe","place"] | None = None
+
+
 class Submit(BaseModel):
+    thinking: list[Thinking | None] | None = Field(None, max_length=4)
     token: str = Field(min_length=16, max_length=128)
     picks: list[StrictInt] = Field(min_length=1, max_length=4)
     postpone: StrictBool = False
@@ -394,6 +413,8 @@ def _prune():
 
 def _issue(mode, scope, cards, fingerprints, anchor="", *, archive=False):
     public, keys = zip(*(_blind(pz) for pz in cards), strict=True)
+    for q in public:
+        reasoning.prompts(q)
     if fingerprints:
         # A second seat, adjacent turn or changed score from one generated
         # deal is not a fresh hand. Reserve both keys in a single transaction.
@@ -424,8 +445,15 @@ class JadeStart(BaseModel):
 @router.post("/jade")
 def jade_catalog():
     with _errors():
-        schedule = adaptive_plan.snapshot()
-        return jade_course.catalog(schedule.library, schedule.rows, schedule)
+        schedule = adaptive_plan.for_training()
+        import review_queue
+        try:
+            daily=review_queue.daily(schedule)
+        except (OSError,ValueError,KeyError):
+            daily={"error":"复习记录暂不可读，原训练计划仍可继续。"}
+        result=jade_course.catalog(schedule.library, schedule.rows, schedule)
+        result["daily"]=daily
+        return result
 
 
 def _jade_result(pz, chosen, marked, reason):
@@ -443,7 +471,7 @@ def _jade_result(pz, chosen, marked, reason):
 @router.post("/jade/start")
 def jade_start(req: JadeStart):
     with _errors():
-        schedule = adaptive_plan.snapshot()
+        schedule = adaptive_plan.for_training()
         library, rows = schedule.library, schedule.rows
         ids, saved, title, guide = jade_course.select(req, library, rows, schedule)
         with _building() as bank:
@@ -461,6 +489,8 @@ def jade_start(req: JadeStart):
             # Reconstruct the original picks, retaining their actual grades separately.
             for old,new in zip(saved,data["results"],strict=True):
                 new.update(original_grade=old["grade"],original_gap=old["gap"])
+                if old.get("reasoning"):
+                    new["reasoning"]=old["reasoning"]
             data["picks"] = [_blind(p)[1].index(r["chosen"]) for p,r in zip(cards,saved,strict=True)]
         return dict(data, title=title, guide=guide)
 
@@ -620,6 +650,14 @@ def submit(req: Submit):
             raise ValueError("回看不计入作答，请另外开始练习。")
         if len(req.picks) != len(session["cards"]):
             raise ValueError("请完成整组后再交卷。")
+        if req.thinking is not None and len(req.thinking)!=len(req.picks):
+            raise ValueError("分步记录与题数不一致。")
+        def evaluate(result,pz,ids,pos):
+            if req.thinking and req.thinking[pos]:
+                ans=req.thinking[pos].model_dump(exclude_none=True)
+                review=reasoning.explain(pz,ids,ans,result["chosen"])
+                if review:
+                    result["reasoning"]=review
         if session["mode"] == "jade":
             n = len(req.picks)
             marks = req.marked if req.marked is not None else [False]*n
@@ -631,8 +669,11 @@ def submit(req: Submit):
                 if not 0 <= pick < len(ids):
                     raise ValueError("答案不在合法动作列表内。")
                 graded.append(_jade_result(pz, ids[pick], marks[i], notes[i]))
+                evaluate(graded[-1],pz,ids,i)
             extra=[p["_jade"]["ref"] for p in session["cards"] if p["_jade"]["ref"].get("practice")]
             jade_course.save(req.token, session["anchor"], graded, marks, notes, **({"extra":extra} if extra else {}))
+            import review_queue
+            review_queue.credit(session["cards"],graded)
             with _ticket_lock:
                 session["submitted"] = True
             return dict(results=graded)
@@ -647,6 +688,7 @@ def submit(req: Submit):
             if session["mode"] == "pair":
                 result["pair"] = pz["pair"]
             result.update(chosen=ids[pick], grade=why["grade"], gap=why["gap"])
+            evaluate(result,pz,ids,len(results))
             results.append(result)
             if session["mode"] == "august":
                 result["lesson"] = august_course.lesson(pz, ids[pick], why)

@@ -1,0 +1,67 @@
+/* Shared, compact review and reasoning cards. */
+.rv-daily,.think-panel{
+  background:linear-gradient(130deg,#15343d,#102536 84%);border:1px solid #355366;
+  border-radius:13px;margin:10px 0;padding:14px;color:#eff8fb;font-size:14px;line-height:1.55;
+}
+.rv-caption,.think-top,.think-report article>div,.think-stats>div{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+.rv-caption strong,.think-panel h3{font-size:16px;letter-spacing:.02em;color:#ffdc94;margin:0}
+.think-panel h3:focus{outline:none}
+.rv-caption span,.rv-daily small,.rv-daily summary,.think-panel small,.rv-note,.ps-wait{
+  font-size:12px;color:#a9c5d3;line-height:1.6
+}
+.rv-groups,.think-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 7px}
+.rv-groups>div,.think-stats>div{background:#081b298c;border-radius:9px;padding:10px}
+.rv-groups>div{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.rv-groups>div>small{flex:1}
+.rv-groups button{width:100%;margin-top:3px}
+.rv-daily summary,.ps-stage summary{cursor:pointer;color:#9ed6d1}
+#coachDialog .rv-daily p,#coachDialog .think-panel p{color:#cee0e9;font-size:13px;margin:5px 0 8px;line-height:1.7}
+.think-mode,.think-options,.think-chips{display:flex;gap:6px;flex-wrap:wrap}
+.think-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr))}
+#coachDialog .think-options button{padding:9px;min-height:39px;line-height:1.4;white-space:normal;word-break:normal;font-size:14px}
+#coachDialog .think-mode button,#coachDialog .think-chip{font-size:12px;padding:5px 9px}
+#coachDialog .think-mode button[aria-pressed=true]{background:#a0ebd4;color:#102928;border-color:#92e2c2}
+#coachDialog .think-chip{color:#bdeedc;background:#153a40;border-color:#376961}
+.think-chips:not(:empty){margin-bottom:11px}
+.think-rail{display:flex;gap:4px;margin:12px 0}
+.think-rail i{flex:1;background:#355164;border-radius:2px;height:4px}
+.think-rail i.filled{background:#77d8ba}
+.think-report article{border-top:1px solid #ffffff1a;margin-top:10px;padding-top:9px}
+.think-report .ok,.think-stats b{color:#8cebc6}
+.think-report .miss{color:#ffc18c}
+.think-report article span{font-weight:bold;font-size:12px}
+.ps-stage{margin:4px 0;line-height:1.65;font-size:12px}
+.rv-note{display:block;color:#88e9ce;padding:5px}
+@media(max-width:1050px){.rv-groups,.think-stats{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){
+  .rv-daily,.think-panel{padding:10px}.rv-groups{gap:6px}
+  .rv-groups>div{padding:7px}
+  .think-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #coachDialog .think-options button{padding:6px 3px;font-size:13px}
+}
+
+/* Live hand comparison stays above long explanations. */
+#pzQuickResults:not([hidden]){
+  display:block;margin:0 0 10px;padding:9px 10px 8px;border:1px solid #346467;
+  border-radius:10px;background:linear-gradient(120deg,#12353f,#112736 80%);
+  font-size:12px;line-height:1.45;color:#bdd4df;font-variant-numeric:tabular-nums;
+  container-type:inline-size
+}
+#pzQuickResults header{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+#pzQuickResults strong{font-size:13px;color:#c5efe4}
+#pzQuickResults header span{color:#ffe1a1}
+#pzQuickResults table{font-size:inherit;margin:5px 0;border-collapse:collapse;width:100%;table-layout:auto}
+#pzQuickResults :is(td,th){border-bottom:1px solid #34515c;padding:4px 3px;text-align:right;white-space:nowrap}
+#pzQuickResults th:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
+#pzQuickResults th{font-weight:500}
+#pzQuickResults tbody{color:#e4f0f6}
+#pzQuickResults .pq-mine{background:#164649;color:#ceffed}
+#pzQuickResults small{margin-left:4px;font-size:10px;color:#fcda92;white-space:nowrap}
+#pzQuickResults footer,#pzQuickResults thead{font-size:11px;color:#aecad3}
+@container (max-width:325px){
+  #pzQuickResults :is(td,th){font-size:11px;padding:4px 2px}
+  #pzQuickResults small{display:block;margin-left:0}
+}
+.ps-hand>small{font-size:11px;line-height:1.65;color:#eed097}

@@ -134,15 +134,19 @@ const StudyLab=(()=>{
     const fmt=r=>!t.n?"—":match?"四位率 "+pct(r.counts[3],t.n):
       "收支 "+sign(r.mean_delta)+" 点　和牌 "+pct(r.wins,t.n)+"　放铳 "+pct(r.deal_ins,t.n);
     const attr='data-key="'+e(j.id)+'"';
+    const result=t?`<p>首选　${fmt(j.result.moves[0])}<br>${x.trial?"试切":"实战"}　${fmt(j.result.moves[1])}</p>`:"";
+    const detail=!t?"<small>每算完一批自动保存</small>":t.n>=Precision.target
+      ?`<details><summary>${e(verdict(j))}</summary>${result}</details>`
+      :Precision.stage(t.n,result,"batch");
     return `<article class="lab-job" data-job="${e(j.id)}"><div class="lab-line"><span><b>${e(name(x))}</b>　${jump(x)}</span>
       <small>${date(x.at)} · ${match?"终局":"小局"} · ${ready(j)&&t?.n<Precision.target?"历史 "+t.n:limit} 组</small></div>
       <div class="lab-line"><span>首选 <strong>${e(x.best)}</strong>　${x.trial?"试切":"实战"} ${e(x.actual)}</span>
       <span class="${ready(j)?"mint":j.state==="failed"?"warn":""}">${state} · ${t?.n||0} / ${limit} 组有效${t&&t.attempted>t.n?" · 排除 "+(t.attempted-t.n)+" 组":""}</span></div>
       ${!ready(j)?`<progress value="${t?.n||0}" max="${limit}"></progress>`:""}
-      ${ready(j)&&!match&&t?.n>=32&&t.checks?.[0]?.mean<0?'<span class="warn">首选净点较低 · 待辨析</span> ':""}
+      ${ready(j)&&!match&&t?.n>=Precision.target&&t.checks?.[0]?.mean<0?'<span class="warn">首选净点较低 · 待辨析</span> ':""}
       ${typeof ReviewLens!=="undefined"?button("why","为什么 · 试切","",attr):""}
       ${j.message?`<p class="warn">${e(j.message)}</p>`:""}
-      <div class="lab-line">${t?`<details><summary>${e(verdict(j))}</summary><p>首选　${fmt(j.result.moves[0])}<br>${x.trial?"试切":"实战"}　${fmt(j.result.moves[1])}</p></details>`:"<small>每算完一批自动保存</small>"}
+      <div class="lab-line">${detail}
       <div>${j.state==="failed"?button("retry","重试","",attr):""}${button("remove",ready(j)?"移除缓存":"移除","",attr)}</div></div></article>`;
   }
   const historical=j=>ready(j)&&j.result?.evidence?.n<Precision.target;
@@ -157,7 +161,7 @@ const StudyLab=(()=>{
     const all=queue.jobs,current=all.filter(j=>!historical(j)),old=all.length-current.length,done=current.filter(ready),waiting=all.filter(j=>j.state==="waiting");
     const topics=[...new Set(all.map(j=>name(j.info)))];
     if(!topics.includes(tab))tab="all";
-    const jobs=visibleJobs(), completed=jobs.filter(ready);
+    const jobs=visibleJobs(), completed=jobs.filter(j=>ready(j)&&!historical(j));
     const opts=(obj,val)=>Object.entries(obj).map(([k,label])=>`<option value="${e(k)}" ${k===val?"selected":""}>${e(label)}</option>`).join("");
     const status=queue.paused?"队列已暂停":waiting.length?(queue.reason||"空闲时逐题运行"):"当前没有待算题目";
     body.innerHTML=`<div class="lab-summary"><div class="lab-line"><h3>${e(status)}</h3><div>${button(queue.paused?"resume":"pause",queue.paused?"继续精算":"暂停队列")}</div></div>
@@ -166,7 +170,7 @@ const StudyLab=(()=>{
       <small>优先训练、对战和复盘。关闭此面板仍可继续，退出喵之一手后在下次启动时从已保存的批次恢复。</small></div>
       <div class="lab-line lab-filters"><div><select id="labFilter" aria-label="队列状态">${opts({current:"当前任务",waiting:"待算",ready:"已完成",failed:"需重试",history:"历史结果 ("+old+")"},qfilter)}</select>
        <select id="labTopic" aria-label="报告主题">${opts({all:"全部主题",...Object.fromEntries(topics.map(t=>[t,t]))},tab)}</select></div>
-       ${button("export","导出专题报告","",completed.length?"":"disabled")}</div>
+       ${button("export",qfilter==="history"?"导出历史样本":"导出专题报告","",jobs.some(ready)?"":"disabled")}</div>
       ${completed.length?`<p>所选已完成 ${completed.length} 项，${completed.filter(clearResult).length} 项达到差异标准。展开每题可比较两条路线。正值有利于首选，负值有利于实战或试切。推演不改变原评分。</p>`:""}
       ${jobs.length?jobs.map(resultRow).join(""):`<section class="lab-empty"><h3>${all.length?"没有匹配的题目":"从实战恶手开始"}</h3>
       <p>在「逐巡复盘」筛选主题、场次和恶手，再点「批量精算」。一次最多选 30 手。</p>${button("browse","去逐巡选题","lab-primary")}</section>`}`;

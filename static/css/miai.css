@@ -102,3 +102,55 @@
   #miaiDialog .mi-head button{font-size:12px;padding:4px 6px}
   .mi-controls button{flex:1}
 }
+
+/* The archive and turn list use the same two labels and colour cues. */
+.pl-score-pair:has(.pl-grades){align-items:center;gap:5px 10px;container-type:inline-size}
+.pl-score-pair:has(.pl-grades) .pl-turn-counts{margin-left:0}
+.pl-grades{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.pl-grade,.mi-grade-label,#miaiDialog .mi-grade-tabs button{
+  display:inline-flex;align-items:center;gap:6px;line-height:1.4;font-weight:650;white-space:nowrap;
+  padding:4px 9px;font-size:12px;border-radius:7px;border:1px solid var(--grade-line);
+  background:var(--grade-bg);color:var(--grade-fg);font-variant-numeric:tabular-nums;
+}
+.pl-low,#miaiDialog [data-grade=low]{--grade-fg:#ffb5af;--grade-line:#914e50;--grade-bg:#452932;--grade-lit:#71363c}
+.pl-mid,#miaiDialog [data-grade=mid]{--grade-fg:#ffdc92;--grade-line:#846634;--grade-bg:#3e3525;--grade-lit:#68491d}
+.pl-grade{font-family:inherit;min-height:27px;cursor:pointer}
+.pl-grade:disabled{cursor:default;opacity:.62}
+.pl-grade i{font-size:16px;line-height:1;font-style:normal}
+.pl-grade:not(:disabled):hover,.pl-grade[aria-pressed=true],#miaiDialog .mi-grade-tabs button:not(:disabled):hover,
+#miaiDialog .mi-grade-tabs button[aria-pressed=true]{border-color:var(--grade-fg);background:var(--grade-lit);color:#fff}
+.pl-grade:focus-visible{outline:2px solid #93ebd0;outline-offset:2px}
+.pl-grade-head{font-weight:650;font-size:13px;color:var(--grade-fg);margin:6px 0}
+.pl-grade-na{font-size:11px;color:#9bb4c4}
+@container (max-width:485px){
+  .pl-score-pair .pl-luck-tag{display:none}
+  .pl-score-pair:has(.pl-grades) .pl-turn-counts{margin-left:auto}
+  .pl-grades{width:100%}
+  .pl-grade{flex:1;justify-content:center}
+}
+.mi-grade-tabs{display:flex;gap:6px;flex-wrap:wrap}
+#miaiDialog .mi-grade-tabs button{font-size:14px;padding:7px 13px;gap:9px}
+#miaiDialog .mi-grade-tabs b{font-size:16px}
+#miaiDialog .mi-controls{gap:7px 10px}
+#miaiDialog .mi-controls label:nth-child(2){margin-right:0}
+#miaiDialog .mi-controls label:nth-child(3){flex:1;min-width:205px}
+#miaiDialog .mi-controls #miGame{min-width:0;flex:1;max-width:290px}
+#miaiDialog .mi-grade-label{padding:2px 7px}
+#miaiDialog .mi-last small{margin-top:3px;font-size:11px;white-space:nowrap}
+#miaiDialog .mi-list article:not([data-grade=low],[data-grade=mid]) .mi-grade-label{color:#b9daca;background:#153c3f;border-color:#32605e}
+#miaiDialog .mi-row{grid-template-columns:1.1fr 1fr .63fr auto}
+#miaiDialog .mi-row [data-mi=lens]{color:#a6eacb;border-color:#48816e;background:#173e3c}
+#miaiDialog .mi-row [data-mi=lens]:hover{background:#275954}
+@media(max-width:870px){
+  #miaiDialog .mi-row{grid-template-columns:1fr auto;gap:7px}
+  #miaiDialog .mi-row>div:last-child{gap:4px;flex-wrap:wrap}
+  #miaiDialog .mi-row>div:last-child button{padding:7px}
+  #miaiDialog .mi-controls .mi-more{display:flex;width:auto}
+  #miaiDialog .mi-controls label:nth-child(3){min-width:100%}
+  #miaiDialog .mi-controls #miGame{max-width:100%}
+}
+@media(max-width:490px){
+  #miaiDialog .mi-row>div:last-child{grid-column:1/-1;justify-content:start}
+  #miaiDialog .mi-row>div:nth-child(2){text-align:right}
+  #miaiDialog .mi-row .mi-last{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+}

@@ -26,6 +26,31 @@ def _read(stream, replies):
         replies.put(None)
 
 
+def _tails(views, rows):
+    """Transmit only new masked events after a successful rollout request."""
+    packet = []
+    for view, (token, seat, events) in zip(views, rows, strict=True):
+        mark = getattr(view, "_rollout_ack", None)
+        if not mark or mark[0] != token or mark[1] > len(events) or events[mark[1]-1] is not mark[2]:
+            return None
+        packet.append((token, seat, mark[1], events[mark[1]:]))
+    return packet or None
+
+
+def _resume_tails(rows, histories, east):
+    # Preflight all cursors before advancing any projector. A miss requests a
+    # full masked history, including after LRU eviction or worker replacement.
+    restored = []
+    for token, seat, start, tail in rows:
+        s = histories.get(token)
+        if (s is None or not hasattr(s, "lane") or s.cursor != start
+                or s.east != east or s.seat != seat or start < 1):
+            return None
+        # ProjectionPool reads the opening and events[s.cursor:] only.
+        restored.append((token, seat, [s.opening] + [None]*(start-1) + tail))
+    return restored
+
+
 class Client:
     def __init__(self):
         self.lock = threading.RLock()
@@ -102,16 +127,26 @@ class Client:
                     dead.append(self.retired.get_nowait())
                 except queue.Empty:
                     break
-            msg = json.dumps([kind, rows, east, width, dead], separators=(",", ":")).encode()+b"\n"
+            def exchange(op, packet):
+                msg = json.dumps([op, packet, east, width, dead], separators=(",", ":")).encode()+b"\n"
+                self.proc.stdin.write(msg)
+                self.proc.stdin.flush()
+                return self._receive()
             for attempt in range(2):
                 try:
                     if self.proc is not None and self.proc.poll() is not None:
                         self._stop()
                     if self.proc is None:
                         self._start()
-                    self.proc.stdin.write(msg)
-                    self.proc.stdin.flush()
-                    return self._receive()
+                    packet = _tails(views, rows) if kind == "rollout" and not self.serial else None
+                    if packet:
+                        result = exchange("rollout_tail", packet)
+                    if not packet or result == {"resend": True}:
+                        result = exchange(kind, rows)
+                    if kind in ("prime", "rollout") and not self.serial:
+                        for view, (token, _, events) in zip(views, rows, strict=True):
+                            view._rollout_ack = token, len(events), events[-1]
+                    return result
                 except (OSError, json.JSONDecodeError):
                     # Retry a broken child using the eager model and complete
                     # histories. Do not loop on unsupported multiprocessing.
@@ -123,6 +158,20 @@ class Client:
                     if kind == "start":
                         self._stop()
                     raise
+
+
+def _warm_first_hand(actor):
+    """Build common small CUDA graphs once, outside all scored histories."""
+    from types import SimpleNamespace
+    import numpy as np
+    import torch
+    if torch.cuda.mem_get_info()[0] < 1800 * 1048576:
+        return
+    frame = SimpleNamespace(cells=np.full((39, 72), -1, dtype=np.int16))
+    for count in (1, 2, 4, 8, 12, 16, 24, 32):
+        if actor._graphs_off or torch.cuda.mem_get_info()[0] < 1500 * 1048576:
+            break
+        actor.rollout([SimpleNamespace(frames=[frame]*count, position=0, cache=None)])
 
 
 def serve():
@@ -152,12 +201,19 @@ def serve():
             except (OSError, RuntimeError):
                 serial = True
         atexit.register(pool.close)
+        warmed = False
         for raw in sys.stdin.buffer:
             rows, streams = [], []
             try:
                 kind, rows, east, width, retired = json.loads(raw)
                 for token in retired:
                     pool.retire(token, histories.pop(token, None))
+                if kind == "rollout_tail":
+                    restored = _resume_tails(rows, histories, east)
+                    if restored is None or serial:
+                        send({"result": {"resend": True}})
+                        continue
+                    kind, rows = "rollout", restored
                 if kind == "trace":
                     if len(rows) > 1 and not serial:
                         result = ai.score_frames(pool.histories(rows, east))
@@ -193,6 +249,14 @@ def serve():
                 elif kind in ("rank", "rollout"):
                     ai._run(streams, rollout=parallel)
                 send({"result": [v.top for v in streams] if kind in ("rank", "rollout") else True})
+                if kind == "start" and not warmed and not serial:
+                    warmed = True
+                    try:
+                        _warm_first_hand(ai._gpu())
+                    except Exception:
+                        # No extra pipe reply is allowed after the startup acknowledgement.
+                        import logging
+                        logging.getLogger(__name__).warning("跳过小局预热", exc_info=True)
             except (OSError, EOFError):
                 # Exit the isolated worker. The parent retries only after
                 # replacing it, with complete original masked prefixes.

@@ -332,7 +332,7 @@ function pollDeepAnalysis(analysisId, targetPz, attempt = 0) {
       targetPz.analysis_status="timeout";
       if (pzRevealed) renderPuzzle();
     } else if (pzDeepJobId === analysisId) pollDeepAnalysis(analysisId, targetPz, attempt + 1);
-  }, 450);
+  }, typeof Precision==="undefined"?450:Precision.delay(pzRevealed,targetPz.deep_progress,attempt));
 }
 
 function displayCandidates() {
@@ -494,7 +494,7 @@ function pollPuzzleAnalysis(puzzleId, attempt = 0) {
       pzData.analysis_status="timeout";
       if(pzRevealed)renderPuzzle();
     } else if (active()) pollPuzzleAnalysis(puzzleId, attempt + 1);
-  }, 450);
+  }, typeof Precision==="undefined"?450:Precision.delay(pzRevealed,pzData.analysis_progress,attempt));
 }
 
 function syncCurrentPuzzleHistory() {
@@ -542,7 +542,7 @@ function syncPuzzleNavigation() {
   const next = document.getElementById("genPuzzleBtn");
   if (next && !pzLoading) {
     next.disabled = false;
-    next.textContent = msJob?.returnToLibrary && msJobIdx+1===msJob.items.length ? (msJob.returnToReview?"返回复盘":"返回牌谱") : msJob?.returnToPlay && msJobIdx+1===msJob.items.length ? "返回结算" : msJob?.study && msJobIdx+1===msJob.items.length ? "本轮小结" : msJob && msJobIdx + 1 < msJob.items.length ? "下一错题 →" : "下一题 →";
+    next.textContent = msJob?.returnToLibrary && msJobIdx+1===msJob.items.length ? (msJob.returnToReview?"返回复盘":"返回牌谱") : msJob?.returnToPlay && msJobIdx+1===msJob.items.length ? "返回结算" : msJob?.study && msJobIdx+1===msJob.items.length ? "本轮小结" : msJob && msJobIdx + 1 < msJob.items.length && msJob.review_grade!=="mid" ? "下一错题 →" : "下一题 →";
   }
   const prev = document.getElementById("prevPzBtn");
   if (prev) prev.disabled = pzLoading || pzHistIdx <= 0;
@@ -586,6 +586,8 @@ function prevPuzzle() {
 }
 
 function clearPuzzleAnswers() {
+  const quick=document.getElementById("pzQuickResults");
+  if(quick){quick.hidden=true;quick.innerHTML="";}
   if (typeof PracticeBook !== "undefined") PracticeBook.strip(null);
   if(typeof CoachTraining!=="undefined") CoachTraining.card(null,null);
   if (typeof decisionReview !== "undefined") decisionReview.render(null);
@@ -907,6 +909,7 @@ function renderRolloutMetrics(an, reference) {
   const evText = Number.isFinite(delta) ? (delta > 0 ? "+" : "") + delta : "—";
   const evColor = delta > 0 ? "#4ade80" : delta < 0 ? "#f87171" : "#cbd5e1";
   const label = Number.isInteger(n) ? n + " 盘" : "样本数未知";
+  const rate=(count,percent)=>settled && n===1 && Number.isInteger(count)?count+" / 1":formatPracticeRate(percent);
   const counts = settled && Number.isInteger(an.wins) && Number.isInteger(an.deal_ins)
     ? " · 和 " + an.wins + " 盘 · 铳 " + an.deal_ins + " 盘" : "";
   const skipped = Number.isInteger(an.n_attempted) && an.n_attempted > n ? " · 排除 " + (an.n_attempted - n) + " 盘" : "";
@@ -919,8 +922,8 @@ function renderRolloutMetrics(an, reference) {
     : `<div class="intent-samples">${summary}</div>`;
   return `<div class="intent-metrics">
     <span title="${settled ? "每盘平均实际净收支" : "旧版满贯以上折算后的局收支"}">收支 <b style="color:${evColor};">${evText}</b></span>
-    <span title="和牌局数 ÷ 已结算局数">和 <b class="m-win">${formatPracticeRate(an.win_rate)}</b></span>
-    <span title="放铳局数 ÷ 已结算局数，一炮多响计一次">铳 <b class="m-deal${an.deal_in_rate >= 15 ? "" : " low"}">${formatPracticeRate(an.deal_in_rate)}</b></span>
+    <span title="和牌局数 ÷ 已结算局数">和 <b class="m-win">${rate(an.wins,an.win_rate)}</b></span>
+    <span title="放铳局数 ÷ 已结算局数，一炮多响计一次">铳 <b class="m-deal${an.deal_in_rate >= 15 ? "" : " low"}">${rate(an.deal_ins,an.deal_in_rate)}</b></span>
     <span title="${settled ? "和牌平均打点，含一发及里宝，不含本场和供托" : "旧版去一发及里宝、满贯以上折算的参考值"}">打点 <b class="m-pts">${showPts ? points : "—"}</b></span>
   </div>${pairedIncomeLine(an, reference)}${details}`;
 }
@@ -1074,6 +1077,12 @@ function renderPuzzle() {
   }).join("");
 
   // Answer panel & bottom-right verdict pill
+  const quick = document.getElementById("pzQuickResults");
+  if(quick && typeof Precision!=="undefined"){
+    const preview=pickedObj ? Precision.quick(pzData,displayCandidates(),pickedObj) : "";
+    quick.hidden=!preview;
+    if(quick.innerHTML!==preview)quick.innerHTML=preview;
+  }
   const ansEl = document.getElementById("pzAnswerPanel");
   const hintLbl = document.getElementById("pzIntentHint");
   const deepBtn = document.getElementById("pzDeepBtn");
@@ -1092,7 +1101,7 @@ function renderPuzzle() {
       ansEl.innerHTML = `<div style="color:#9cc2b4;line-height:1.65;padding:6px 2px;">
         <b style="color:#fde68a;">自由切模式（无选项剧透）</b><br>
         请像真实对局一样，直接点击手牌切牌或点击手牌上方的动作印章（立直 / 吃 / 碰 / 杠 / 跳过）作答。<br>
-        <small style="color:#6d9487;">作答后显示${pzData.live_miai?" Miai C 错题对照":pzData.primary?" Miai C 选牌分析":" Miai C 推荐"}和 ${rolloutLabel(engineForSamples(pzData))} 的 ${expectedRollouts} 组配对推演。按空格或回车进入下一题。</small>
+        <small style="color:#6d9487;">作答后显示${pzData.live_miai?" Miai C 实战对照":pzData.primary?" Miai C 选牌分析":" Miai C 推荐"}和 ${rolloutLabel(engineForSamples(pzData))} 的 ${expectedRollouts} 组配对推演。按空格或回车进入下一题。</small>
       </div>`;
     } else {
       const maxNum = pzData.options.length;
@@ -1223,8 +1232,8 @@ function renderPuzzle() {
         : "";
 
       if (an) {
-        let chips = ukeTag;
-        if (an.n_rollouts !== 0) {
+        let chips = "";
+        if (an.n_rollouts > 1) {
           if (Array.isArray(an.top_yaku) && an.top_yaku.length > 0) {
             chips += an.top_yaku.filter(Boolean).map(y => `<span class="yaku-chip">${paipuHtml(y.name)} ${paipuHtml(y.pct)}%</span>`).join("");
           }
@@ -1232,10 +1241,11 @@ function renderPuzzle() {
             chips += `<span class="yaku-chip call">副露 ${Math.round(an.call_rate)}%</span>`;
           }
         }
-        intentHtml = `<div class="intent-box">
-          ${renderRolloutMetrics(an, legacy ? null : analysisMap[best.action_idx])}
-          ${chips ? `<div class="yaku-row">${chips}</div>` : ""}
-        </div>`;
+        const result=renderRolloutMetrics(an, legacy ? null : analysisMap[best.action_idx])+
+          (chips?'<div class="yaku-row">'+chips+'</div>':"");
+        intentHtml='<div class="intent-box">'+(typeof Precision==="undefined"?result:
+          (legacy?Precision.stage(an.n_rollouts,result,item.action_idx):Precision.hand(an.n_rollouts,result)))+
+          (ukeTag?'<div class="yaku-row">'+ukeTag+'</div>':"")+'</div>';
       } else {
         const outside = !pzData.ranked.some(o => o.action_idx === item.action_idx);
         const waiting = isDeepRunning || (!outside && ["computing","partial"].includes(pzData.analysis_status));
@@ -1350,6 +1360,10 @@ function recordPuzzleAnswer(qLoss) {
 }
 
 function submitPuzzleChoice(opt) {
+  // Accelerate a pending timer on reveal, never race an in-flight fetch.
+  if(pzPollTimer!==null && !pzData.analysis_progress?.[0] && pzData.analysis_status==="computing")
+    pollPuzzleAnalysis(pzData.puzzle_id);
+  document.querySelector?.(".pz-scroll-wrap")?.scrollTo?.(0,0);
   const gap = computePuzzleQLoss(opt, null);
   if (pzData._study) ReviewDesk.answer(pzData,opt);
   else if (pzData._practiceReview) PracticeBook.answer(pzData, gap);
@@ -1366,6 +1380,12 @@ function answerFreeAction(actionIdx) {
   pzRevealed = true;
   submitPuzzleChoice(opt);
   renderPuzzle();
+  // A free discard can be outside the precomputed top choices. Start one
+  // verified comparison containing it rather than presenting other tiles' data.
+  if(pzData.puzzle_id && !pzData._imported && !pzData._legacyScores &&
+     ["computing","partial","ready"].includes(pzData.analysis_status) &&
+     !pzData.analysis?.[actionIdx] && !pzData.ranked.some(o=>o.action_idx===actionIdx))
+    void triggerDeepRollout();
 }
 
 function puzzleBoardActive() {

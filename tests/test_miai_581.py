@@ -62,6 +62,30 @@ class MarkerTiming(TestCase):
             self.assertTrue(turn()["delayed"])
 
 
+class RolloutTransfers(TestCase):
+    def test_masked_suffixes_reuse_only_acknowledged_history(self):
+        from miai_worker import _tails, _resume_tails
+        events=[object(), object(), object()]
+        view=SimpleNamespace()
+        batch=[("a", 1, events)]
+        self.assertIsNone(_tails([view],batch))
+        view._rollout_ack=("a",2,events[1])
+        packet=_tails([view],batch)
+        self.assertEqual(packet,[("a",1,2,[events[2]])])
+        cache={"a":SimpleNamespace(lane=0,seat=1,cursor=2,opening=events[0],east=False)}
+        rows=_resume_tails(packet,cache,False)
+        self.assertIs(rows[0][2][0],events[0])
+        self.assertEqual(rows[0][2][2:],events[2:])
+        for missing in (("x",1,2,[]), ("a",1,1,[]), ("a",0,2,[])):
+            self.assertIsNone(_resume_tails(packet+[missing],cache,False))
+        self.assertEqual(cache["a"].cursor,2)
+        self.assertIsNone(_resume_tails(packet,cache,True))
+        self.assertIsNone(_tails([view],[("b",1,events)]))
+        self.assertIsNone(_tails([view],[("a",1,events[:1])]))
+        events[1]=object()
+        self.assertIsNone(_tails([view],batch))
+
+
 class ProjectionOrder(TestCase):
     def test_append_only_and_lane_order(self):
         pool=ProjectionPool(None,size=2)

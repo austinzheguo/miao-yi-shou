@@ -50,7 +50,7 @@ const CoachRollout = (() => {
     const row=(label,o,r,pct)=>'<tr><th scope="row">'+label+' · '+name(o)+
       '</th><td>'+r.counts[3]+' / '+count+'</td><td>'+pct.toFixed(1)+'%</td></tr>';
     const uncertain=count<40 || c.onlyA+c.onlyB<10 || !c.se || Math.abs(c.delta)<2*c.se;
-    return (typeof Precision!=="undefined"?Precision.status(a):"")+'<table><caption>'+label(a.rollout_model)+' · 有效配对 '+count+' 组'+(excluded?' · 排除 '+excluded+' 组':'')+
+    const detail='<table><caption>'+label(a.rollout_model)+' · 有效配对 '+count+' 组'+(excluded?' · 排除 '+excluded+' 组':'')+
       '</caption><thead><tr><th>打法</th><th>四位 / 有效</th><th>终局四位率</th></tr></thead><tbody>'+
       row("首选",best,a,c.first)+row("对照",other,b,c.second)+'</tbody></table>'+
       '<p>仅首选四位 '+c.onlyA+' 组，仅对照四位 '+c.onlyB+' 组。</p>'+
@@ -59,6 +59,7 @@ const CoachRollout = (() => {
       (uncertain?'<p class="cr-warn">有效组数或四位差异有限，请勿据此断定优劣。</p>':'')+
       '<small>'+(a.ruleset==="mjsoul"?"雀魂":"天凤")+'规则 · 抽样误差未计入手牌与对手建模偏差。'+
       MatchStudy.samplingNote(board,"public")+'</small>';
+    return typeof Precision==="undefined"?detail:Precision.status(a)+Precision.stage(count,detail,"coach");
   }
 
   async function run(panel) {

@@ -22,3 +22,11 @@ test("near and mid categories are mutually exclusive",()=>{
     assert.ok(!m.accepts(t,"hit"));
   }
 });
+
+test("raw probabilities do not cross the one percent boundary through formatting",()=>{
+  const raw=(p,gap)=>({...r,options:[r.options[0],["跳过",p,gap,"none"]]});
+  assert.equal(m.category(raw(.00999999,1.01)),"恶手");
+  assert.equal(m.category(raw(.01,.98)),"可改进");
+  assert.equal(m.category(raw(.4,.3999999)),"近似首选");
+  assert.equal(m.category({...r,grade:"mid",delayed:true}),"时点待核");
+});

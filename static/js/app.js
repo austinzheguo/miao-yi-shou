@@ -110,7 +110,8 @@ function switchTab(tab, generatePuzzle = true) {
   } else if (tab === "play") {
     updatePlayCfgSummary();
     if (!gState && !busy) fetchState();
-    else if (gState?.game_over || gState?.pending_round_summary) render();
+    else if (gState) render();
+    if (typeof resumeMatchBots === "function") resumeMatchBots();
   }
   requestAnimationFrame(rescaleAllTableStages);
 }
@@ -875,7 +876,7 @@ window.addEventListener("drop", async (e) => {
 
 
 document.addEventListener("keydown", (e) => {
-  if (["lensDialog","faceDialog","coachDialog","sequenceDialog","southDialog","intakeDialog","syncDialog","growthDialog","trendDialog","miaiDialog"].some(id=>document.getElementById(id)?.open)) return;
+  if (["matchSetup","matchReplay","lensDialog","faceDialog","coachDialog","sequenceDialog","southDialog","intakeDialog","syncDialog","growthDialog","trendDialog","miaiDialog"].some(id=>document.getElementById(id)?.open)) return;
   // The library keeps activeTab for exporting the underlying board. Its
   // visible dock mode must override all background gameplay shortcuts.
   const visible = document.getElementById("modeSeg")?.dataset?.idx;
@@ -965,9 +966,10 @@ function renderMajsoulQueueBar() {
   const current = meta && meta.item_index===msJobIdx && meta.job_id===msJob.job_id;
   const source = msJob.live_miai ? "全局" : current && meta.source==="tenhou" ? "天凤" : "雀魂";
   const wall = current && meta.wall_source==="reconstructed" ? "重建牌山 · " : "";
+  const gradeLabel=msJob.review_grade==="mid"?"可改进":msJob.review_grade==="low"?"恶手":"错题";
   const tag = wall + (msJob.study ? `个人复习 ${msJobIdx+1}/${total} · ${it.label||""} 第${it.turn||"?"}巡` : total > 1
-    ? `${source}错题 ${msJobIdx + 1}/${total} · ${it.label || ""} 第${it.turn || "?"}巡`
-    : `${source}${msJob.live_miai||msJob.miai_mistakes?"错题":"复刻"} · ${it.label || ""} 第${it.turn || "?"}巡`);
+    ? `${source}${gradeLabel} ${msJobIdx + 1}/${total} · ${it.label || ""} 第${it.turn || "?"}巡`
+    : `${source}${msJob.review_grade||msJob.live_miai||msJob.miai_mistakes?gradeLabel:"复刻"} · ${it.label || ""} 第${it.turn || "?"}巡`);
   bar.style.display = "flex";
   bar.innerHTML = `
     <span class="ms-queue-title" title="${paipuHtml(tag)}">${paipuHtml(tag)}</span>
@@ -976,10 +978,11 @@ function renderMajsoulQueueBar() {
       ${total > 1 ? `<button class="ms-q-btn" onclick="loadMajsoulMistakeItem(${msJobIdx + 1})" ${msJobIdx >= total - 1 || pzLoading ? "disabled" : ""}>▶</button>` : ""}
       <button class="ms-q-btn" onclick="exitMajsoulQueue()">${msJob.returnToPlay?"返回结算":msJob.returnToReview?"返回复盘":msJob.returnToLibrary?"返回牌谱":msJob.study?"返回":"退出"}</button>
     </span>`;
-  if(msJob.study && !pzLoading) ReviewDesk.showStatus(bar,pzData);
+  if(!pzLoading && (msJob.study||pzData?._study?.direct||pzData?.review_next||pzData?.review_warning)) ReviewDesk.showStatus(bar,pzData);
 }
 
 function exitMajsoulQueue(silent = false, finishedJob = null) {
+  if(msJob&&!msJob.study&&typeof ReviewDesk!=="undefined"&&!ReviewDesk.canLeave(msJob))return false;
   if(!silent && (msJob?.returnToPlay||msJob?.returnToLibrary))return PlayReview.back();
   const dojoQueue=msJob?.live_miai;
   if(msJob?.study){
@@ -1102,6 +1105,7 @@ async function loadMajsoulMistakeItem(idx) {
       if (generation !== pzLoadGeneration) return;
       pzData = data;
     }
+    if(pzData?.linked_review&&typeof ReviewDesk!=="undefined")ReviewDesk.link(pzData,msJob,idx);
     resetPuzzlePicks();
     pushPuzzleToHistory(msJob, idx);
     if(msJob.study && msJob.items[idx].assisted)ReviewDesk.takeover(msJob.items[idx].key);
@@ -1222,6 +1226,10 @@ updatePlayCfgSummary();
 initHandHoverHighlight("humanHand", "playTableWrap");
 initHandHoverHighlight("pzHumanHand", "pzTableWrap");
 function openAugustLink() {
+  if (window.location.hash === "#play") {
+    onMainModeChange("play");
+    return;
+  }
   if (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget()) {
     _applyDockModeUi("paipu");
     // The review loads the requested game first. Refresh the underlying
@@ -1263,6 +1271,10 @@ window.addEventListener("hashchange", openAugustLink);
 (async () => {
   const handled = await initMajsoulImportFromUrl();
   if (!handled) {
+    if (window.location.hash === "#play") {
+      switchTab("play");
+      return;
+    }
     fetchState();
     const directCourse = ["#training","#august","#jade14","#sequence","#growth","#intake","#sync","#trends"].includes(window.location.hash) || (typeof ReplayIntake !== "undefined" && ReplayIntake.hasTarget()) || (typeof MiaiReview !== "undefined" && MiaiReview.hasTarget());
     switchTab("puzzle", !directCourse);

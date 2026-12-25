@@ -113,26 +113,26 @@ def puzzle_view(puzzle, meta):
     return puzzle, dict(meta, coach_source=puzzle.copy())
 
 
-def personal_job(entry, game, raw, seat):
-    """Select exactly the verified low-weight actions counted on the card."""
+def personal_job(entry, game, raw, seat, grade="low"):
+    """Replay the exact verified grade selected on the library card."""
+    if grade not in ("low", "mid"):
+        raise ValueError("无效的复盘分级。")
     if seat != entry.get("pov_seat") or entry.get("source") != "majsoul":
         raise ValueError("请选择牌谱中本人视角的 Miai C 错题。")
     turns = teacher.archive(entry, hashlib.sha256(raw).hexdigest())
     labels = {rd["idx"]:rd["label"] for rd in game["rounds"]}
     items, sources = [], {}
     for (hand,event), turn in sorted(turns.items()):
-        if turn.get("delayed"):
+        if teacher.turn_grade(turn) != grade:
             continue
         options = turn["options"]
         actual, best = options[turn["actual"]], options[turn["best"]]
-        if actual["prob"] >= .01:
-            continue
         gap = teacher.loss(actual["prob"], best["prob"])
         items.append(dict(round_idx=hand, ev_idx=event, label=labels[hand], turn=turn["turn"],
                           actual=actual["label"], best=best["label"], q_loss=gap))
         sources[(hand,event)] = turn
     if not items:
-        raise ValueError("本场没有已核对的 Miai C 错题，请刷新牌谱库。")
+        raise ValueError("本场没有此分级的已核对决策，请刷新牌谱库。")
     return items, sources
 
 

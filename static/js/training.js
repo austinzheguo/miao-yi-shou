@@ -38,9 +38,10 @@ const TrainingHub=(()=>{
     if(!ctx.scope){
       const index=await query(30);
       const local=index.scope?.replace(/-catalog$/,"-local");
-      if(!index.course || !index.scopes?.some(x=>x.id===local&&x.kind==="local"&&x.room==="玉南"))
+      const rolling=index.scopes?.find(x=>x.id===index.scope&&x.kind==="rolling"&&x.room==="玉南");
+      if(!index.course || (!rolling&&!index.scopes?.some(x=>x.id===local&&x.kind==="local"&&x.room==="玉南")))
         throw Error("没有可核对的玉南原谱");
-      ctx.scope=local;
+      ctx.scope=rolling?.id||local;
     }
     const d=await query(size,ctx.scope);
     if(!d.course||d.scope!==ctx.scope||d.window!==size||!d.total?.ready||
@@ -93,8 +94,32 @@ const TrainingHub=(()=>{
   function due(s){
     const pending=s.course?.pending||0,d=s.menu?.due||0;
     if(!pending&&!d)return "";
-    return `<div class="th-due"><span>${[d?d+" 道错题或犹豫题已隔日":"",pending?pending+" 课可盲测":""].filter(Boolean).join(" · ")}</span>
+    return `<div class="th-due"><span>${[d?d+" 道待巩固题已隔日":"",pending?pending+" 课可盲测":""].filter(Boolean).join(" · ")}</span>
       ${d?button("jreview","隔日复练"):""}${pending?button("blind","开始隔日盲测",true):""}</div>`;
+  }
+  function reviews(s){
+    const q=s.menu?.daily;
+    if(!q)return "";
+    if(q.error)return '<p class="th-alert">'+escape(q.error)+'</p>';
+    const local=typeof PracticeBook!=="undefined"&&PracticeBook.daily?.();
+    const groups=[["archive","近 200 场玉南"],["dojo","全局对战"]];
+    const all=groups.reduce((sum,[id])=>sum+q[id].due,0)+(local?.due||0);
+    const line=groups.map(([id,name])=>{
+      const x=q[id],n=x.items.length;
+      return `<div><b>${name}</b><small>到期 ${x.due} · 未练 ${x.new} · 今日已练 ${x.done}</small>
+        ${n?button("today-"+id,(x.due?"先复习":"自由切")+" · "+n+" 题"):"<small>暂无待练</small>"}</div>`;
+    }).join("");
+    const stamp=q.latest?new Date((q.latest+28800)*1000).toISOString().slice(0,16).replace("T"," "):"待同步";
+    const due=s.menu.due||0;
+    return `<section class="rv-daily">
+      <div class="rv-caption"><strong>今日复习</strong><span>最新玉南 ${stamp}</span></div>
+      <div class="rv-groups">${line}<div><b>普通何切</b>${local&&!local.error?`<small>本浏览器 · 到期 ${local.due} / ${local.total}</small>${local.due?button("today-local","复练下一题"):"<small>"+(local.next?"下次 "+escape(local.next):"暂无待练")+"</small>"}`:"<small>本地错题本不可用</small>"}</div>
+      <div><b>计划与专项</b><small>已隔日 ${due} · 盲测 ${s.course?.pending||0} 课</small>${due?button("jreview","隔日复练"):s.course?.pending?button("blind","隔日盲测"):button("jview-1","练薄弱项")}</div></div>
+      <details><summary>${all?"到期优先 · 每局最多一题":"暂无到期的普通何切或对局错题"} · 复习规则</summary>
+      <p>玉南取近 200 场本人的原谱，较早到期题也会保留。全局取已归档的本人对战。计划待巩固的同一巡优先留在计划里。升级前可核对的同版计划题只记为练过，保留原成绩，不补算连对。四选一、看暗牌或标记犹豫后次日自由切，不增加独立答对次数。自由切每日首次计入，连续通过后间隔 1、3、7、14、30 天。提前练不改进度。</p>
+      <p>计划接管 ${q.archive.linked} 道原谱题。${s.menu.steps_only?"另有 "+s.menu.steps_only+" 道计划或加练题最终动作通过，但推理仍有分歧。":""}玉南及全局中，有 ${q.archive.consolidate+q.dojo.consolidate} 题待巩固，${q.archive.verify+q.dojo.verify} 题已连续答对至少两次，可用同类新题验证。</p>
+      <p>普通何切保留在当前浏览器。原题通过后再做同类新题，到「实战追踪」查看练后数据。历史成绩与当前评分分别保留。</p></details>
+    </section>`;
   }
   function meter(d){
     return `<section class="th-progress"><div class="th-between"><b>已完成 ${d.days_done} / 14 天</b><span>${d.completed} / 108 题次</span></div>
@@ -217,10 +242,17 @@ const TrainingHub=(()=>{
             <span>${names[k]}${top?.k===k?"<em>优先</em>":""}</span><small>${r?fraction(r):""}</small><strong>${rate(r)}</strong>
             <i aria-hidden="true" style="width:${r?.n?100*r.bad/r.n:0}%"></i></button>`;
         }).join("")}</div>
-        ${p?`<p class="th-caption">本机玉南 · 已分析 ${p.ready} / ${p.n} 场<br>最新开局 ${date(p.newest)}</p>`:""}
+        ${p?`<p class="th-caption">${report.scopes?.find(x=>x.id===report.scope)?.kind==="rolling"?"同步玉南":"本机玉南"} · 已分析 ${p.ready} / ${p.n} 场<br>最新开局 ${date(p.newest)}</p>`:""}
         <p class="th-caption">${label}至少 20 局有机会、分歧涉及至少 2 场才参与优先排序。场景可能重叠。</p>
         <p class="th-caption">加练和原题不推进训练日。原题或同类新题交卷后，次日起可盲测。</p>
         </div>${detail(s,a)}</div>`;
+  }
+  function breakdown(s){
+    const rows=Object.entries(s.menu?.reasoning||{});
+    if(!rows.length)return "";
+    return `<section class="rv-daily"><div class="rv-caption"><strong>分步推理记录</strong><span>本版计划与加练</span></div>
+      <div class="think-stats">${rows.map(([k,x])=>`<div><span>${escape(k)}</span><b>${x.ok} / ${x.n}</b></div>`).join("")}</div>
+      <small>按交卷时实际核对的步骤累计。分子为与牌面事实或同路线妙手标准吻合的次数，主观思路不计分。</small></section>`;
   }
   function records(s){
     const d=s.menu;
@@ -237,8 +269,8 @@ const TrainingHub=(()=>{
     const a=data(s);
     const errors=s.courseError?`<div class="th-alert">${escape(s.courseError)} ${button("threload","重新核对")}</div>`:"";
     return `<div class="j-menu th-hub">${navigation(s)}${errors}
-      ${s.menu?.adaptive?`<div class="tm-strip"><b>Miai C</b><span>玉南已分析 ${s.menu.adaptive.primary||0} / ${s.menu.adaptive.window} 场</span><span>${s.view===2&&s.menu.by_teacher?`本版作答 ${s.menu.by_teacher.miai} 次 · 历史 ${s.menu.by_teacher.history} 次`:"原有进度已保留"} </span></div>`:""}${due(s)}
-      ${s.view===1?weak(s,a):s.view===2?records(s):plan(s,a)}</div>`;
+      ${s.menu?.adaptive?`<div class="tm-strip"><b>Miai C</b><span>玉南已分析 ${s.menu.adaptive.primary||0} / ${s.menu.adaptive.window} 场</span><span>${s.view===2&&s.menu.by_teacher?`计划及加练 · 本版 ${s.menu.by_teacher.miai} 次 · 历史 ${s.menu.by_teacher.history} 次`:"原有进度已保留"} </span></div>`:""}${s.menu?.daily&&s.view!==1?reviews(s):due(s)}
+      ${s.view===1?weak(s,a):s.view===2?breakdown(s)+records(s):plan(s,a)}</div>`;
   }
   return {session,report,rank,render,data,exercise,skills};
 })();
