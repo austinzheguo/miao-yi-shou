@@ -62,6 +62,10 @@ const PlayReview=(()=>{
     }
     exitMajsoulQueue(true);
     if(library){
+      if(typeof replaySection==="function"){
+        const entry=paipuLibEntries.find(e=>e.id===library);
+        if(entry)setPaipuLibFilter(replaySection(entry));
+      }
       paipuLibExpandedId=library;
       onMainModeChange("paipu");
       if(review)MiaiReview.open(false,review.pinned,review.filter,review);

@@ -2,46 +2,49 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>喵之一手</title>
 <link rel="icon" type="image/png" sizes="16x16" href="/static/brand/miao-16.png?art=paw5" />
 <link rel="icon" type="image/png" sizes="32x32" href="/static/brand/miao-32.png?art=paw5" />
 <link rel="icon" type="image/png" sizes="64x64" href="/static/brand/miao-64.png?art=paw5" />
 <link rel="apple-touch-icon" sizes="180x180" href="/static/brand/miao-180.png?art=paw5" />
-<link rel="stylesheet" href="/static/css/panel.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/table.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/decision.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/shape_review.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/placement.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/study.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/diagnosis.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/coach.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/jade.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/training.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/coach_rollout.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/practice_book.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/sequence.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/intake.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/account_sync.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/practice.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/growth.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/south.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/tile_faces.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/trend.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/teacher.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/miai.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/engines.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/live_review.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/lab.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/lens.css?v=5.14.0">
-<link rel="stylesheet" href="/static/css/guide.css?v=5.14.0" />
-<link rel="stylesheet" href="/static/css/match_room.css?v=5.14.0">
-<link rel="stylesheet" href="/static/css/workspace.css?v=5.14.0">
+<link rel="stylesheet" href="/static/css/panel.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/table.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/decision.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/shape_review.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/placement.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/study.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/diagnosis.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/coach.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/jade.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/training.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/coach_rollout.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/practice_book.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/sequence.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/intake.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/account_sync.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/practice.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/growth.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/south.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/tile_faces.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/trend.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/teacher.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/miai.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/engines.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/live_review.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/lab.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/lens.css?v=5.15.0">
+<link rel="stylesheet" href="/static/css/guide.css?v=5.15.0" />
+<link rel="stylesheet" href="/static/css/match_room.css?v=5.15.0">
+<link rel="stylesheet" href="/static/css/workspace.css?v=5.15.0">
+<link rel="stylesheet" href="/static/css/phone.css?v=5.15.0">
+<meta name="theme-color" content="#101216">
+<link rel="stylesheet" href="/static/css/dojo.css?v=5.15.0">
 </head>
 <body data-page="puzzle" data-detail="simple">
 
 <input type="file" id="jsonFileInput" accept=".json,.html,.htm,.xml,.mjlog,.gz,application/json,text/html" style="display:none;" onchange="handleImportJson(event)" />
-<div id="toastMsg" class="toast"></div>
+<div id="toastMsg" role="status" class="toast"></div>
 <dialog id="faceDialog" aria-labelledby="faceTitle">
   <form method="dialog"><h2 id="faceTitle">麻将牌面</h2><button aria-label="关闭牌面设置" autofocus>×</button></form>
   <div class="face-switch" role="group" aria-label="选择牌面">
@@ -72,14 +75,14 @@
           <img class="brand-emblem" src="/static/brand/miao-64.png?art=paw5" width="38" height="38" alt="" draggable="false" />
           <div class="brand-text">
             <span class="brand-title">喵之一手</span>
-            <span id="brandVer">v5.14.0</span>
+            <span id="brandVer">v5.15.0</span>
           </div>
         </div>
   <nav id="modeSeg" data-idx="0" aria-label="主导航">
-    <button class="mode-seg-btn active" data-mode="puzzle" aria-current="page" onclick="onMainModeChange('puzzle')">今日训练</button>
-    <button class="mode-seg-btn" data-mode="paipu" onclick="onMainModeChange('paipu')">牌谱复盘</button>
-    <button class="mode-seg-btn" data-mode="play" onclick="onMainModeChange('play')">实战模拟</button>
-    <button class="mode-seg-btn" data-mode="progress" onclick="onMainModeChange('progress')">我的进步</button>
+    <button class="mode-seg-btn active" data-mode="puzzle" aria-current="page" onclick="onMainModeChange('puzzle')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2h12v20H6z M9 12l3-4 3 4-3 4z"/></svg>今日训练</button>
+    <button class="mode-seg-btn" data-mode="paipu" onclick="onMainModeChange('paipu')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5z M9 8h6M9 12h6M9 16h3"/></svg>牌谱复盘</button>
+    <button class="mode-seg-btn" data-mode="play" onclick="onMainModeChange('play')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 2 9l10 7 10-7z M2 14l10 7 10-7"/></svg>实战模拟</button>
+    <button class="mode-seg-btn" data-mode="progress" onclick="onMainModeChange('progress')"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v16h18 M7 15l5-6 4 3 5-7"/></svg>我的进步</button>
   </nav>
   <div class="ws-tools">
     <div class="ws-detail" role="group" aria-label="信息显示">
@@ -87,11 +90,78 @@
       <button data-detail-mode="pro" aria-pressed="false">专业</button>
     </div>
     <button class="mr-btn" data-mr-audio title="切换对局声音">声音</button>
+    <button type="button" id="phoneOpen" aria-haspopup="dialog" aria-controls="phoneDialog">手机访问</button>
     <button id="prefsOpen" aria-haspopup="dialog" aria-controls="preferences">设置</button>
   </div>
 </header>
+<dialog id="phoneDialog" aria-labelledby="phoneTitle">
+  <header><h2 id="phoneTitle">手机访问</h2><span id="phState" role="status">未开启</span>
+    <button id="phClose" type="button" aria-label="关闭面板">关闭</button>
+  </header>
+  <div class="ph-body">
+    <p id="phError" role="alert" hidden></p>
+    <button id="phRetry" type="button" hidden>重新连接</button>
+    <div id="phComputer">
+      <button id="fixedManage" type="button" aria-haspopup="dialog" aria-controls="fixedDialog">固定配对码 <span id="fixedSummary">查看</span></button>
+      <section id="phSetup">
+        <h3>连接家里的手机</h3>
+        <p>手机连上同一路由器的 Wi-Fi，电脑可以用网线。请选择这台电脑连接家庭网络的网卡。</p>
+        <div class="ph-row"><select id="phNetwork" aria-label="电脑网卡"></select><button id="phRefresh">刷新网卡</button></div>
+        <p id="phProfile"></p>
+        <label class="ph-trust"><input type="checkbox" id="phTrust">我确认这是可信家庭网络，允许配对设备访问牌谱、训练和存局。</label>
+        <button id="phStart" class="ph-primary" disabled>开启手机访问</button>
+      </section>
+      <div id="phRunning" hidden>
+        <section class="ph-pair">
+          <img width="196" height="196" id="phQR" alt="手机扫描此码打开配对页">
+          <div><h3>1　扫码打开，或输入地址</h3>
+            <code id="phUrl"></code>
+            <h3>2　输入固定码或一次性码</h3>
+            <strong id="phCode"></strong><p id="phTime"></p>
+            <button id="phRenew">生成一次性码</button>
+          </div>
+        </section>
+        <h3 id="phCount">授权设备</h3><div id="phDevices"></div>
+        <p>设备按浏览器授权 8 小时。离线设备仍可重连。撤销或停止前请先存局。知道固定码仍可再次配对，必要时请改码或关闭固定码。</p>
+        <button id="phStop" class="ph-stop">停止访问并撤销全部授权</button>
+      </div>
+      <details><summary>手机连不上？</summary><p>确认手机和电脑在同一子网，使用面板的完整 HTTP 地址和端口。不要用访客 Wi-Fi、移动数据或 VPN。路由器的设备隔离可能阻止互访。</p>
+      <p>检查 Windows 网络类别。仅在可信家庭专用网络按需允许本程序和所示 TCP 端口，限制来源为本地子网。不要关闭防火墙、放行公用网络或设置端口转发。更换网卡后请停止并重新开启。</p></details>
+    </div>
+    <div id="phClient" hidden>
+      <h3>正在使用电脑的喵之一手</h3>
+      <p>牌谱、计划与混练、个人复习进度与电脑共用。手机有独立牌桌，断线后可在原浏览器打开「实战模拟」继续，退出前请先存局。</p>
+      <p>雀魂登录同步、导入导出、清理牌谱和管理后台任务请在电脑完成。</p>
+      <p>Safari 使用「分享 → 添加到主屏幕」，安卓浏览器可在菜单找「添加到主屏幕」。浏览器可能不提供该选项或需要重新配对。</p>
+      <button id="fixedClient" type="button" aria-haspopup="dialog" aria-controls="fixedDialog">固定配对码</button>
+      <button id="phLeave" class="ph-stop">断开并撤销本机授权</button>
+    </div>
+    <p class="ph-note">仅限可信家庭网络，HTTP 传输未加密。电脑负责 AI 运算，须保持开机和程序运行。普通何切练习分、错题本和界面偏好按浏览器保留。</p>
+  </div>
+</dialog>
+<dialog id="fixedDialog" aria-labelledby="fixedTitle">
+  <header><h2 id="fixedTitle">固定配对码</h2><span id="fixedStatus" role="status"></span>
+    <button type="button" id="fixedClose" aria-label="关闭固定配对码设置">关闭</button>
+  </header>
+  <div>
+    <p>仅限可信家庭网络，HTTP 未加密。请设置 6 至 12 位专用数字码，勿用一次性码或锁屏密码。</p>
+    <p id="fixedMessage" role="alert"></p>
+    <form id="fixedForm" autocomplete="off" method="post" hidden novalidate>
+      <label for="fixedInput"><span id="fixedLabel" aria-live="polite"></span><span id="fixedCount" role="status"></span></label>
+      <input id="fixedInput" type="password" maxlength="12" inputmode="numeric" autocomplete="off" required aria-describedby="fixedMessage">
+      <div id="fixedPad" role="group" aria-label="网页数字键盘"></div>
+      <button id="fixedNext" type="submit">下一步</button>
+    </form>
+    <div class="fixed-tools">
+      <button type="button" id="fixedReset" hidden>忘码重置</button>
+      <button type="button" id="fixedOff" hidden>关闭固定码</button>
+    </div>
+    <p class="fixed-info">仅用于配对，授权仍为 8 小时。改码或关闭不会断开已授权设备。撤销设备、忘码重置请在电脑「手机访问」操作。</p>
+  </div>
+</dialog>
 <dialog id="preferences" aria-labelledby="prefsTitle">
   <form method="dialog"><h2 id="prefsTitle">偏好设置</h2><button aria-label="关闭设置">关闭</button></form>
+  <button type="button" id="fixedPrefs" aria-haspopup="dialog" aria-controls="fixedDialog">固定配对码</button>
   <h3>声音与报牌</h3><div id="soundSettings"></div>
   <h3>桌布与牌背</h3>
   <div class="corner-back" role="group" aria-label="桌布与牌背"></div>
@@ -152,6 +222,7 @@
 
       <div id="subPlay" class="dock-toolbar" style="display:none;">
         <div class="tb-group">
+          <span id="liveRound"></span>
           <strong id="playCfgLabel">四人赤牌</strong>
           <div id="playSpeedStep" class="dock-select tb-stepper" title="AI 出牌间隔（点击上下箭头或滚轮按 0.2s 调节，范围 0.2s–3.0s）" onwheel="event.preventDefault(); stepBotSpeed(event.deltaY < 0 ? 200 : -200)">
             <span id="playSpeedVal" class="tb-step-val">1.0s</span>
@@ -165,19 +236,13 @@
       </div>
 
       <div id="subPaipu" class="dock-toolbar" style="display:none;">
-        <select id="plFilterSel" class="dock-select tb-sel" aria-label="牌谱分类" title="牌谱分类" onchange="setPaipuLibFilter(this.value)">
-          <option value="all">全部</option>
-          <option value="majsoul">雀魂</option>
-          <option value="tenhou">天凤</option>
-          <option value="puzzle">何切</option>
-          <option value="play">全局</option>
-        </select>
         <input id="plUrlInput" autocomplete="off" spellcheck="false" maxlength="4096" class="pl-url-input tb-url" aria-label="分享文字或牌谱链接" type="text" placeholder="粘贴雀魂分享文字、天凤或检讨报告链接" title="粘贴雀魂分享文字、天凤或检讨报告链接" onkeydown="if(event.key==='Enter') importPaipuFromUrl()" />
         <button id="plUrlBtn" class="pl-url-btn tb-btn" onclick="importPaipuFromUrl()">复盘</button>
       </div>
 
       <!-- Puzzle Stats Dropdown Popover -->
       <div id="pzStatsPop" class="play-cfg-pop pz-stats-pop">
+        <div id="phPractice" hidden></div>
         <div id="pzBookEntry"></div>
         <div id="pzStageStats"></div>
       </div>
@@ -203,12 +268,6 @@
       </div>
       <div id="engineHelp" hidden>每手固定 200 组有效配对，不限时。Miai C 用同一组牌山比较不同打法，未完整结算的组会补算。小局比较净收支，终局比较四位率。<br>何切作答后先看即时牌效，首组结算后自动显示收支，按有效组数更新。样本少时波动很大。终局和后台精算满 50 组可展开阶段结果。随时可以取消或切题。推演不改变何切评分。即使算满 200 组，差距很小时也可能无法区分。</div>
       <div id="rolloutNotice" role="status" hidden></div>
-      <nav id="todayActions" aria-label="训练与复习">
-        <button id="reviewDue" onclick="CoachTraining.training(2)" aria-haspopup="dialog">到期复习</button>
-        <button id="trainingLaunch" aria-label="训练" aria-haspopup="dialog" aria-controls="coachDialog" onclick="CoachTraining.training()">计划与混练</button>
-        <button onclick="CoachTraining.training(1)" aria-haspopup="dialog">弱项专项</button>
-        <button aria-controls="pzStatsPop" onclick="event.stopPropagation(); PracticeBook.showBook()">错题本</button>
-      </nav>
       <button type="button" id="localDue" hidden onclick="PracticeBook.nextDue()"></button>
       <div class="side-card" style="flex:1;min-height:0;display:flex;flex-direction:column;">
         <h3>
@@ -216,12 +275,13 @@
             <span id="pzCardTitle">请选择最优打法</span>
             <span id="pzVerdictPill" class="verdict-pill"></span>
           </span>
+          <span id="pzRound"></span>
           <span id="pzIntentHint" style="font-size:11px;color:#8fb8aa;font-weight:400;flex-shrink:0;"></span>
         </h3>
         <div id="msQueueBar" class="ms-queue-bar" style="display:none;"></div>
         <div class="pz-step-pill" id="pzStepPill" style="margin-bottom:8px;"></div>
         <div class="pz-scroll-wrap">
-          <div class="pz-options" id="pzOptions"></div>
+          <div class="pz-options" id="pzOptions" aria-live="polite"></div>
           <section id="pzDecisionReview" class="decision-review" aria-label="决策分析" hidden></section>
           <div id="pzBookStrip" hidden></div>
           <details id="moreReview" data-level hidden><summary>专项诊断、变式与顺位</summary>
@@ -233,6 +293,14 @@
             点击右侧选项卡片或手牌上方标签作答。<br>
             <small style="color:#6d9487;">快捷键：1–4 / A–D 作答，空格或回车下一题</small>
           </div>
+          <nav id="todayActions" aria-label="训练与复习">
+            <button id="reviewDue" onclick="CoachTraining.training(2)" aria-haspopup="dialog">到期复习</button>
+            <button id="trainingLaunch" aria-label="训练" aria-haspopup="dialog" aria-controls="coachDialog" onclick="CoachTraining.training()">计划混练</button>
+            <button onclick="CoachTraining.training(1)" aria-haspopup="dialog">弱项专项</button>
+            <button aria-controls="pzStatsPop" onclick="event.stopPropagation(); PracticeBook.showBook()">错题本</button>
+            <button type="button" id="savedDrills" onclick="ReplayTools.snapshots()">何切存局</button>
+          </nav>
+          <button type="button" id="practiceSummary" aria-controls="pzStatsPop" onclick="event.stopPropagation();togglePuzzleStatsPop()" hidden></button>
         </div>
         <div class="dock-fab" id="fabPuzzle">
           <button class="fab-ghost" id="prevPzBtn" onclick="prevPuzzle()" disabled title="回到上一题">←</button>
@@ -251,8 +319,8 @@
     <div class="dock-body" id="playSideBody" style="display:none;overflow-y:auto;">
       <div id="msPlayBar" class="ms-play-bar" style="display:none;"></div>
       <div id="matchChoices" hidden>
-        <h3>选择起点</h3>
-        <p>点「开新场」选择东风或半庄，设定对战或教学模式与三家难度。</p>
+        <h3>选择开局方式</h3>
+        <p>开新场可选东风或半庄，也可以接管已有局面。</p>
         <button onclick="onMainModeChange('puzzle')">从何切接管</button>
         <button onclick="onMainModeChange('paipu')">从牌谱接管或练变式</button>
       </div>
@@ -292,12 +360,19 @@
 
     <!-- Dock Body: Paipu Manager -->
     <div class="dock-body" id="paipuSideBody" style="display:none;overflow-y:auto;">
+      <nav id="plSections" aria-label="对局来源"></nav>
+      <p id="phSource" hidden>共享电脑牌谱。登录同步、补录和清理请在电脑完成。</p>
       <div class="pl-source">
+        <div class="pl-source-top" id="plSync" role="group" aria-label="雀魂牌谱同步">
+          <button type="button" id="plSyncStart" onclick="AccountSync.quick()" aria-haspopup="dialog" aria-describedby="plSyncStatus">登录雀魂</button>
+          <span id="plSyncRange"></span>
+          <span id="plSyncStatus" role="status">请先结束对局，再在独立窗口确认同步。</span>
+        </div>
         <div class="pl-source-top">
           <strong>雀魂网页回放</strong>
           <a id="plScriptUpdate" href="/konten-dojo.user.js" target="_blank" rel="noopener noreferrer">本机脚本更新 ↗</a>
         </div>
-        <p>雀魂链接先查本机，缺谱时打开官方回放。批量取谱用「设置 → 雀魂同步」，已有报告可直接导入。</p>
+        <p>雀魂链接先查本机，缺谱时打开官方回放。已有报告可直接导入。</p>
         <p id="plImportStatus" role="status" aria-live="polite" hidden></p>
       </div>
       <nav class="ri-hub" aria-label="个人牌谱工具">
@@ -305,9 +380,11 @@
         <button type="button" id="miaiOpen" onclick="MiaiReview.open()" aria-haspopup="dialog" aria-controls="miaiDialog">逐巡复盘</button>
         <button type="button" data-lab-open="queue" aria-haspopup="dialog">后台精算</button>
       </nav>
+      <section id="plBatch" aria-label="批量重新评分" hidden></section>
       <section id="studyPanel" aria-label="跨牌谱个人复习" hidden></section>
       <button type="button" id="seqFeatured" aria-haspopup="dialog" aria-controls="sequenceDialog" hidden></button>
       <div class="pl-list" id="paipuLibList" role="region" aria-label="我的牌谱，按开局时间从新到旧"></div>
+      <nav id="plPages" aria-label="本分类翻页" hidden></nav>
       <div class="dock-fab" id="fabPaipu" style="display:none;">
         <button class="fab-ghost" onclick="ReplayFiles.trash()">回收站</button>
         <button class="fab-ghost" onclick="triggerImportJson()" title="导入牌谱 JSON 或经典检讨报告 HTML">导入</button>
@@ -347,45 +424,49 @@
   </section>
 </dialog>
 <dialog id="labDialog" aria-labelledby="labTitle"></dialog>
-<script src="/static/js/precision.js?v=5.14.0"></script>
-<script src="/static/js/lab.js?v=5.14.0"></script>
-<script src="/static/js/teacher.js?v=5.14.0"></script>
-<script src="/static/js/engines.js?v=5.14.0"></script>
-<script src="/static/js/live_review.js?v=5.14.0"></script>
-<script src="/static/js/tile_faces.js?v=5.14.0"></script>
-<script src="/static/js/table.js?v=5.14.0"></script>
-<script src="/static/js/shape_review.js?v=5.14.0"></script>
-<script src="/static/js/decision.js?v=5.14.0"></script>
-<script src="/static/js/rank_points.js?v=5.14.0"></script>
-<script src="/static/js/placement.js?v=5.14.0"></script>
-<script src="/static/js/match_study.js?v=5.14.0"></script>
-<script src="/static/js/rank_panel.js?v=5.14.0"></script>
-<script src="/static/js/match_room.js?v=5.14.0"></script>
-<script src="/static/js/play.js?v=5.14.0"></script>
-<script src="/static/js/puzzle.js?v=5.14.0"></script>
-<script src="/static/js/replay_files.js?v=5.14.0"></script>
-<script src="/static/js/paipu_lib.js?v=5.14.0"></script>
-<script src="/static/js/study_plan.js?v=5.14.0"></script>
-<script src="/static/js/study.js?v=5.14.0"></script>
-<script src="/static/js/diagnosis.js?v=5.14.0"></script>
-<script src="/static/js/coach_rollout.js?v=5.14.0"></script>
-<script src="/static/js/jade.js?v=5.14.0"></script>
-<script src="/static/js/training.js?v=5.14.0"></script>
-<script src="/static/js/thinking.js?v=5.14.0"></script>
-<script src="/static/js/coach.js?v=5.14.0"></script>
-<script src="/static/js/practice_book.js?v=5.14.0"></script>
+<script src="/static/js/phone.js?v=5.15.0"></script>
+<script src="/static/js/pin_pad.js?v=5.15.0"></script>
+<script src="/static/js/phone_pin.js?v=5.15.0"></script>
+<script src="/static/js/precision.js?v=5.15.0"></script>
+<script src="/static/js/lab.js?v=5.15.0"></script>
+<script src="/static/js/teacher.js?v=5.15.0"></script>
+<script src="/static/js/engines.js?v=5.15.0"></script>
+<script src="/static/js/live_review.js?v=5.15.0"></script>
+<script src="/static/js/tile_faces.js?v=5.15.0"></script>
+<script src="/static/js/table.js?v=5.15.0"></script>
+<script src="/static/js/shape_review.js?v=5.15.0"></script>
+<script src="/static/js/decision.js?v=5.15.0"></script>
+<script src="/static/js/rank_points.js?v=5.15.0"></script>
+<script src="/static/js/placement.js?v=5.15.0"></script>
+<script src="/static/js/match_study.js?v=5.15.0"></script>
+<script src="/static/js/rank_panel.js?v=5.15.0"></script>
+<script src="/static/js/match_room.js?v=5.15.0"></script>
+<script src="/static/js/play.js?v=5.15.0"></script>
+<script src="/static/js/puzzle.js?v=5.15.0"></script>
+<script src="/static/js/replay_files.js?v=5.15.0"></script>
+<script src="/static/js/paipu_lib.js?v=5.15.0"></script>
+<script src="/static/js/replay_tools.js?v=5.15.0"></script>
+<script src="/static/js/study_plan.js?v=5.15.0"></script>
+<script src="/static/js/study.js?v=5.15.0"></script>
+<script src="/static/js/diagnosis.js?v=5.15.0"></script>
+<script src="/static/js/coach_rollout.js?v=5.15.0"></script>
+<script src="/static/js/jade.js?v=5.15.0"></script>
+<script src="/static/js/training.js?v=5.15.0"></script>
+<script src="/static/js/thinking.js?v=5.15.0"></script>
+<script src="/static/js/coach.js?v=5.15.0"></script>
+<script src="/static/js/practice_book.js?v=5.15.0"></script>
 <dialog id="miaiDialog" aria-labelledby="miaiTitle"></dialog>
-<script src="/static/js/miai.js?v=5.14.0"></script>
-<script src="/static/js/sequence.js?v=5.14.0"></script>
-<script src="/static/js/south.js?v=5.14.0"></script>
+<script src="/static/js/miai.js?v=5.15.0"></script>
+<script src="/static/js/sequence.js?v=5.15.0"></script>
+<script src="/static/js/south.js?v=5.15.0"></script>
 <dialog id="trendDialog" aria-labelledby="trendTitle"></dialog>
-<script src="/static/js/trend_stats.js?v=5.14.0"></script>
-<script src="/static/js/trend_view.js?v=5.14.0"></script>
-<script src="/static/js/growth.js?v=5.14.0"></script>
-<script src="/static/js/intake.js?v=5.14.0"></script>
-<script src="/static/js/account_sync.js?v=5.14.0"></script>
-<script src="/static/js/lens.js?v=5.14.0"></script>
-<script src="/static/js/workspace.js?v=5.14.0"></script>
-<script src="/static/js/app.js?v=5.14.0"></script>
+<script src="/static/js/trend_stats.js?v=5.15.0"></script>
+<script src="/static/js/trend_view.js?v=5.15.0"></script>
+<script src="/static/js/growth.js?v=5.15.0"></script>
+<script src="/static/js/intake.js?v=5.15.0"></script>
+<script src="/static/js/account_sync.js?v=5.15.0"></script>
+<script src="/static/js/lens.js?v=5.15.0"></script>
+<script src="/static/js/workspace.js?v=5.15.0"></script>
+<script src="/static/js/app.js?v=5.15.0"></script>
 </body>
 </html>

@@ -61,7 +61,7 @@ def _owner(entry_id):
 
 def _seat(entry):
     pov = entry.get("pov_seat")
-    if (entry.get("category") != "majsoul" or entry.get("source") != "majsoul"
+    if (not paipu_store.real_match(entry)
             or entry.get("ruleset") != "mjsoul" or entry.get("model_tag") != MiaiModel.tag
             or entry.get("score_version") != SCORE_VERSION or entry.get("ledger_version") != LEDGER_VERSION
             or not isinstance(entry.get("id"), str) or not entry["id"]

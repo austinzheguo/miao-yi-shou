@@ -38,7 +38,7 @@ const ReviewDesk=(()=>{
     </details>`;
   }
   function groupsForStudy(){
-    return StudyPlan.groups(paipuLibEntries.filter(currentReplayLedger),catalogs);
+    return StudyPlan.groups(paipuLibEntries.filter(e=>e.personal_match!==false && currentReplayLedger(e)),catalogs);
   }
   function singleLabel(game,i){
     const {entry:e,seat:s,start}=game;
@@ -65,7 +65,7 @@ const ReviewDesk=(()=>{
     const box=document.getElementById("studyPanel");
     if(!box) return;
     const groups=groupsForStudy();
-    const show=(paipuLibFilter==="all" || paipuLibFilter==="majsoul") && !paipuCleanMode;
+    const show=paipuLibFilter==="majsoul" && !paipuCleanMode;
     box.hidden=!show || (!day && !error);
     box.parentElement.classList.toggle("study-open",!box.hidden && expanded);
     if(box.hidden) return;
@@ -75,7 +75,7 @@ const ReviewDesk=(()=>{
       deck=[];
       if(typeof CoachTraining!=="undefined")CoachTraining.scope([],null);
       box.innerHTML=title(error?"读取失败":"暂无可练牌谱")+(expanded?
-        '<div class="sd-body"><p>'+escape(error||"请先导入雀魂四麻牌谱。旧版记录可在「详情」中重新评分。")+'</p>'+
+        '<div class="sd-body"><p>'+escape(error||"请先同步本人雀魂实战。旧谱可直接练历史恶手，重新评分后再纳入个人复习。")+'</p>'+
         (error?'<button data-sd="refresh" class="sd-retry">重新读取</button>':"")+'</div>':"");
       return;
     }

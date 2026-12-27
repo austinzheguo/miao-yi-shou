@@ -325,7 +325,7 @@ def _keep_history(entry, old):
         entry["score_history"] = history
 
 
-def update_analysis(original: dict, review_res: dict) -> dict:
+def update_analysis(original: dict, review_res: dict, *, expected_raw=None) -> dict:
     """Commit scores atomically without renaming, replacing or exporting a replay."""
     seats = _compact_seats(review_res["seats"])
     selected = review_res.get("pov_seat") if review_res.get("seat_confirmed") else original["pov_seat"]
@@ -336,6 +336,10 @@ def update_analysis(original: dict, review_res: dict) -> dict:
         on_disk = entry.copy() if entry else None
         if entry and "account_key" in original:
             _fill_scope(entry)
+        if entry and expected_raw is not None:
+            path = REPLAYS_DIR / entry["rel_path"]
+            if not path.is_file() or path.read_bytes() != expected_raw:
+                raise ValueError("评分期间原谱已变更或缺失，保留旧评分。")
         if entry != original:
             raise ValueError("牌谱在评分期间已变更，请刷新后重试")
         if review_res.get("seat_confirmed"):
@@ -586,6 +590,79 @@ def save_dojo_snapshot(payload: dict, category: str) -> dict:
         }
         _publish_unlocked(entries, entry, raw)
     return entry
+
+
+@lru_cache(maxsize=256)
+def _legacy_section(path, stamp, size):
+    """Classify pre-source archives. Only the section name is cached."""
+    limit = 24 * 1024 * 1024
+    if size > limit:
+        return None
+    with path.open("rb") as f:
+        compressed = f.read(2) == bytes((31, 139))
+        f.seek(0)
+        if compressed:
+            with gzip.GzipFile(fileobj=f) as g:
+                raw = g.read(limit + 1)
+        else:
+            raw = f.read(limit + 1)
+    if len(raw) > limit:
+        return None
+    if raw.lstrip().startswith(b"<mjloggm"):
+        return "tenhou"
+    doc = _object(json.loads(raw))
+    if doc.get("format") == "dojo_mjai":
+        return "play"
+    if isinstance(doc.get("dojo_majsoul"), dict):
+        return "majsoul"
+    if "rounds" in doc and "head" in doc:
+        return "majsoul"
+    if "log" in doc and "name" in doc:
+        return "tenhou"
+    return None
+
+
+def library_section(entry):
+    """Storage category majsoul includes every full game, even local AI."""
+    cat = entry.get("category")
+    if cat != "majsoul":
+        return "play" if cat == "play" else "puzzle"
+    source = entry.get("source")
+    uid = str(entry.get("ms_uuid") or "").lower()
+    room = str(entry.get("room") or "")
+    if (source in ("dojo", "play", "local") or uid.startswith(("dojo_", "dojo-"))
+            or entry.get("format") == "dojo_mjai" or room.startswith(("喵之一手", "道场"))):
+        return "play"
+    if source == "tenhou" or uid.startswith("tenhou-") or room.startswith("天凤"):
+        return "tenhou"
+    if not source and entry.get("rel_path"):
+        try:
+            path = (REPLAYS_DIR / entry["rel_path"]).resolve()
+            if path.is_relative_to(REPLAYS_DIR.resolve()) and path.is_file():
+                stat = path.stat()
+                detected = _legacy_section(path, stat.st_mtime_ns, stat.st_size)
+                if detected:
+                    return detected
+        except (OSError, ValueError, EOFError, RecursionError, zlib.error):
+            pass
+    if source in ("majsoul", "mjsoul", "雀魂") or (not source and (
+            entry.get("converted") or entry.get("ruleset") == "mjsoul" and uid)):
+        return "majsoul"
+    return "other"
+
+
+def real_match(entry):
+    return (library_section(entry) == "majsoul" and entry.get("source") == "majsoul"
+            and entry.get("ruleset") == "mjsoul")
+
+
+def personal_candidate(entry, owner):
+    """Converted reports still need a matching seat, table and result in the owner's catalog."""
+    if (not owner or not real_match(entry) or entry.get("seat_detected") is not True
+            or type(entry.get("pov_seat")) is not int or entry["pov_seat"] not in range(4)):
+        return False
+    key = entry.get("account_key")
+    return key == owner or bool(entry.get("converted") and not key)
 
 
 def library_order(entry):

@@ -142,9 +142,9 @@ const TrendStats = (() => {
   }
 
   function eligible(e){
-    return e?.source==="majsoul" && e.category==="majsoul" && e.ruleset==="mjsoul" &&
+    return e?.personal_match!==false && (!e?.section||e.section==="majsoul") && e?.source==="majsoul" && e.category==="majsoul" && e.ruleset==="mjsoul" &&
       e.account_key===account && e.room_id===12 && e.game_mode==="4p-red-half" &&
-      !e.converted && e.seat_detected!==false && Number.isInteger(e.pov_seat) &&
+      !e.converted && e.seat_detected===true && Number.isInteger(e.pov_seat) &&
       e.pov_seat>=0 && e.pov_seat<=3 && Number.isSafeInteger(e.start_time) &&
       e.start_time>=1483228800 && e.start_time<4102444800 && !!e.ms_uuid && !!e.id;
   }
@@ -172,7 +172,7 @@ const TrendStats = (() => {
   // Never key a cached count by a nickname or timestamp alone. A replacement
   // archive changes the file identity even when the match UUID is retained.
   async function key(e) {
-    const bytes=new TextEncoder().encode(JSON.stringify([revision,e.id,e.ms_uuid,e.pov_seat,
+    const bytes=new TextEncoder().encode(JSON.stringify([revision,e.source,e.ruleset,e.seat_detected,e.id,e.ms_uuid,e.pov_seat,
       e.account_key,e.start_time,e.score,e.filename,e.created_at]));
     const hash=await crypto.subtle.digest("SHA-256",bytes);
     return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");

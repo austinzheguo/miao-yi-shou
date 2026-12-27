@@ -25,7 +25,7 @@ def cues(events, pov):
 
 def playback(entry_id, hand):
     entry, raw = paipu_store.load_entry_bytes(entry_id)
-    if entry.get("source") != "dojo" or entry.get("category") != "majsoul":
+    if entry.get("category") != "majsoul" or paipu_store.library_section(entry) != "play":
         raise ValueError("请选择已归档的全局对战。")
     game = json.loads(raw)
     pov = entry["pov_seat"]

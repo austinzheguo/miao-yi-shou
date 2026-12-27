@@ -99,12 +99,9 @@ function openPlayReviewInPaipu(entryId) {
   const modalBg = document.getElementById("summaryModal");
   if (modalBg) modalBg.classList.remove("show");
   onMainModeChange("paipu");
+  if (typeof setPaipuLibFilter === "function") setPaipuLibFilter("play");
   if (typeof paipuLibExpandedId !== "undefined") paipuLibExpandedId = entryId;
-  if (typeof setPaipuLibFilter === "function") {
-    setPaipuLibFilter("play");
-  } else if (typeof renderPaipuLibrary === "function") {
-    renderPaipuLibrary();
-  }
+  if (typeof renderPaipuLibrary === "function") renderPaipuLibrary();
 }
 
 function togglePlayHiddenHands() {
@@ -431,7 +428,7 @@ function render() {
     if (rt?.decisions) body += PlayReview.round(rt);
     if (r.game_over) {
       body += gState.table_archive
-        ? `<div class="mr-saved">已自动保存至「牌谱复盘 → 全局」<button class="mr-btn" onclick="MatchRoom.replay(gState.table_archive)">整场回放</button></div>`
+        ? `<div class="mr-saved">已自动保存至「牌谱复盘 → 本地 AI 对战」<button class="mr-btn" onclick="MatchRoom.replay(gState.table_archive)">整场回放</button></div>`
         : `<div class="mr-saved mr-warn">尚未存谱，查看终局排名时会重新尝试。</div>`;
     }
     body += `<div class="modal-footer">

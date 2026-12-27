@@ -6,7 +6,7 @@ A local four-player riichi mahjong trainer. Practice discard decisions, take ove
 
 ![A turn-nine defense problem from the included practice game](docs/screenshots/today514.jpg)
 
-In **v5.14.0**, play an East-only or East–South match against three bots. Switch between competitive and guided play without restarting. Tile sounds and Japanese calls have separate controls. Completed matches are saved locally. Open **牌谱复盘 → 全局 → 整场回放** to [replay a decision](docs/screenshots/replay.jpg) or jump to a marked mistake.
+In **v5.15.0**, play an East-only or East–South match against three bots. Switch between competitive and guided play without restarting. Tile sounds and Japanese calls have separate controls. Completed matches are saved locally. Open **牌谱复盘 → 本地 AI 对战 → 整场回放** to [replay a decision](docs/screenshots/replay.jpg) or jump to a marked mistake.
 
 ## Windows setup
 

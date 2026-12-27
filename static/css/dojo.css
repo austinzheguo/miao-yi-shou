@@ -1,0 +1,403 @@
+/* Shared chrome. The felt, tile pack, backs and game markers keep their own palette. */
+:root {
+  color-scheme:dark;
+  --canvas:#101216; --panel:#1b1f25; --raised:#242930; --field:#15181d;
+  --line:#363c45; --ink:#f4f5f7; --muted:#aab3bf;
+  --mint:#70e3ba; --on-mint:#10251e; --selected:#183b33;
+  --warning:#ffbc66; --caution:#382b1c; --error:#ffaaa1;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --nav-h:58px;
+}
+body {
+  --ws-line:var(--line); --ws-ink:var(--muted); --ws-mint:var(--mint);
+  background:var(--canvas); color:var(--ink); font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums; padding:var(--safe-t) env(safe-area-inset-right) 0 env(safe-area-inset-left)
+}
+body .app-shell {width:100%}
+body :focus-visible {outline:2px solid var(--mint)!important;outline-offset:-2px}
+button,select,input {font-family:inherit;accent-color:var(--mint)}
+button:not(:disabled):active {filter:brightness(.85)}
+button:disabled {cursor:default}
+button svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#appBar {background:var(--field);padding:10px 20px;gap:8px}
+#appBar .brand-title {background:none;-webkit-text-fill-color:var(--ink);font-size:17px;font-weight:650;text-shadow:none;letter-spacing:.04em}
+#appBar #brandVer {color:var(--muted)}
+#appBar .mode-seg-btn {gap:8px;color:var(--muted);font-weight:550}
+#appBar .mode-seg-btn:is(.active,[aria-current]) {color:var(--mint);background:var(--selected);border-color:#285448}
+#appBar .ws-detail {background:var(--canvas)}
+#appBar .ws-tools button,#preferences button:not(.cloth-choice,.back-dot),.ws-reports button,#matchChoices button,
+#todayActions button,#rightDock .dock-select,#rightDock .pz-stats-pill,#rightDock .pl-url-input,
+#paipuSideBody :is(.pl-mini-btn,.ri-hub button,#plSections button,#plPages button,#plBatch button,.pl-seat-pill),
+body dialog:is([open]) :is(select,input[type=text]),body :is(#fixedDialog,#phoneDialog,#growthDialog,#trendDialog,#matchSetup,#matchReplay,#syncDialog,#miaiDialog) button:not(.ph-stop,#fixedOff) {
+  color:var(--ink);background:var(--raised);border-color:var(--line);box-shadow:none;text-shadow:none;border-radius:8px
+}
+#appBar .ws-tools [data-detail-mode] {color:var(--muted);background:transparent}
+#appBar .ws-tools [aria-pressed=true],#appBar #phoneOpen[data-active=true],.ws-reports button[aria-pressed=true],
+#preferences .cloth-choice.active,#paipuSideBody #plSections button[aria-pressed=true],
+body dialog[open] button[aria-pressed=true]:not(.sq-tile,.back-dot,.ct-tile,.sr-draw),#phState[data-active=true] {
+  background:var(--selected);color:var(--mint);border-color:#367461
+}
+body :is(#rightDock,#appBar,dialog) button:not(:disabled):hover {border-color:#687480}
+#rightDock,.dock-top,body dialog[open][id],body .play-cfg-pop,.modal-content,#seqSide,
+body :is(.mi-head,.td-head,.ct-header,.gr-title,.lab-header,.ph-pair,.mr-dialog,.mr-options,.lv-review,.rk-panel),
+body #phoneDialog header,#preferences .corner-back {
+  color:var(--ink);background:var(--panel);border-color:var(--line);box-shadow:none
+}
+body #growthDialog[open],body #trendDialog[open],body dialog[open] {--gr-panel:var(--raised);--gr-muted:var(--muted);--gr-line:var(--line);--gr-mint:var(--mint);--mi-mint:var(--mint);--mi-sub:var(--muted);--ct-mint:var(--mint);--ct-tint:var(--muted)}
+body dialog::backdrop {background:#060709cc}
+body dialog[open][id] :is(h2,h3),#rightDock .side-card h3,#matchChoices h3 {color:var(--ink);letter-spacing:normal;text-shadow:none}
+body dialog :is(p,small,h2,h3),#rightDock :is(p,small,h3) {overflow-wrap:anywhere}
+body #toastMsg {background:var(--raised);border:1px solid var(--line);color:var(--ink);max-width:92vw;overflow-wrap:anywhere}
+body #rightDock .dock-fab {
+  background:var(--field);border:1px solid var(--line);box-shadow:none;
+  padding:5px;margin:6px auto 0;gap:4px;bottom:0
+}
+#rightDock .dock-fab button {color:var(--ink);font-size:13px;min-height:36px;padding-inline:9px;text-shadow:none;box-shadow:none}
+#rightDock .dock-fab button:disabled {opacity:.48}
+#rightDock .dock-fab .fab-clean,#phoneDialog .ph-stop {color:var(--error)}
+body #rightDock .dock-fab button.fab-primary,body #rightDock #plSyncStart,body #rightDock #plUrlBtn,
+body #fixedDialog button#fixedNext,body #phoneDialog button.ph-primary,body #matchSetup button#mrStart,
+body #growthDialog button.gr-cta,body #miaiDialog button.mi-primary,body #sequenceDialog #seqFoot button.sq-main {
+  color:var(--on-mint);background:var(--mint);border-color:var(--mint);font-weight:650;box-shadow:none
+}
+body:not(.answered) #fabPuzzle #genPuzzleBtn.fab-primary {background:var(--selected);color:var(--mint);border-color:#367461}
+#rightDock .dock-top {padding:12px; border-bottom:1px solid var(--line)}
+#rightDock :is(.dock-select,.pz-stats-pill,.pl-url-input,.pl-url-btn) {min-height:36px;font-size:13px}
+#rightDock .side-card {background:transparent;box-shadow:none;border:0;padding:0}
+#rightDock .side-card h3 {font-size:16px;line-height:1.5;margin:0 0 10px}
+#rightDock .side-card h3::before {display:none}
+#puzzleSideBody {padding:14px}
+#pzOptions .pz-card {background:var(--raised);color:var(--ink);border:1px solid #414751;box-shadow:none;border-radius:10px;padding:14px 10px;gap:10px;min-width:0;transition:background .14s,border-color .14s}
+#pzOptions .pz-letter {color:var(--mint);background:var(--field);border:none;box-shadow:none}
+#pzOptions .pz-card-title {font-size:15px;line-height:1.5;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#pzOptions .pz-card-sub,.pz-keys p {color:var(--muted)}
+#pzOptions .pz-card:is(:focus-visible,:hover) {border-color:var(--mint);background:var(--selected);transform:none}
+#pzOptions .pz-retry {grid-column:1/-1;color:var(--warning);background:var(--caution);white-space:normal;padding:14px}
+#todayActions,html[data-phone] #todayActions {grid-template-columns:repeat(5,minmax(0,1fr));padding-top:12px;margin-top:14px;border-top:1px solid var(--line)}
+#todayActions button {min-height:38px;font-size:13px;white-space:normal;padding:3px 0;color:#d3dae2}
+#todayActions #reviewDue {color:var(--mint);background:var(--selected)}
+#pzDecisionReview {border:0;background:none;padding:0}
+#pzDecisionReview .ws-brief {padding:0}
+#pzDecisionReview .ws-brief>div>div {background:var(--raised);border-color:#8a9cbc;border-radius:5px}
+#pzDecisionReview .ws-brief>div>div+div {background:var(--selected);border-color:var(--mint)}
+#pzDecisionReview .ws-brief strong {font-size:19px}
+#pzDecisionReview h4,#moreReview summary {color:var(--mint)}
+#rightDock :is(.engine-strip,.pz-step-pill.show,.mr-rank,.ms-queue-bar.show) {background:var(--field);border-color:var(--line)}
+/* Score and first review action share one scan line on wide screens. */
+body[data-page=paipu] .app-shell {max-width:1150px}
+#paipuSideBody {padding:0 16px 12px;gap:9px}
+#paipuSideBody #plSections {background:var(--panel);border-color:var(--line);padding:9px 0}
+#paipuSideBody #plSections button {font-size:14px;padding-inline:16px}
+#paipuSideBody .pl-item {background:var(--field);border:1px solid var(--line);padding:13px 14px;border-radius:10px}
+#paipuSideBody .pl-item:has(.pl-bads-box) {border-color:#478b77}
+#paipuSideBody :is(.pl-score-pair,.pl-bads-box,.pl-bad-row,.pl-source) {background:none;border-color:var(--line);color:var(--muted);font-size:13px}
+#paipuSideBody .pl-score-pair {padding:0;margin:0;gap:10px}
+#paipuSideBody .pl-score-pair b {font-size:18px;color:var(--ink)}
+#paipuSideBody .pl-row-info {display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+#paipuSideBody .pl-rank {order:-2;color:var(--ink);font-size:18px}
+#paipuSideBody .pl-points {order:-1;color:var(--ink);font-size:15px}
+#paipuSideBody .pl-game .pl-badge {display:none}
+#paipuSideBody :is(.pl-low,.pl-grade-na,.pl-grade-head.pl-low),#mrMarks .mr-btn.low,.lv-grade.bad {color:var(--warning);background:var(--caution);border-color:#705333}
+#paipuSideBody .pl-grade-head {padding:8px;border-radius:6px}
+#paipuSideBody :is(.pl-mini-btn,.pl-grade) {min-height:34px;font-size:13px}
+#paipuSideBody :is(.pl-mini-btn.gold,.sq-launch,#plBatch button:enabled) {color:var(--mint);border-color:#386759;background:var(--selected)}
+#paipuSideBody .pl-bad-row {padding:10px 0;border-top:1px solid var(--line)}
+#paipuSideBody .pl-bad-txt {color:var(--ink);font-size:14px}
+#paipuSideBody .pl-item-btns {margin-left:auto}
+@media(min-width:960px){
+  #paipuSideBody .pl-item:has(.pl-game):has(>.pl-score-pair) {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+  #paipuSideBody .pl-item:has(>.pl-score-pair) .pl-game {display:contents}
+  #paipuSideBody .pl-item:has(>.pl-score-pair) .pl-item-btns {order:2;justify-content:flex-end;max-width:345px}
+}
+
+/* Match setup and review */
+#emptyMatch:not([hidden]) {background:linear-gradient(145deg,#1e4038,#162523);border:1px solid #31564b}
+#emptyMatch h2 {font-size:22px}
+#matchChoices {padding:12px}
+#matchChoices h3 {font-size:17px}
+#matchSetup .mr-config {grid-template-columns:60px minmax(0,1fr)}
+#matchSetup select {min-width:0;width:100%;height:42px}
+#playSideBody .side-card {border-top:1px solid var(--line);padding:12px 4px}
+#matchRoom .mr-rank {padding-block:9px;font-size:14px}
+.table-stage .seat-chip {font-weight:650;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.table-stage .seat-chip.riichi-on {background:#402123;color:#fff;border:2px solid #ff957d}
+.table-stage .score-val {color:white;font-weight:700}
+.table-stage .tile.ron-danger {outline:3px solid #e14e41;outline-offset:-2px}
+#sequenceDialog[open].sq-wide {background:var(--canvas)}
+#seqBody .sq-turn b,#seqBody .ct-subhead b {color:var(--mint);font-size:16px}
+#seqBody .aug-moves>div {background:var(--raised);border-color:var(--line);padding:10px}
+#seqBody .aug-moves>div:last-child {background:var(--selected);color:var(--mint)}
+#seqBody .sq-tabs button[aria-pressed=true],body #mrMarks button[aria-current=true] {outline:2px solid var(--mint);outline-offset:-2px}
+#matchReplay .mr-notes,#matchReplay #mrControls {min-width:0}
+#matchReplay #mrMarks {min-width:0;position:relative}
+#matchReplay #mrMarks button {flex:none;min-height:40px}
+#matchReplay #mrIndex {color:var(--ink)}
+#matchReplay #mrStep {min-width:50px;accent-color:var(--mint)}
+body #matchReplay button:is(#mrAuto,#mrWhy button) {background:var(--selected);color:var(--mint)}
+#matchReplay #mrToggle {display:none}
+@media(min-width:941px){
+  #sequenceDialog[open].sq-wide {grid-template-columns:minmax(0,1fr) 350px}
+  #matchReplay[open] {grid-template-columns:minmax(0,1fr) 332px;grid-template-rows:auto minmax(0,1fr) auto}
+  #matchReplay header,#matchReplay #mrControls {grid-column:1/-1}
+  #matchReplay .mr-notes {flex-direction:column;align-items:stretch;padding:14px;background:var(--field);border-radius:10px;min-height:0}
+  #matchReplay #mrMarks {flex-direction:column}
+  #matchReplay #mrMarks button {text-align:left;font-size:14px}
+  #mrWhy button {width:100%}
+}
+/* Progress and preferences */
+#progressPage .ws-reports button {min-height:42px;padding-inline:18px}
+#reportHost dialog[open] {border:1px solid var(--line);border-radius:12px}
+#reportHost .gr-body {display:flex;flex-direction:column;gap:12px}
+#reportHost .gr-body>* {flex:none;margin-block:0}
+#reportHost .gr-headline strong {color:var(--ink);font-size:26px}
+#reportHost :is(.gr-coverage,.td-numbers,.td-figure,.td-note,.gr-delta>span,#tdNav) {background:var(--field);border-color:var(--line)}
+#reportHost .gr-track:not(.gr-absent) {background:linear-gradient(to right,var(--mint) var(--gr-fill),#404751 var(--gr-fill))}
+#reportHost .gr-trend>div {border-bottom:1px solid var(--line);padding-block:6px}
+#reportHost .gr-trend b {font-weight:650}
+#reportHost .gr-empty {margin:20px auto;width:min(100%,580px);padding:24px 16px}
+#reportHost .gr-empty:has(h3)::before {content:"";display:block;margin:0 auto 14px;width:48px;height:48px;background:url(../brand/miao-64.png) center/contain}
+#reportHost .td-legend {gap:8px 16px;line-height:1.5}
+#tdPlot text {font-size:12px;fill:var(--muted)}
+#preferences {max-height:90dvh;overflow:auto}
+#preferences h3 {padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+#preferences .corner-back {box-shadow:none}
+#preferences .back-dot {width:34px;height:34px}
+#preferences :is(.cloth-choice,button:not(.back-dot)) {min-height:40px}
+#preferences .cloth-choice[aria-pressed=true] {color:var(--mint);background:var(--selected)}
+#phoneDialog #phRetry {color:var(--mint);margin-bottom:12px}
+#phoneDialog #phState[data-active=false] {color:var(--ink);background:var(--raised)}
+@media(max-width:940px){
+  body {padding-bottom:calc(var(--nav-h) + var(--safe-b))}
+  body:is([data-page=play]:not(.no-match)) {padding-bottom:var(--safe-b)}
+  html body #appBar {padding:4px 8px;flex-wrap:nowrap;min-width:0}
+  #appBar .ws-tools button {min-height:40px}
+  #appBar #modeSeg {
+    position:fixed;inset:auto 0 0;z-index:60;background:var(--field);border-top:1px solid var(--line);
+    padding:3px max(4px,env(safe-area-inset-right)) calc(3px + var(--safe-b)) max(4px,env(safe-area-inset-left));
+    height:calc(var(--nav-h) + var(--safe-b));gap:2px
+  }
+  html body #appBar #modeSeg button.mode-seg-btn {flex-direction:column;gap:2px;font-size:12px;padding:3px;min-height:48px}
+  body[data-page=play]:not(.no-match) #appBar {flex-wrap:wrap}
+  body[data-page=play]:not(.no-match) #appBar #modeSeg {position:static;padding:0;border:none;height:auto}
+  html body[data-page=play]:not(.no-match) #appBar #modeSeg button.mode-seg-btn {flex-direction:row;min-height:36px}
+  #appBar #modeSeg button svg {width:19px;height:19px}
+  body[data-page=puzzle] .app-shell,body[data-page=play]:not(.no-match) .app-shell {
+    grid-template-rows:min(82vw,38dvh) minmax(0,1fr)
+  }
+  #rightDock .dock-top {padding:5px 7px}
+  #puzzleSideBody,#paipuSideBody {padding:6px 8px}
+  #rightDock .side-card h3 {font-size:14px;margin-bottom:5px}
+  #pzOptions .pz-card {padding:7px;gap:6px;min-height:54px}
+  #pzOptions .pz-card-title {font-size:14px}
+  #pzOptions .pz-card-sub {display:none}
+  #rightDock #fabPuzzle {margin:4px auto 0;padding:2px;gap:3px}
+  #rightDock #fabPuzzle button {padding-inline:6px;min-height:44px;font-size:12px}
+  .ph-hand:not(:empty) {background:var(--field);border-color:var(--line);padding:4px}
+  .ph-hand button {background:var(--raised);border:none}
+  .ph-hand .ph-drawn {border:2px solid var(--mint)}
+  #paipuSideBody #plSections {padding:4px 0 7px;gap:4px}
+  #paipuSideBody #plSections button {font-size:13px;min-height:44px;padding-inline:4px}
+  #paipuSideBody .pl-item {padding:10px}
+  #paipuSideBody .pl-score-pair {margin-top:8px}
+  #paipuSideBody .pl-item :is(.pl-grade,.pl-mini-btn) {min-height:44px}
+  #progressPage .ws-reports button {min-height:46px;padding-inline:3px}
+  #progressPage #reportHost dialog[open] {min-height:0}
+  #reportHost .td-legend {padding:10px}
+  #reportHost .gr-delta {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #reportHost .gr-delta>span:last-child {grid-column:1/-1}
+  #matchReplay[open],#sequenceDialog[open].sq-wide {
+    padding:max(5px,var(--safe-t)) max(5px,env(safe-area-inset-right)) max(5px,var(--safe-b)) max(5px,env(safe-area-inset-left))
+  }
+  #matchReplay #mrToggle {display:inline-flex}
+  #matchReplay .mr-notes {flex-wrap:wrap;gap:4px}
+  #mrWhy:not(:empty) {flex-basis:100%}
+  #mrWhy button {max-width:100%;white-space:normal}
+  #matchReplay #mrControls {flex-wrap:wrap}
+  #matchReplay #mrControls button,#sequenceDialog #seqFoot button,#matchSetup button {min-height:44px}
+  #matchReplay[open] {grid-template-rows:auto minmax(130px,1fr) auto auto}
+}
+@media(max-width:380px){
+  #appBar .ws-tools button {padding-inline:4px}
+  #rightDock #fabPuzzle button {padding-inline:4px}
+  #rightDock #subPuzzle select {font-size:12px;padding-inline:4px}
+  #rightDock #pzStatsPill {min-width:0;overflow:hidden}
+  #pzOptions .pz-card {padding:4px;gap:4px}
+  #pzOptions .pz-letter {font-size:12px;width:18px}
+  #pzOptions .tile.sm {width:29px;height:40px}
+  #matchSetup {padding:14px}
+
+}
+@media(orientation:landscape) and (max-height:600px){
+  body {padding-bottom:var(--safe-b)}
+  html body #appBar {padding:2px 5px;flex-wrap:nowrap}
+  #appBar .brand,#appBar button svg {display:none}
+  html body #appBar #modeSeg {position:static;order:0;padding:0;flex:1;width:auto;height:auto;border:none}
+  html body #appBar #modeSeg button.mode-seg-btn {min-height:38px}
+  body[data-page=puzzle] .app-shell,body[data-page=play]:not(.no-match) .app-shell,
+  body.no-match[data-page=play] .app-shell {
+    grid-template-columns:minmax(0,1fr) minmax(296px,42%);grid-template-rows:minmax(0,1fr);max-width:none;gap:5px;padding:4px
+  }
+  #rightDock #fabPuzzle button {min-height:38px}
+  #rightDock #fabPuzzle {margin-top:2px}
+  #rightDock .dock-top {padding:3px}
+  #pzOptions .pz-card {padding:4px}
+  #rightDock .ph-hand button img {height:42px}
+  #matchReplay[open] {grid-template-columns:minmax(0,1fr) 285px;grid-template-rows:auto minmax(0,1fr) auto}
+  #matchReplay header {grid-column:1/-1}
+  #matchReplay #mrBoard,#matchReplay #mrProgress {grid-row:2/4}
+  #matchReplay .mr-notes {flex-direction:column;min-height:0;align-items:stretch;flex-wrap:nowrap}
+  #matchReplay #mrMarks {flex-direction:column}
+  #matchReplay #mrWhy {flex-basis:auto}
+}
+@media(prefers-reduced-motion:reduce){
+  #appBar button,#rightDock button,dialog button {transition:none}
+}
+
+#rightDock .pl-actual {color:var(--warning)}
+#rightDock .pl-best {color:var(--mint)}
+#rightDock .pl-bad-txt b {margin-right:6px}
+#matchRoom .mr-rank.me {color:var(--mint);background:var(--selected)}
+#matchRoom .mr-rank small:not(:empty) {color:var(--warning);font-weight:650}
+#matchRoom #mrRound,#matchRoom #mrCounter {font-size:16px;color:var(--ink)}
+#appBar .ws-tools button[aria-pressed=true] {color:var(--mint)}
+#rightDock #pzAnswerPanel {flex-grow:0}
+#rightDock .pz-scroll-wrap {padding-bottom:4px}
+#rightDock .pz-scroll-wrap:has(.pz-options:not(.hidden-opts)) #todayActions {margin-top:16px}
+@media(max-width:370px){
+  #reportHost .gr-trend>div,#reportHost .gr-trend>div:first-child {grid-template-columns:60px 1fr 22% 15% 12%}
+}
+@media(max-height:690px) and (orientation:portrait){
+  html[data-phone] body[data-page=puzzle] .app-shell,body[data-page=puzzle] .app-shell {grid-template-rows:31dvh minmax(0,1fr)}
+  body.no-match[data-page=play] .app-shell {grid-template-rows:120px minmax(0,1fr)}
+  #rightDock #pzOptions button.pz-card {min-height:48px;padding:3px}
+  #rightDock .ph-hand:not(:empty) {margin:0;padding:0;gap:3px}
+  #rightDock .ph-hand button img {height:44px}
+  #rightDock #puzzleSideBody {padding-block:3px}
+  #rightDock #puzzleSideBody h3 {margin-block:0 3px}
+  #rightDock #pzStatsPill,#rightDock .dock-select {min-height:32px}
+  #rightDock #fabPuzzle {margin:2px auto 0}
+  #rightDock .engine-strip {order:2}
+}
+/* Controls shared by the study, replay and live panels */
+#pzOptions {max-height:none;overflow:visible}
+#rightDock .recent-caption {white-space:nowrap;font-size:12px;color:var(--muted)}
+#rightDock .pz-pips {min-width:0;padding:4px;gap:3px}
+#rightDock .pz-pip {min-width:0}
+#pzRound,#liveRound {font-size:13px;color:var(--muted);font-weight:500;margin-left:auto}
+#pzRound {white-space:nowrap}
+#pzIntentHint:empty,#liveRound:empty,.no-match #liveRound {display:none}
+#rightDock #puzzleSideBody h3 {flex-wrap:wrap;row-gap:2px}
+#matchRoom .mr-standings,#coachDialog #coachSide,#coachDialog #coachFoot,
+body #coachDialog.j-mode.th-open:not(.ct-wide),#growthDialog .gr-controls,#growthDialog .gr-body,
+body #phoneDialog,body #preferences,body #fixedDialog,body #syncDialog,#fixedDialog header,
+body #matchSetup,#matchSetup .mr-config,body #todayActions,#coachDialog .th-nav {
+  background:var(--panel);border-color:var(--line);box-shadow:none
+}
+#coachBody :is(.th-card,.th-ranking,.th-side,.th-plan .j-day,.ct-round),#pzDecisionReview :is(.dr-main,.dr-shape,.dr-evidence),
+#matchRoom .mr-standings,#rightDock .play-cfg-pop {background:var(--raised);border-color:var(--line);box-shadow:none}
+#coachBody .th-progress,#matchRoom .mr-options [aria-pressed=true],#coachBody .th-nav button[aria-pressed=true],
+#preferences #fixedPrefs,#phoneDialog #fixedManage {background:var(--selected);border-color:#367461;color:var(--mint)}
+#rightDock .dr-main>summary,#rightDock .dr-shape>summary {min-height:44px;padding:10px;color:var(--mint)}
+#rightDock .dr-select select,#plSyncRange select {color:var(--ink);background:var(--raised);border-color:var(--line)}
+#matchReplay #mrMarks .mr-btn.low {color:var(--warning);background:var(--caution);border-color:#705333}
+#matchReplay #mrControls {gap:6px}
+#mrHeading {color:var(--ink);font-size:18px}
+#matchReplay #mrMarks .mr-btn[aria-current=true] {background:var(--selected);color:var(--mint)}
+@media(max-width:940px){
+  body:not(.no-match) #playCfgLabel {display:none}
+  #subPlay .tb-group {flex:1;justify-content:space-between}
+  #subPlay #liveRound {margin-left:0}
+  #playStatsPill .pz-pips {display:none}
+  #matchRoom .mr-options button,#matchChoices button {min-height:44px}
+  #matchReplay header button,#matchReplay header select,#matchReplay #mrToggle {min-height:38px}
+  #matchReplay #mrControls {display:grid;grid-template-columns:repeat(3,1fr) auto}
+  #matchReplay #mrStep {grid-column:span 3;width:100%}
+  #matchReplay #mrIndex {min-width:0}
+  #matchReplay #mrControls button {padding-inline:4px}
+  #mrWhy button {min-height:40px}
+  #phoneDialog header,#fixedDialog header {gap:4px;padding-inline:10px}
+}
+@media(max-width:420px){
+  #subPuzzle .pz-pips,#pzRound,.answered #pzIntentHint {display:none}
+  #subPuzzle .pz-stats-pill {min-width:0;justify-content:center;padding:0 4px}
+  #rightDock .recent-caption {font-size:12px}
+  #playStatsPill {flex:0 0 80px}
+  #matchReplay header {display:grid;grid-template-columns:auto 1fr auto;gap:4px}
+  #matchReplay #mrHands {max-width:35vw}
+  #matchReplay #mrClose {grid-column:3}
+  #matchReplay header [data-mr-audio] {grid-column:2;grid-row:1;justify-self:center}
+  #matchReplay #mrClose {order:-1;margin-left:auto}
+  #matchReplay #mrHands {order:-2}
+  #matchReplay header label:first-of-type {margin-right:auto}
+  #matchReplay header .mr-speech {grid-column:2/4;justify-self:end}
+  #matchReplay header label {margin-left:0;font-size:12px}
+}
+#practiceSummary {display:none}
+@media(min-width:941px){
+  body:not(.answered) #practiceSummary:not([hidden]) {
+    display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;text-align:left;
+    padding:16px 0 0;margin-top:18px;border:none;border-top:1px solid var(--line);
+    border-radius:0;background:none;box-shadow:none;font-size:13px;color:var(--muted)
+  }
+  #practiceSummary span:first-child {grid-column:1/-1}
+  #practiceSummary b {float:right;color:var(--mint)}
+  #practiceSummary strong {display:block;color:var(--ink);font-size:20px}
+  #practiceSummary span:last-child strong {color:var(--warning)}
+}
+#reportHost :is(#labDialog,#trendDialog,#growthDialog),#reportHost #labDialog header,
+#lensDialog header,#coachBody .rv-daily,#coachBody .rv-groups>div,#syncDialog header {
+  background:var(--panel);border-color:var(--line)
+}
+#reportHost #labDialog :is(.lab-follow,.lab-summary,.lab-job),#lensDialog :is(.lx-pair article:first-child,.lx-section),
+#coachBody .rv-groups>div,#coachDialog #coachDetail {background:var(--raised);border-color:var(--line)}
+#lensDialog header b,#reportHost dialog h2 {color:var(--ink)}
+#rightDock .lx-launch,#lensDialog .lx-pair article:nth-child(2) {color:var(--mint);background:var(--selected);border-color:#367461}
+#coachDialog .th-hub .th-nav {grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+@media(max-width:520px){
+  #coachDialog .th-hub .th-nav {display:flex;overflow:auto;scrollbar-width:thin}
+  #coachDialog .th-nav button {flex:1 0 auto;min-height:44px;white-space:nowrap;padding-inline:6px}
+  #labDialog :is(button,select),#reportHost #growthDialog button {min-height:40px}
+}
+/* Let compact reports scroll as a single page, including the sample controls. */
+@media(max-width:900px){
+  #reportHost :is(#trendDialog,#growthDialog)[open] {overflow:auto;overscroll-behavior:contain}
+  #reportHost :is(.td-layout,#tdMain,.gr-body) {overflow:visible;flex:none}
+  #reportHost .td-controls label {white-space:nowrap}
+  #reportHost #tdPlot {height:clamp(165px,24dvh,235px)}
+  #reportHost .td-personal {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #reportHost .td-personal .td-number {padding-inline:5px;overflow-wrap:anywhere}
+  #reportHost .td-personal .td-number strong {font-size:18px}
+  #reportHost .td-legend {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+  #reportHost .td-legend label {margin-left:0;min-height:28px}
+  #reportHost #tdRead button {min-height:40px}
+  #reportHost .td-head {padding-block:6px}
+  #rightDock .dock-top:has(.play-cfg-pop.show) {z-index:35}
+}
+@media(max-width:590px){
+  #reportHost .td-heading {display:none}
+  #reportHost .td-head {grid-template-columns:1fr auto}
+  #reportHost .td-controls {grid-row:1;grid-column:1}
+  #reportHost .td-controls label {display:grid;gap:2px}
+  body[data-detail=simple] #reportHost .td-controls {grid-template-columns:1.2fr 1fr 1fr}
+  body[data-detail=simple] #reportHost .td-controls label:first-child {display:grid}
+}
+@media(min-width:941px){
+  body[data-table-mode=match] #liveRound {display:none}
+}
+#summaryModal {padding:max(8px,var(--safe-t)) max(8px,env(safe-area-inset-right)) max(8px,var(--safe-b)) max(8px,env(safe-area-inset-left))}
+#modalContent {max-height:90dvh;background:var(--panel);border:1px solid var(--line);color:var(--ink);overscroll-behavior:contain}
+#modalContent h2 {color:var(--ink);font-size:18px}
+#modalContent .score-table th {color:var(--muted);font-weight:500}
+#modalContent .score-table td {padding-block:12px;overflow-wrap:anywhere}
+#modalContent .delta-pos {color:var(--mint)}
+#modalContent .delta-neg {color:var(--error)}
+#modalContent button {border-radius:8px;background:var(--raised);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+#modalContent .modal-footer button {min-height:44px}
+#modalContent button.primary {background:var(--mint);color:var(--on-mint)}
+@media(max-width:520px){
+  #modalContent {padding:14px 9px}
+  #modalContent .score-table :is(td,th) {padding-inline:3px;font-size:12px}
+  #modalContent .modal-footer {gap:5px}
+  #modalContent .modal-footer button {flex:auto}
+}

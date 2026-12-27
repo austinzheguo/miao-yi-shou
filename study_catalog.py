@@ -104,7 +104,7 @@ def _native_rows(entries):
     account = paipu_store.account_key(OWNER)
     seen, conflict = {}, set()
     for e in entries:
-        if (e.get("category") != "majsoul" or e.get("source") != "majsoul"
+        if (not paipu_store.real_match(e)
                 or e.get("ruleset") != "mjsoul" or e.get("game_mode") != "4p-red-half"
                 or e.get("account_key") != account or e.get("room_id") != 12
                 or e.get("seat_detected") is not True or e.get("converted")):

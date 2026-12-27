@@ -160,12 +160,14 @@ def _check_rule(rule):
     name = str(rule.get("disp", ""))
     if re.search(r"三[人麻]|3[人麻]|3p|sanma", name, re.I):
         raise ReplayIssue("仅支持四麻，无法对三麻评分。")
-    if (re.search(r"无赤|無赤|赤(?:無|なし|無し|ナシ|0)|喰断無|喰いタンなし|no[- ]?red", name, re.I)
+    if (re.search(r"禁食断|禁止食断|食断无|喰断無|喰いタンなし", name)
+            or any(str(rule[k]).lower() in ("0", "false") for k in ("have_shiduan", "haveShiduan") if k in rule)):
+        raise ReplayIssue("此牌谱禁止食断，请使用允许食断的标准四麻。")
+    if (re.search(r"无赤|無赤|赤(?:無|なし|無し|ナシ|0)|no[- ]?red", name, re.I)
             or any(str(rule[k]).lower() not in ("1", "true") for k in
                    ("aka", "aka51", "aka52", "aka53") if k in rule)
-            or any(str(rule[k]) != "3" for k in ("dora_count", "doraCount") if k in rule)
-            or any(rule.get(k) is False for k in ("have_shiduan", "haveShiduan"))):
-        raise ReplayIssue("该规则不适用，当前只为标准四麻有赤（万筒索各一张）、允许食断的牌谱评分。")
+            or any(str(rule[k]) != "3" for k in ("dora_count", "doraCount") if k in rule)):
+        raise ReplayIssue("规则不适用，未能确认标准四麻有赤（万筒索各一张）并允许食断，请检查规则与原谱。")
 
 
 def _seat(value):
@@ -180,9 +182,18 @@ def _convert_majsoul(data: dict) -> dict:
     _check_rule(head.get("rule"))
     _check_rule(head.get("roomName") or head.get("room_name"))
     mode = (head.get("config") or {}).get("mode") or {}
-    _check_rule(mode.get("detail_rule") or mode.get("detailRule"))
-    if str(mode.get("mode")) in ("11", "12"):
+    if str(mode.get("mode")) in ("11", "12") or head.get("playerCount") == 3:
         raise ReplayIssue("三麻牌谱不适用，请使用标准四麻。")
+    from sync_rules import standard_placeholder
+    try:
+        placeholder = standard_placeholder(data)
+    except ValueError as exc:
+        raise ReplayIssue(str(exc)) from exc
+    if not placeholder:
+        for name in ("detail_rule", "detailRule"):
+            _check_rule(mode.get(name))
+    _check_rule(mode)
+    _check_rule(head.get("config"))
     people = by_seat(head.get("players"), ordered=True)
     players = [p.get("nickname") or f"席{i}" for i, p in enumerate(people)]
 

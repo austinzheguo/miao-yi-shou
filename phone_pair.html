@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><!-- FIXED -->
+<title>配对电脑 · 喵之一手</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101216;color:#f2f7f9;color-scheme:dark;font:16px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;display:grid;min-height:100dvh;place-items:center;padding:14px 12px}
+main{width:min(100%,408px);min-width:0}
+header,label{display:flex;align-items:center;font-weight:650;gap:8px;margin-bottom:12px}
+header b{display:grid;place-items:center;width:29px;height:36px;background:#f6e7cb;color:#b13d36;font:bold 22px serif;border-radius:5px;border-bottom:4px solid #73b7a0}
+header span{margin-left:auto;border-radius:100px;background:#183730;color:#70e3ba;font-size:13px;padding:4px 12px}
+section{padding:clamp(14px,4vw,22px);background:#1b1f25;border:1px solid #383e48;border-radius:16px}
+h1{font-size:23px;margin:0 0 5px}p{font-size:14px;margin:0 0 14px;color:#c0d4e0}
+label{font-size:14px;margin-bottom:6px}label span{margin-left:auto;font-size:13px;color:#99decf}
+input,button{display:block;width:100%;border-radius:10px;min-height:48px;font:inherit;min-width:0}
+input{margin:0 0 10px;background:#13161a;border:1px solid #59758a;color:#effbff;letter-spacing:.22em;text-align:center;font:600 21px/1.4 ui-monospace,monospace}
+button{border:none;background:#70e3ba;color:#10251f;font-weight:700;cursor:pointer;touch-action:manipulation}
+#pad:not(:empty){display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+#pad button{background:#262c34;color:#eff8ff;border:1px solid #414752;font-size:20px}
+#pad button:nth-child(10),#pad button:last-child{font-size:14px;color:#b5d0df}
+#pad button:active{background:#285c64}
+:focus-visible{outline:3px solid #89deca;outline-offset:2px}button:disabled{opacity:.6}
+#note{color:#ffbfaa;font-size:14px}#note:not(:empty){margin-top:8px}
+footer{padding:11px 4px 0;color:#a4bdcb;font-size:13px}
+@media(max-height:650px){body{padding-block:7px}header{margin-bottom:6px}button{min-height:44px}section{padding:12px}p{margin-bottom:8px}}
+@media(orientation:landscape) and (max-height:480px){
+  main{width:min(100%,720px)}header{display:none}
+  form{display:grid;gap:6px 16px;grid-template-columns:1fr 1fr;align-content:start}
+  #pad:not(:empty){grid-area:1/2/5/3;margin:0}form>*{grid-column:1}
+}
+body{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+</style></head><body><main>
+<header><b aria-hidden="true">中</b>喵之一手<span>家庭局域网</span></header>
+<section><h1>配对电脑</h1><p id="hint">输入电脑「手机访问」显示的 6 位一次性码。</p>
+<form method="post" autocomplete="off"><label for="pin">配对码 <span id="count" role="status"></span></label>
+<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="off" enterkeyhint="go" aria-describedby="hint">
+<div id="pad" role="group" aria-label="网页数字键盘"></div>
+<button type="submit">配对并进入</button><div role="alert" id="note"></div></form></section>
+<footer>仅限可信家庭网络。HTTP 未加密，请用专用码。授权后可读电脑牌谱、写入训练进度和存局。</footer>
+</main><script>
+/* PIN_PAD */
+const form=document.querySelector("form"),pin=document.querySelector("#pin"),button=form.querySelector("[type=submit]"),note=document.querySelector("#note");
+const fixed=!!document.querySelector('meta[name="fixed-pin"]');
+if(fixed){
+  pin.maxLength=12;pin.pattern="[0-9]{6,12}";
+  document.getElementById("hint").textContent="输入自设的 6 至 12 位固定码，或电脑「手机访问」显示的 6 位一次性码。";
+}
+const clearCode=fixed?pinPad(pin,document.getElementById("pad"),document.getElementById("count")):()=>{pin.value="";};
+clearCode();
+window.addEventListener("pagehide",clearCode);
+try{if(sessionStorage.getItem("miaoPaired")==="1")note.textContent="授权已失效，请重新配对并允许 Cookie。";}catch{}
+form.addEventListener("submit",async event=>{
+  event.preventDefault();if(button.disabled)return;
+  button.disabled=pin.disabled=true;note.textContent="正在配对…";
+  const body=JSON.stringify({pin:pin.value});clearCode();
+  try{
+    const r=await fetch("/phone/pair",{method:"POST",headers:{"X-Miao-Phone":"1","Content-Type":"application/json"},body,redirect:"error",cache:"no-store"});
+    if(r.ok){
+      try{sessionStorage.setItem("miaoPaired","1")}catch{}
+      location.replace("/");return;
+    }
+    note.textContent=(await r.json()).detail;
+  }catch{note.textContent="连不上电脑，请检查 Wi-Fi 和电脑上的手机访问状态。"}
+  button.disabled=pin.disabled=false;
+});
+</script></body></html>

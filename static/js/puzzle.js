@@ -658,14 +658,19 @@ async function loadPuzzle(forceNew = false) {
     }
   } catch (e) {
     if (generation !== pzLoadGeneration) return;
-    console.error(e);
+    const message=e instanceof TypeError?"连接中断，请检查电脑服务后重试。":e.message;
     if (pzData) {
       restorePuzzleContext(pzHistory[pzHistIdx]);
       renderPuzzle();
       if (["computing","partial"].includes(pzData.analysis_status)) pollPuzzleAnalysis(pzData.puzzle_id);
-      showToast(e.message + "。仍显示上一题。");
+      showToast(message + " 仍显示上一题。");
     } else {
-      optsEl.textContent = e.message;
+      optsEl.replaceChildren();
+      const retry=document.createElement("button");
+      retry.className="pz-retry";
+      retry.textContent=message+" · 重新抽题";
+      retry.onclick=()=>loadPuzzle();
+      optsEl.append(retry);
     }
   } finally {
     if (generation === pzLoadGeneration) {
@@ -755,6 +760,14 @@ function renderPuzzleStats() {
     const p = formatPracticeRate(stage.length ? 100 * good / stage.length : null);
     return `<div class="stage-line" title="${shortName}妙手率"><span>${shortName}</span><span><b>${p}</b><small>${good}/${stage.length}</small></span></div>`;
   };
+  const overview=document.getElementById("practiceSummary");
+  if(overview){
+    overview.hidden=!summary.count;
+    overview.innerHTML=`<span>最近 ${summary.count} 道计分题 <b>查看记录 ›</b></span>
+      <span>练习分 <strong>${formatPracticeScore(summary.score)}</strong></span>
+      <span>妙手 <strong>${summary.goodCount}</strong></span>
+      <span>恶手 <strong>${summary.badCount}</strong></span>`;
+  }
   const statsEl = document.getElementById("pzStageStats");
   if (statsEl) {
     statsEl.innerHTML = renderPracticeCardHtml({
@@ -932,6 +945,9 @@ function renderRolloutMetrics(an, reference) {
 function renderPuzzle() {
   if (!pzData) return;
   const b = pzData.board;
+  const round = document.getElementById("pzRound");
+  if(round)round.textContent = [b.round_label,b.honba&&!b.round_label?.includes("本")?b.honba+" 本场":"",
+    Number.isInteger(b.turn)?b.turn+" 巡":""].filter(Boolean).join(" · ");
   const dt = b.dora_tiles;
   const freeMode = isFreePuzzle();
 
@@ -1067,14 +1083,14 @@ function renderPuzzle() {
       ? opt.label.replace(/\s*\([^)]*\)$/, "")
       : opt.label;
     const subLine = `<div class="pz-card-sub">快捷键 ${idx + 1} / ${opt.letter}</div>`;
-    return `<div class="${cls}" onclick="answerPuzzle('${opt.letter}')">
+    return `<button type="button" class="${cls}" onclick="answerPuzzle('${opt.letter}')">
       <span class="pz-letter">${opt.letter}</span>
       ${visual}
       <div class="pz-card-body">
         <div class="pz-card-title">${paipuHtml(shortTitle)}</div>
         ${subLine}
       </div>
-    </div>`;
+    </button>`;
   }).join("");
 
   // Answer panel & bottom-right verdict pill
@@ -1343,6 +1359,7 @@ function recordPuzzleAnswer(qLoss) {
   const history = separate ? winPractice : puzzlePractice;
   history.push({ ...(pzData.primary?{primary:pzData.primary,teacher_version:pzData.teacher_version}:{}),stage: pzData.stage, modeN, qLoss: Math.max(0, qLoss), hand, topic, multiple, hasBad });
   if (history.length > PRACTICE_WINDOW_SIZE) history.shift();
+  if (hand !== null && typeof PhoneAccess !== "undefined") PhoneAccess.practice(hand);
   try {
     const key=separate ? PZ_WIN_STATS_KEY : PZ_STATS_KEY;
     localStorage.setItem(key, JSON.stringify({

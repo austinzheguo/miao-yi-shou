@@ -90,10 +90,10 @@ function tileHtml(pai, size="sm", extraCls="", onClickJs="", skipDoraGlow=false)
 const TILE_BACK_KEY = "konten_dojo_tile_back_v1";
 const TABLE_CLOTH_KEY = "konten_dojo_table_cloth_v1";
 
-function setTableCloth(value) {
-  const cloth = ["plain", "indigo"].includes(value) ? value : "sakura";
+function setTableCloth(value, persist = true) {
+  const cloth = ["sakura", "indigo"].includes(value) ? value : "plain";
   document.body.dataset.cloth = cloth;
-  try { localStorage.setItem(TABLE_CLOTH_KEY, cloth); } catch (_) {}
+  if (persist) { try { localStorage.setItem(TABLE_CLOTH_KEY, cloth); } catch (_) {} }
   document.querySelectorAll(".cloth-choice").forEach(btn => {
     btn.setAttribute("aria-pressed", String(btn.dataset.cloth === cloth));
   });
@@ -132,7 +132,7 @@ function initTileBack() {
   try {
     cloth = localStorage.getItem(TABLE_CLOTH_KEY);
   } catch (_) {}
-  setTableCloth(cloth);
+  setTableCloth(cloth, false);
   if(typeof TileFaces!=="undefined")TileFaces.init();
   restoreTileBack();
 }
@@ -418,7 +418,9 @@ function renderRecentPipsPill(pillId, recent10, buildTitle) {
   if (typeof buildTitle === "function") {
     pillEl.title = buildTitle(okCnt, list.length);
   }
-  pillEl.innerHTML = `<span class="pz-pips">${pipsHtml}</span><span class="pz-sb-chev">▾</span>`;
+  const caption = pillId==="pzStatsPill" ? "练习记录" : "本场统计";
+  pillEl.ariaLabel=pillEl.title||caption;
+  pillEl.innerHTML = `<span class="recent-caption">${list.length?"妙手 "+okCnt+"/"+list.length:caption}</span><span class="pz-pips">${pipsHtml}</span><span class="pz-sb-chev">▾</span>`;
 }
 
 function renderPracticeCardHtml({

@@ -180,7 +180,8 @@ async def run(plan):
                 await delay(MIN_INTERVAL)
             check()
             tell(f"正在取回{ROOMS[room]}原谱 · 第 {i} / {len(keys)} 场")
-            raw = await fetch(key)
+            from sync_rules import sync_bytes
+            raw = sync_bytes(await fetch(key))
             send("replay", raw, uuid=key, size=len(raw))
         check()
 

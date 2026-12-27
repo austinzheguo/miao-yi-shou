@@ -1,6 +1,6 @@
 # Source and licenses / 来源与许可 / 原作とライセンス
 
-喵之一手 is an independent, unofficial adaptation of **魂天道场**. Release 5.14.0 uses Miai C 2612.
+喵之一手 is an independent, unofficial adaptation of **魂天道场**. Local release 5.15.0 uses Miai C 2612.
 
 | Component | Source and terms |
 | --- | --- |
@@ -23,3 +23,7 @@ The report importer reads game records from [mjai-reviewer](https://github.com/E
 ## Other dependencies
 
 The application uses [Akagi’s libriichi Python binding](https://github.com/shinkuan/Akagi/releases/tag/v0.1.1-libriichi) for game state and legal actions, [RiichiEnv](https://pypi.org/project/riichienv/) for simulation, and the dependencies in [requirements.txt](requirements.txt). External libraries, PyTorch and the Mikiri projector remain subject to their own licenses. No player records, installed runtimes or model binaries are included in the source distribution.
+
+## 手机配对二维码
+
+随程序附带 [Segno 1.6.6](https://pypi.org/project/segno/1.6.6/) 的 Python 源码，用于在本机生成局域网地址二维码。版权归 Lars Heuer 所有，保留 [BSD 许可文本](segno/LICENSE)。原始 wheel 的 SHA-256 为 28c7d081ed0cf935e0411293a465efd4d500704072cdb039778a2ab8736190c7。无需连接二维码网站或另行安装。

@@ -7,7 +7,7 @@ const AccountSync=(()=>{
     paused:"已暂停",error:"同步中断",warning:"需核对",done:"已完成"};
   const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fmt=x=>Number(x).toLocaleString("zh-CN");
-  let dialog,doc,job,epoch=0,timer,page=1,busy=false;
+  let dialog,doc,job,epoch=0,timer,page=1,busy=false,view=0;
   const $=id=>dialog.querySelector("#as-"+id);
   const selection=()=>({room:+$("room").value,limit:+$("limit").value});
   const same=j=>j?.room===selection().room&&j.limit===selection().limit;
@@ -72,11 +72,18 @@ const AccountSync=(()=>{
       </div>
       <footer>仅同步选定房间的段位场，时间为东八区。原 200 场训练样本和答题进度单独保留。</footer>`;
     document.body.append(dialog);
+    // Keep a single range definition and the dialog as the source of truth.
+    for(const key of ["room","limit"]){
+      const field=$(key).cloneNode(true);
+      field.id="plSync-"+key;
+      if(key==="room")for(const option of field.options)option.textContent=rooms[option.value];
+      field.onchange=()=>{$(key).value=field.value;controls();};
+      document.getElementById("plSyncRange").append(field);
+    }
     dialog.addEventListener("close",()=>{
       if(dialog.open)return;
-      const pending=busy||job?.running;
-      epoch++;clearTimeout(timer);
-      if(pending)poll();
+      // Closing the panel must not unlock or resubmit an in-flight start.
+      view++;
       if(location.hash==="#sync")history.replaceState(null,"",location.pathname+location.search);
     });
     dialog.addEventListener("change",ev=>{
@@ -115,6 +122,20 @@ const AccountSync=(()=>{
       "仅补缺谱，自动逐巡复盘。可在独立窗口记住登录。请先结束对局，非官方登录可能挤下其他客户端，并有账号受限风险。";
     const badge=document.getElementById("syncOpen");
     if(badge)badge.textContent=running?"同步中…":"雀魂同步";
+    for(const key of ["room","limit"]){
+      const field=document.getElementById("plSync-"+key);
+      field.value=$(key).value;
+      field.disabled=locked;
+    }
+    const button=document.getElementById("plSyncStart");
+    button.disabled=busy;
+    // Login is per job. A saved login or a previous sync is not a live session.
+    button.textContent=job?.connected?"同步牌谱":running?"查看进度":"登录雀魂";
+    document.getElementById("plSyncStatus").textContent=running?
+      (job.stopping?"正在暂停…":job.connected?"已连接 · 取谱 "+job.received+" / "+job.target:
+        job.stage==="analyze"?"本机复盘 "+job.done+" / "+job.planned:stages[job.stage]+"…"):
+      job?.stage==="error"&&same(job)?job.message:
+      "请先结束对局，再在独立窗口确认同步。";
   }
   function summary(){
     const rows=doc.rows, ready=rows.filter(r=>r.status==="ready");
@@ -164,22 +185,28 @@ const AccountSync=(()=>{
     $("nav").innerHTML=pages<=1?"":`<button type="button" data-a="prev" ${page===1?"disabled":""}>上一页</button>
       <span>${page} / ${pages}</span><button type="button" data-a="next" ${page===pages?"disabled":""}>下一页</button>`;
   }
-  function poll(){
+  function updateJob(next,started=false){
+    const finished=(started||job?.running)&&!next.running;
+    job=next;
+    if(finished&&(next.done||next.received||next.stage==="done"))void refreshPaipuLibrary();
+  }
+  function poll(retrying=false){
     clearTimeout(timer);
     const token=epoch;
     timer=setTimeout(async()=>{
       try{
         const j=await request("status");
         if(token!==epoch)return;
-        job=j;
-        if(dialog.open)progress();
-        else if(j.running)document.getElementById("syncOpen").textContent="同步中…";
+        if(retrying)$("error").hidden=true;
+        updateJob(j);
+        progress();
         if(j.running){poll();return;}
         if(dialog.open)await refresh(true);
-        const badge=document.getElementById("syncOpen");
-        if(badge)badge.textContent="雀魂同步";
-        if(j.done)refreshPaipuLibrary();
-      }catch(err){if(token===epoch&&dialog.open)error(err);}
+      }catch(err){
+        if(token!==epoch)return;
+        error(err);
+        if(job?.running)poll(true);
+      }
     },1250);
   }
   async function refresh(keep=false){
@@ -193,17 +220,19 @@ const AccountSync=(()=>{
       const {room,limit}=selection();
       const data=await request("catalog?room="+room+"&limit="+limit);
       if(token!==epoch)return;
-      doc=data;job=data.job;
+      doc=data;updateJob(data.job);
       if(job.running&&!same(job)){
         $("room").value=job.room;$("limit").value=job.limit;
-        page=1;return refresh();
+        page=1;await refresh();return;
       }
       summary();progress();list(y);
       if(job.running)poll();
+      else return doc.available;
     }catch(err){
       if(token!==epoch)return;
       error(err);
       if(!doc)$("list").textContent="无法读取本机目录。";
+      if(job?.running)poll();
     }finally{if(token===epoch){busy=false;controls();}}
   }
   async function action(b){
@@ -228,13 +257,13 @@ const AccountSync=(()=>{
       if(r)return ReplayIntake.fromSync(r,doc,rooms[doc.room]);
       return;
     }
-    if(busy)return;
+    if(busy||(job?.running&&a!=="pause"))return;
     const token=++epoch;
     busy=true;controls();clearTimeout(timer);$("error").hidden=true;
     try{
       const next=a==="pause"?await request("pause",{}):await request("start",{...selection(),source:a});
       if(token!==epoch)return;
-      job=next;
+      updateJob(next,a!=="pause");
       $("options").open=false;
       progress();
       if(!next.running)return refresh(true);
@@ -243,12 +272,31 @@ const AccountSync=(()=>{
       if(token===epoch){error(err);if(job?.running)poll();}
     }finally{if(token===epoch){busy=false;controls();}}
   }
-  function open(){
+  function library(){
+    if(document.documentElement.dataset.phone)return;
+    if(dialog)return;
+    mount();
+    const token=epoch;
+    // Reattach to an existing sync after a reload. Never start one on render.
+    request("status").then(j=>{
+      if(token!==epoch||(!j.running&&!j.connected))return;
+      job=j;
+      if(!j.running){controls();return;}
+      $("room").value=j.room;$("limit").value=j.limit;
+      progress();poll();
+    }).catch(()=>{}); // The explicit open always checks the local catalog again.
+  }
+  async function show(quick){
+    if(document.documentElement.dataset.phone)return showToast("请在电脑的「牌谱复盘 → 雀魂」登录同步。");
     mount();
     if(dialog.open)return;
+    const current=++view, start=quick&&!job?.running;
     dialog.showModal();
+    dialog.querySelector(".as-main").scrollTop=0;
+    if(busy)return;
     page=1;$("filter").value="all";
-    return refresh();
+    const ready=await refresh();
+    if(start&&ready&&dialog.open&&current===view)return action($("server"));
   }
-  return {open};
+  return {open:()=>show(false),library,quick:()=>show(true)};
 })();

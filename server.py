@@ -57,6 +57,7 @@ from mahjong_engine import (
 )
 from majsoul_bridge import build_majsoul_replay_spec
 import paipu_store
+import rescore_batch
 import miai_policy
 import miai_live
 import logging
@@ -70,6 +71,7 @@ import growth_report
 import south
 import replay_intake
 import account_sync
+import phone_access
 import practice_sets
 import sequence_review
 import coach
@@ -87,7 +89,7 @@ from review_paipu import detect_paipu_format, evaluate_all_seats, load_paipu_byt
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APP_VERSION = "5.14.0"
+APP_VERSION = "5.15.0"
 DESKTOP_VERSION_HEADER = "X-Miao-Dojo-Version"
 
 
@@ -987,8 +989,10 @@ async def _lifespan(app):
     try:
         yield
     finally:
+        await phone_access.manager.stop()
         study_lab.worker.close()
         miai_api.worker.stop(closing=True)
+        rescore_batch.queue.shutdown()
         account_sync.shutdown()
         replay_intake.shutdown()
         shutdown_puzzle_bank()
@@ -1033,6 +1037,16 @@ async def _response_headers_middleware(request: Request, call_next):
     return response
 
 
+@app.post("/api/phone/{operation}")
+async def phone_control(operation: str, request: Request):
+    return await phone_access.manager.control(request,operation)
+
+
+@app.post("/api/practice-today")
+async def shared_practice(request: Request):
+    return await phone_access.practice(request,paipu_store.REPLAYS_DIR,SCORE_VERSION)
+
+
 app.include_router(coach.router)
 app.include_router(sequence_review.router)
 app.include_router(south.router)
@@ -1053,12 +1067,27 @@ _session_lock = threading.RLock()
 StateToken = Annotated[Optional[str], Header(alias="X-Dojo-State")]
 
 
-def get_session() -> GameSession:
+def _current_game():
+    device = phone_access.current.get()
+    return device.game if device else _session
+
+
+def _store_game(sess):
     global _session
+    device = phone_access.current.get()
+    if device:
+        device.game = sess
+    else:
+        _session = sess
+
+
+def get_session() -> GameSession:
     with _session_lock:
-        if _session is None:
-            _session = GameSession("4p-red-half", ["konten", "konten", "konten"], ruleset="mjsoul")
-        return _session
+        sess = _current_game()
+        if sess is None:
+            sess = GameSession("4p-red-half", ["konten", "konten", "konten"], ruleset="mjsoul")
+            _store_game(sess)
+        return sess
 
 
 def _check_token(sess, expected):
@@ -1092,10 +1121,11 @@ def _play_request(expected, method, *args):
 
 
 def _replace_game(expected, sess):
-    global _session
     with _session_lock:
-        _check_token(_session, expected)
-        _session = sess
+        if phone_access.current.get() and expected is None:
+            raise HTTPException(409, "请先刷新手机牌面。")
+        _check_token(_current_game(), expected)
+        _store_game(sess)
 
 
 class NewGameReq(BaseModel):
@@ -1244,7 +1274,9 @@ def index():
         html = f.read()
     if _watercolor_installed():
         html = html.replace("</head>", '<meta name="watercolor-v5" content="installed"></head>', 1)
-    html = html.replace("</head>", '<meta name="miai-service" content="integrated"></head>', 1)
+    if phone_access.current.get():
+        html = html.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-phone="true">', 1)
+    html = html.replace("</head>", '<meta name="miai-service" content="integrated"><meta name="miao-fixed-pin" content="1"></head>', 1)
     html = re.sub(r"\?v=[^\"']+", f"?v={APP_VERSION}", html)
     html = re.sub(
         r'(<span id="brandVer"[^>]*>)v[^<]+(</span>)',
@@ -1308,7 +1340,7 @@ def api_models():
 def api_state(existing: bool = False):
     # Looking at the simulation tab must not create a default game.
     with _session_lock:
-        if existing and _session is None:
+        if existing and _current_game() is None:
             return None
         st = _play_request(None, "get_ui_state")
     st["models"] = api_models()
@@ -1579,7 +1611,7 @@ def api_review_current_play(expected: StateToken = None, retry_archive: bool = F
     # Coalesce duplicate clicks without holding up the next game during inference.
     with sess._review_lock:
         with _session_lock, sess.lock:
-            _check_token(_session, sess.state_token)
+            _check_token(_current_game(), sess.state_token)
             _check_token(sess, expected)
             if not sess.env.done():
                 raise HTTPException(status_code=400, detail="当前对局尚未终局")
@@ -1600,7 +1632,7 @@ def api_review_current_play(expected: StateToken = None, retry_archive: bool = F
         except Exception as exc:
             raise HTTPException(status_code=500, detail=f"终局四家复盘失败：{exc}") from exc
         with _session_lock, sess.lock:
-            _check_token(_session, token)
+            _check_token(_current_game(), token)
             sess._full_review_cache = res
             return res
 
@@ -1651,6 +1683,8 @@ def api_paipu_list(category: str = "all", study: bool = False):
     import training_model as teacher
     records=teacher.catalog() if entries else {}
     for e in entries:
+        e["section"] = paipu_store.library_section(e)
+        e["batch_eligible"] = rescore_batch.eligible(e)
         if lead:=teacher.summary(e,records):
             e["lead"]=lead
         elif study:
@@ -1661,6 +1695,10 @@ def api_paipu_list(category: str = "all", study: bool = False):
         from player_profile import OWNER
         if OWNER:
             response["trend_profile"] = dict(owner=OWNER, account=paipu_store.account_key(OWNER))
+        own, _ = growth_report.personal_data(entries, response)
+        eligible = {e["id"] for e in own}
+        for entry in entries:
+            entry["personal_match"] = entry["id"] in eligible
         response["sequence_featured"] = sequence_review.featured(entries)
         # Never attach a particular browser session or access token to an archive.
         try:
@@ -1841,6 +1879,13 @@ def api_study_answer(req: StudyAnswerReq):
 
 @app.post("/api/paipu/save")
 def api_paipu_save(req: SavePaipuReq):
+    if phone_access.current.get():
+        hand = req.payload.get("round")
+        turn = hand.get("turn") if isinstance(hand, dict) else None
+        if (req.category not in ("play","puzzle") or type(turn) is not int
+                or not 0 <= turn <= 500 or not isinstance(hand.get("label"),str)
+                or not isinstance(req.payload.get("replay"),dict)):
+            raise HTTPException(400,"手机局面不完整，请等待牌面就绪再存局。")
     try:
         entry = paipu_store.save_dojo_snapshot(req.payload, req.category)
         return {"ok": True, "entry": entry}
@@ -1878,7 +1923,7 @@ def api_paipu_impact(entry_id: str):
 def api_paipu_trash():
     from replay_files import label
     try:
-        return {"ok": True, "entries": [dict(id=e["id"], label=label(e), at=e["trashed_at"])
+        return {"ok": True, "entries": [dict(id=e["id"], label=label(e), at=e["trashed_at"], section=paipu_store.library_section(e))
                                         for e in paipu_store.trash_entries()]}
     except (OSError, ValueError) as exc:
         raise HTTPException(503, "无法读取回收站，请检查本机索引。") from exc
@@ -2185,14 +2230,43 @@ def api_paipu_import_url(req: ImportPaipuUrlReq, seat: Optional[int] = None):
 
 @app.post("/api/paipu/rescore")
 def api_rescore(req: OpenSavedMajsoulReq, seat: Optional[int] = None):
+    if not rescore_batch.queue.busy.acquire(False):
+        raise HTTPException(409, "已有评分任务，请等待完成。")
+    try:
+        return _rescore(req, seat)
+    finally:
+        rescore_batch.queue.busy.release()
+
+
+@app.get("/api/paipu/rescore_batch")
+def batch_status():
+    return rescore_batch.queue.status()
+
+
+@app.post("/api/paipu/rescore_batch")
+def batch_start(req: rescore_batch.Selection):
+    return rescore_batch.queue.start(req, lambda key: _rescore(OpenSavedMajsoulReq(entry_id=key), None, batch=True))
+
+
+@app.post("/api/paipu/rescore_batch/stop")
+def batch_stop(req: rescore_batch.Stop):
+    return rescore_batch.queue.stop(req.job)
+
+
+def _rescore(req, seat, *, batch=False):
     started = time.monotonic()
     try:
         meta, raw = paipu_store.load_entry_bytes(req.entry_id)
+        if batch and not rescore_batch.eligible(meta):
+            raise ValueError("牌谱已变化，跳过本场。")
         if meta.get("category") != "majsoul":
             raise ValueError("仅支持完整牌谱重新评分")
         if meta.get("source") == "dojo" and meta.get("score_version") == miai_live.VERSION:
             raise ValueError("本场已按 Miai C 对战记录评分，保留原局判定。")
         game = load_paipu_bytes(raw)
+        if batch and (game.get("source") != "雀魂" or (
+                game.get("seat_detected") is True and game.get("pov_seat") != meta.get("pov_seat"))):
+            raise ValueError("来源或本人视角不一致，请在详情中核对原谱。")
         if game.get("seat_detected") is False and not meta.get("seat_confirmed"):
             _review_seat(game, seat)
         elif seat is not None and seat != meta["pov_seat"]:
@@ -2206,7 +2280,7 @@ def api_rescore(req: OpenSavedMajsoulReq, seat: Optional[int] = None):
             review = evaluate_all_seats(game, decision_rows=rows)
         if seat is not None:
             review["seat_confirmed"] = True
-        entry = paipu_store.update_analysis(meta, review)
+        entry = paipu_store.update_analysis(meta, review, expected_raw=raw)
         _store_turns(entry, raw, game, rows)
         return {"ok": True, "entry": entry, "review_ms": round((time.monotonic()-started)*1000)}
     except FileNotFoundError as error:
@@ -2242,7 +2316,7 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
         game = load_paipu_bytes(raw)
         validate_for_score(game)
     except (ValueError, TypeError, IndexError, KeyError) as exc:
-        raise HTTPException(400, "存档无法还原，请检查格式和各局开局信息。") from exc
+        raise HTTPException(400, str(exc) if isinstance(exc, ReplayIssue) else "存档无法还原，请检查格式和各局开局信息。") from exc
     pid = _cache_paipu_game(game)
 
     seats = [s for s in meta.get("seats") or [] if isinstance(s,dict) and type(s.get("seat")) is int]
@@ -2278,6 +2352,8 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
             import training_model as teacher
             lookup=teacher.archive(meta,hashlib.sha256(raw).hexdigest())
             for bad in bads:
+                if not isinstance(bad, dict) or "round_idx" not in bad or "ev_idx" not in bad:
+                    continue
                 key=(bad["round_idx"],bad["ev_idx"])
                 if key in lookup and not lookup[key].get("delayed"):
                     cached[key]=lookup[key]
@@ -2289,6 +2365,17 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
     else:
         items = bads
 
+    if not personal and meta.get("source") != "dojo":
+        hands = {r["idx"]: r["events"] for r in game.get("rounds", [])}
+        for item in items:
+            if (not isinstance(item, dict) or type(item.get("round_idx")) is not int
+                    or type(item.get("ev_idx")) is not int
+                    or not 0 < item["ev_idx"] < len(hands.get(item["round_idx"], []))):
+                raise HTTPException(400, "旧记录未保留可定位的巡目，请在详情中重新评分。")
+
+    historical = not personal and not (
+        meta.get("model_tag") == MiaiModel.tag and meta.get("score_version") == SCORE_VERSION
+        and (meta.get("ledger_version") == LEDGER_VERSION or meta.get("source") == "dojo"))
     jid = uuid.uuid4().hex[:12]
     job = {
         "job_id": jid,
@@ -2301,7 +2388,7 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
         "review_id": req.entry_id, "review_hash": hashlib.sha256(raw).digest(),
         "review_grade": "mid" if improving else "low",
         "review_origin":dict(entry=req.entry_id,digest=hashlib.sha256(raw).hexdigest())
-              if meta.get("source")=="majsoul" and pov==meta.get("pov_seat") else None,
+              if not historical and meta.get("source")=="majsoul" and pov==meta.get("pov_seat") else None,
         "mode": req.mode if req.mode in ("puzzle", "mistakes", "play") else "mistakes",
         "pov_seat": s_rec["seat"],
         "player_name": s_rec.get("name") or "",
@@ -2321,6 +2408,7 @@ def api_paipu_open_majsoul(req: OpenSavedMajsoulReq):
         "room": job["room"],
         "wall_mode": job["wall_mode"],
         "items": job["items"],
+        "historical": historical,
         "live_miai": job.get("live_miai", False),
         "miai_mistakes": personal, "review_grade": "mid" if improving else "low",
     }
@@ -2608,4 +2696,4 @@ if __name__ == "__main__":
     if port == LEGACY:
         release_for_upgrade(port)
     with legacy_links(port):
-        uvicorn.run(app, host="127.0.0.1", port=port)
+        uvicorn.run(app, host="127.0.0.1", port=port, proxy_headers=False)

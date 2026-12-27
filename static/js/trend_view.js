@@ -5,7 +5,7 @@ const TrendView = (() => {
   const name=["核心指标","攻守与流局","立直质量","副露效率","打点与损失","顺位表现"];
   const denLabel={n:"小局",open:"副露局",ri:"次立直",win:"次和牌",lost:"次放铳",
     draw:"次流局",closed:"门清未立直局",games:"场",rw:"次立直和牌",rl:"次立直放铳"};
-  const sep=n=>n.toLocaleString("zh-CN");
+  const sep=n=>Number.isFinite(n)?n.toLocaleString("zh-CN"):"—";
   const date=t=>new Date((t+28800)*1000).toISOString().slice(0,16).replace("T"," ");
   const short=t=>date(t).slice(5,10).replace("-","/");
   const rounded=(v,m)=>{
@@ -54,14 +54,14 @@ const TrendView = (() => {
     observer?.disconnect();loading=true;
     note("正在核对本机玩家的玉南牌谱与开局时间…");
     try {
-      worker??=new Worker("/static/js/trend_loader.js?r=1");
+      worker??=new Worker("/static/js/trend_loader.js?v=5.15.0");
       worker.onerror=()=>fail("无法加载统计程序，请刷新喵之一手后重试。");
       worker.onmessage=({data:d})=>{
         if(d.progress){const [n,total]=d.progress;note("正在本机统计新增原谱　"+n+" / "+total+" 场");return;}
         if(d.error){fail(d.error);return;}
         loading=false;
         if(!dialog.open)return;
-        if(!d.rows.some(r=>r.c)){fail("没有可统计的本机玩家玉南原谱。请在「雀魂同步」中同步该账号的四人玉南牌谱。");return;}
+        if(!d.rows.some(r=>r.c)){fail("没有可统计的本机玩家玉南原谱。请在电脑端「牌谱复盘 → 雀魂」同步该账号的四人玉南牌谱。");return;}
         data=d;render();
       };
       worker.postMessage("load");
@@ -175,7 +175,7 @@ const TrendView = (() => {
     const w=host.clientWidth,h=host.clientHeight;
     if(w<120||h<80)return;
     const m=metric,goal=ref==="self"?S.moving(data.rows,m,win).at(-win-1)?.avg:data.refs[ref]?.values[id],pct=m.unit==="%";
-    const left=m.unit==="点"?54:44,right=w-14,top=17,bottom=h-28;
+    const left=m.unit==="点"?62:50,right=w-14,top=17,bottom=h-28;
     const a=rows[0].t,b=rows.at(-1).t;
     const position=i=>fix(rows.length===1?(left+right)/2:left+(right-left)*i/(rows.length-1));
     const x=(t,i)=>even?position(i):fix(a===b?(right+left)/2:left+(right-left)*(t-a)/(b-a));
@@ -200,12 +200,12 @@ const TrendView = (() => {
       const at=y(j*tick);
       grid.push(`<path class="td-grid" d="M${left} ${at}H${right}"/><text x="${left-8}" y="${at+4}" text-anchor="end">${axis(j*tick)}</text>`);
     }
-    const ticks=Math.max(2,Math.min(8,rows.length,Math.floor((right-left)/78)));
+    const ticks=rows.length===1||(!even&&a===b)?1:Math.max(2,Math.min(8,rows.length,Math.floor((right-left)/86)));
     for(let j=0;j<ticks;j++){
-      const seq=Math.round(j*(rows.length-1)/(ticks-1));
-      const t=even?rows[seq].t:a+(b-a)*j/(ticks-1),at=x(t,seq);
+      const seq=ticks===1?0:Math.round(j*(rows.length-1)/(ticks-1));
+      const t=even||ticks===1?rows[seq].t:a+(b-a)*j/(ticks-1),at=x(t,seq);
       const label=b-a<86400?date(t).slice(-5):short(t);
-      grid.push(`<path class="td-guide" d="M${at} ${top}V${bottom}"/><text x="${at}" y="${bottom+20}" text-anchor="${j===0?"start":j===ticks-1?"end":"middle"}">${label}</text>`);
+      grid.push(`<path class="td-guide" d="M${at} ${top}V${bottom}"/><text x="${at}" y="${bottom+20}" text-anchor="${ticks===1?"middle":j===0?"start":j===ticks-1?"end":"middle"}">${label}</text>`);
       if(a===b)break;
     }
     const rawDots=[],lines=[];let section=[];
@@ -258,7 +258,7 @@ const TrendView = (() => {
     }
     const focus=document.activeElement?.dataset?.td;
     $("tdRead").innerHTML=`<div class="td-pick"><button type="button" aria-label="上一场" data-td="prev" ${!index?"disabled":""}>‹</button>
-      <div><b>${stamp}</b><small>${r.c?r.c.rank+" 位 · "+sep(r.score)+" 点":"未取得原谱"}</small></div>
+      <div><b>${stamp}</b><small>${r.c?(r.c.rank??"—")+" 位 · "+sep(r.score)+" 点":"未取得原谱"}</small></div>
       <button type="button" aria-label="下一场" data-td="next" ${index===points.length-1?"disabled":""}>›</button></div>
       <span>单场 <b>${single}</b> <small>${desc}</small></span>
       <span>移动平均 <b>${rolling}</b> <small>${detail}</small></span>

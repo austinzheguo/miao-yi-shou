@@ -118,7 +118,7 @@ def snapshot(room, limit, *, subset=None):
     records = records[:limit or None]
     entries = find_matches(room, records)
     occupied = {str(e.get(k)).lower() for e in paipu_store.list_entries("majsoul")
-                for k in ("ms_uuid", "report_key") if e.get(k)}
+                for k in ("ms_uuid", "report_key") if e.get(k) and paipu_store.real_match(e)}
     ledgers = analysis_cache.get_many(entries.values())
     import training_model as teacher
     by_uuid={r["uuid"]:r for r in records} if room==12 else {}
@@ -402,6 +402,10 @@ def shutdown():
 
 
 def guard(request: Request):
+    # Only reviewed read/analysis paths pass the LAN allowlist. No account control.
+    if (request.scope.get("miao.phone") and request.headers.get("x-dojo-sync") == "1"
+            and request.url.path.startswith(("/api/lens/", "/api/miai/", "/api/lab/", "/api/account-sync/turns/"))):
+        return
     host = request.headers.get("host", "")
     port = request.scope.get("server", ("", 0))[1]
     origin = request.headers.get("origin")

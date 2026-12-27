@@ -3,7 +3,7 @@ const Workspace=(()=>{
   const $=id=>document.getElementById(id);
   const key="myi.display.detail";
   const scopes={
-    growth:"对比本人前后期表现。可在报告内选择玩家、场次范围与专项。",
+    growth:"只统计已核实的本人雀魂实战。可按房间、场次范围与专项对比。",
     trends:"四人玉南 · 按实际对局顺序绘图。默认对比本人前期，统计范围以图内标注为准。",
     transfer:"四人玉南 · 对照专项练习前后的实战表现，样本不足时暂不下结论。"
   };

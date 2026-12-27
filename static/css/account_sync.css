@@ -1,3 +1,20 @@
+#plSync {margin:2px 0 9px;gap:6px 9px}
+#plSyncRange {display:flex;gap:6px}
+#plSync :is(button,select) {
+  min-height:35px;border-radius:8px;padding:6px 9px;font-size:13px;cursor:pointer;
+  color:#e4f0f4;background:#193749;border:1px solid #456071;color-scheme:dark
+}
+#plSync button {background:linear-gradient(145deg,#ffe6b3,#ecbb77);border-color:#f7dba8;color:#38280e;font-weight:700}
+#plSync :is(button,select):not(:disabled):hover {filter:brightness(1.12)}
+#plSync :disabled {opacity:.7;cursor:default}
+#plSyncStatus {color:#bcd7d3;font-size:12px}
+@media(max-width:480px) {
+  #plSync {gap:5px}
+  #plSyncRange {gap:5px;flex:1}
+  #plSync :is(button,select) {padding:6px;min-height:38px}
+  #plSync select {flex:auto}
+  #plSyncStatus {width:100%}
+}
 #syncDialog {
   --mint:#91e6cf; --gold:#ffdc9e; --muted:#aec5d0; --line:#7396aa42;
   max-width:98vw; width:min(940px,96vw); height:min(875px,94dvh); max-height:97dvh;

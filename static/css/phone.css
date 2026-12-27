@@ -1,0 +1,215 @@
+/* Dark surfaces keep the pairing steps distinct from network and device controls. */
+#phoneDialog {
+  color-scheme:dark; color:#edf6fa; background:#0d1e2e; border:1px solid #395268;
+  border-radius:16px; padding:0; width:min(620px,94vw); max-height:92dvh; margin:auto;
+  font:15px/1.6 system-ui,"Microsoft YaHei","PingFang SC",sans-serif; overflow:auto
+}
+#phoneDialog [hidden],#phSource[hidden],#phPractice[hidden]{display:none!important}
+#phoneDialog::backdrop{background:#030d19c7;backdrop-filter:blur(4px)}
+#phoneDialog header,#phoneDialog .ph-row,.ph-trust{display:flex;align-items:center;gap:10px}
+#phoneDialog header{position:sticky;top:0;background:#11283b;border-bottom:1px solid #2c465c;padding:12px 20px;z-index:1}
+#phoneDialog h2{font-size:20px;margin:0}
+#phoneDialog h3{font-size:16px;margin:10px 0 6px}
+#phoneDialog p{margin:6px 0 12px;color:#c4d6e2}
+#phoneDialog #phError{color:#ffb59f}
+#phoneDialog #phProfile,#phoneDialog .ph-note,#phoneDialog small{font-size:13px;color:#adc5d4;display:block}
+#phoneDialog .ph-note{border-top:1px solid #2c465c;padding-top:12px;margin:15px 0 0}
+#phState{padding:3px 11px;border-radius:99px;font-size:13px;color:#c3d4e4;background:#23394b}
+#appBar #phoneOpen[data-active=true],#phState[data-active=true]{color:#9bf1d5;border-color:#3b7c75;background:#16413e}
+#phoneDialog .ph-body{padding:16px 22px 22px}
+#phoneDialog :is(button,select){
+  min-height:44px; padding:7px 13px;color:#d7e9f3;background:#163045;
+  cursor:pointer;border:1px solid #3a596f;border-radius:9px;font:inherit;font-weight:600
+}
+#phoneDialog button:not(:disabled):hover{filter:brightness(1.16)}
+#phoneDialog button:disabled{cursor:default;opacity:.55}
+#phoneDialog button.ph-primary{background:#f4d599;color:#31210c;border-color:#ffe3b3;width:100%;margin-top:10px}
+#phoneDialog button.ph-stop{color:#ffc5b5;border-color:#80574f;background:#39292a}
+#phClose{margin-left:auto}
+#phNetwork{min-width:0;flex:1}
+.ph-trust{padding:10px 0;cursor:pointer}
+#phTrust{flex:none;width:20px;height:20px;accent-color:#94e4ce}
+#phoneDialog details{margin-top:14px}
+#phoneDialog summary{cursor:pointer;color:#95ded2;min-height:36px;padding:6px 0}
+.ph-pair{display:grid;grid-template-columns:196px minmax(0,1fr);gap:20px;align-items:center;
+  border:1px solid #334d60;background:#132b3c;border-radius:13px;padding:16px}
+#phQR{width:100%;height:auto;max-width:196px;border-radius:10px;background:white;justify-self:center;image-rendering:pixelated}
+#phUrl{color:#a5e9d9;font-size:15px;overflow-wrap:anywhere}
+#phCode{color:#ffdfa7;font:650 32px/1.35 ui-monospace,monospace;letter-spacing:5px;font-variant-numeric:tabular-nums}
+#phoneDialog #phTime{font-size:13px;margin:3px 0 9px}
+#phDevices{color:#bdd5e2}
+#phDevices>div{justify-content:space-between;padding:9px 0;border-top:1px solid #304b60}
+#phDevices b{font-size:14px;color:#f0f7fa}
+#phPractice,#phSource{color:#a7dfd3;font-size:13px;line-height:1.6;padding:6px 3px;margin:0}
+@media(max-width:560px){
+  #phoneDialog .ph-body{padding:12px 15px 16px}
+  #phoneDialog header{padding:10px 14px}
+  .ph-pair{grid-template-columns:minmax(0,1fr);gap:5px;text-align:center}
+  #phoneDialog #phNetwork{font-size:14px}
+}
+html[data-phone] :is(#syncOpen,#subPaipu,#fabPaipu,.pl-source,#preferences>p,.ri-hub button:first-child,
+  [data-action=full],[data-action=share],[data-action=delete],[data-action=associate],[data-action=upgrade],
+  [data-grow=intake],[data-mi=refresh],[data-lab=pause],[data-lab=resume],[data-lab=remove],[data-lab=cancel],[data-lab=retry]) {display:none!important}
+html[data-phone] #paipuSideBody .ri-hub{grid-template-columns:1fr 1fr}
+html[data-phone] #paipuSideBody:not([data-section=majsoul]) #phSource {display:none}
+html[data-phone] body[data-page=paipu] .dock-top{padding:0}
+html[data-phone] :is(.tile.playable,.pz-card){touch-action:manipulation}
+.ph-hand{display:none}
+@media(max-width:1060px){
+  #appBar{flex-wrap:wrap;gap:5px}
+  #appBar #modeSeg{order:3;width:100%}
+  #appBar .mode-seg-btn{flex:1;min-width:0}
+}
+@media(max-width:650px){
+  #appBar .brand-text{display:none}
+  #appBar .brand-emblem{width:29px;height:29px}
+  #appBar .ws-tools{gap:4px}
+  #appBar .ws-tools button{padding-inline:6px;min-height:36px}
+  #appBar button.mode-seg-btn{min-height:40px;font-size:13px}
+}
+@media(max-width:359px){
+  #appBar .brand{display:none}
+  #appBar .ws-tools{width:100%;justify-content:space-between}
+}
+@media(max-width:940px),(pointer:coarse){
+  html[data-phone] #appBar{padding:5px 8px}
+  html[data-phone] #appBar button.mode-seg-btn{min-height:44px}
+  html[data-phone] #paipuSideBody :is(.pl-mini-btn,.pl-seat-pill,.pl-item-btns button,.pl-bad-row button,.ri-hub button,.pl-low),
+  html[data-phone] :is(#plSections,#plPages,#plBatch,#todayActions,#fabPuzzle,#fabPlay,.ws-reports) button,
+  html[data-phone] :is(#savedDrills,#mrStart,.ms-q-btn,.act-btn){min-height:44px}
+  html[data-phone] .pl-item{padding:10px;margin-bottom:7px}
+  html[data-phone] #paipuSideBody .pl-bad-row{border-top:1px solid #365165;padding-block:7px}
+  html[data-phone] #paipuSideBody .pl-bad-txt{font-size:13px;line-height:1.6}
+  html[data-phone] #paipuSideBody .pl-row-main{row-gap:5px}
+  html[data-phone] .pz-card-sub{display:none}
+  html[data-phone] .pz-options>div{min-height:48px}
+  html[data-phone] .pz-scroll-wrap,html[data-phone] #playSideBody{overscroll-behavior:contain}
+  .ph-hand:not(:empty){display:grid;flex:none;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:6px;
+    border:1px solid #30596a;border-radius:10px;background:#0b2933;margin:4px 0}
+  .ph-hand button{display:grid;place-items:center;cursor:pointer;padding:0;min-width:0;min-height:44px;
+    border:1px solid #71948c;background:#18404c;border-radius:6px;color:#e5fcf5;touch-action:manipulation}
+  .ph-hand button:disabled{opacity:.55}
+  .ph-hand button:active{background:#74603d}
+  .ph-hand button img{width:100%;height:clamp(45px,13vw,58px);object-fit:contain;pointer-events:none}
+  .ph-hand .ph-call{grid-column:span 3;font-size:14px;font-weight:650;padding:5px}
+  .ph-hand .ph-drawn{border:2px solid #ffda87}
+}
+@media(max-width:940px) and (orientation:portrait){
+  html[data-phone] #puzzleSideBody{overflow-y:auto}
+  html[data-phone] #rightDock{min-width:0}
+}
+@media(max-height:600px) and (orientation:landscape){
+  html[data-phone] #appBar .brand{display:none}
+  html[data-phone] #appBar #modeSeg{order:0;width:auto;flex:1}
+  html[data-phone] #appBar button.mode-seg-btn{padding:4px 2px;font-size:12px;min-height:38px}
+  html[data-phone] body:is([data-page=puzzle],[data-page=play]:not(.no-match)) .app-shell{
+    grid-template-columns:minmax(0,1.25fr) minmax(315px,1fr);grid-template-rows:minmax(0,1fr);padding:3px}
+  html[data-phone] #rightDock{min-width:0;overflow-y:auto}
+  html[data-phone] #puzzleSideBody{overflow-y:auto}
+  html[data-phone] #paipuSideBody{scroll-padding-top:62px}
+  html[data-phone] #reportHost dialog[open]{min-height:70dvh}
+}
+
+html[data-phone] #todayActions{grid-template-columns:repeat(5,minmax(0,1fr));display:grid;gap:4px}
+html[data-phone] #todayActions button{padding:3px 1px;font-size:12px;white-space:normal;line-height:1.4;align-self:stretch}
+html[data-phone] #fabPlay{position:static;margin-bottom:6px}
+html[data-phone] #fabPuzzle button[onclick^="export"],html[data-phone] #fabPlay button[onclick^="export"],
+html[data-phone] #fabPuzzle .fab-sep{display:none}
+html[data-phone] #fabPuzzle{gap:3px;max-width:100%;margin:4px auto 0;padding:3px;box-shadow:none}
+html[data-phone] #fabPuzzle button{padding:3px 5px;font-size:12px}
+html[data-phone] #puzzleSideBody{padding:7px 8px 6px;gap:5px}
+html[data-phone] #puzzleSideBody h3{margin:2px 0 5px}
+html[data-phone] #puzzleSideBody .pz-step-pill:empty{display:none}
+html[data-phone] #pzOptions{gap:5px}
+html[data-phone] #puzzleSideBody .pz-card{padding:6px}
+html[data-phone] #paipuSideBody .pl-bad-row:first-child{margin-top:4px}
+html[data-phone] #lensDialog :is(button,select),html[data-phone] #coachDialog button{min-height:40px}
+html[data-phone] .ph-hand button{font-size:14px}
+html[data-phone] .ph-hand:empty{display:none}
+html[data-phone] #phoneOpen{min-width:52px}
+html[data-phone] .ws-tools button{line-height:1.35}
+@media(max-width:350px){
+  html[data-phone] #todayActions button{font-size:11px}
+  html[data-phone] #fabPuzzle button{padding-inline:3px}
+}
+
+@media(max-width:390px){
+  html[data-phone] #puzzleSideBody #fabPuzzle{padding:2px;gap:2px;width:100%;justify-content:space-between}
+  html[data-phone] #puzzleSideBody #fabPuzzle button{flex:1 0 auto;white-space:nowrap;padding:3px 2px;margin:0;min-width:0}
+  html[data-phone] #puzzleSideBody #fabPuzzle #genPuzzleBtn{font-size:12px}
+  html[data-phone] #pzVerdictPill{white-space:nowrap}
+  html[data-phone] #pzCardTitle{font-size:13px}
+}
+@media(max-width:355px){
+  html[data-phone] #pzIntentHint{display:none}
+  html[data-phone] #puzzleSideBody #fabPuzzle button{font-size:11px}
+}
+@media(max-height:460px) and (orientation:landscape){
+  html[data-phone] #appBar .ws-tools button{padding-inline:4px}
+}
+@media(max-width:700px) and (max-height:460px) and (orientation:landscape){
+  html[data-phone] #appBar .ws-tools [data-mr-audio]{display:none}
+  html[data-phone] #appBar #modeSeg{min-width:300px}
+}
+html[data-phone] .pl-snapshots :is([data-remove]),html[data-phone] .pl-snapshots>button:last-child:not([data-close]){display:none!important}
+
+#appBar #phoneOpen[data-active=true]::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px}
+@media(max-width:380px){#appBar #phoneOpen[data-active=true]::before{display:none}}
+
+/* PIN controls stay in the open dialog. Keep the board mounted underneath. */
+#fixedDialog{
+  color-scheme:dark;color:#edf6fa;background:#0e2133;border:1px solid #395268;
+  border-radius:16px;padding:0;width:min(408px,95vw);max-height:95dvh;margin:auto;
+  font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:auto
+}
+#fixedDialog [hidden]{display:none!important}
+#fixedDialog::backdrop{background:#030d19ce;backdrop-filter:blur(4px)}
+#fixedDialog header,#fixedDialog label,#fixedDialog .fixed-tools,#phoneDialog #fixedManage{
+  display:flex;align-items:center;gap:8px
+}
+#fixedDialog header{background:#132d43;padding:8px 14px;border-bottom:1px solid #335268}
+#fixedDialog h2{font-size:18px;margin:0}
+#fixedStatus,#fixedSummary{background:#203c51;color:#d2e2f0;font-size:13px;padding:4px 10px;border-radius:20px}
+#fixedStatus[data-on=true],#fixedSummary{background:#163e40;color:#a9f1dc}
+#phoneDialog #fixedManage,#preferences #fixedPrefs{
+  margin:4px 0 12px;width:100%;min-height:46px;justify-content:space-between;
+  color:#abeada;background:#123541;border-color:#356568;font-size:15px
+}
+#preferences #fixedPrefs{margin:12px 0 0}
+#preferences #fixedPrefs::after,#phoneDialog #fixedManage::after{content:"›";font-size:20px}
+#fixedSummary,#fixedDialog #fixedClose,#fixedCount{margin-left:auto}
+#fixedDialog>div{padding:12px 16px 14px}
+#fixedDialog p{font-size:14px;color:#c9dce8;margin:0 0 12px}
+#fixedDialog .fixed-info{font-size:13px;color:#afc6d8;margin:10px 0 0}
+#fixedDialog #fixedMessage{color:#ffd9a1}
+#fixedDialog #fixedMessage:empty{display:none}
+#fixedCount{color:#a4e1d1;font-size:13px}
+#fixedDialog button,#fixedInput{
+  min-width:0;min-height:46px;border-radius:9px;font:inherit;line-height:1.4;
+  color:#e6f3fc;background:#1b364d;border:1px solid #3a556b;padding:6px 12px;font-weight:600;
+  box-shadow:none;cursor:pointer;margin:0;touch-action:manipulation
+}
+#fixedInput{
+  box-sizing:border-box;text-align:center;cursor:text;background:#08192a;letter-spacing:.2em;
+  font-size:21px;width:100%;display:block;margin:6px 0 10px
+}
+#fixedPad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#fixedPad button{font-size:19px}
+#fixedPad button:nth-child(10),#fixedPad button:last-child{font-size:14px;color:#c1daed}
+#fixedDialog button:active{background:#275c65}
+#fixedDialog button:disabled{opacity:.55;cursor:default}
+#fixedDialog #fixedNext{width:100%;background:#f5d392;border-color:#ffdfac;color:#322209;margin-top:10px}
+#fixedDialog .fixed-tools button{flex:1;margin-top:8px;font-size:14px}
+#fixedDialog #fixedOff{color:#ffbeaf;background:#39292a;border-color:#80574f}
+@media(max-height:670px){
+  #fixedDialog>div{padding:8px 12px}
+  #fixedDialog button,#fixedInput{min-height:44px}
+  #fixedDialog p{margin-bottom:6px;font-size:13px}
+  #fixedPad{gap:5px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  #fixedDialog{width:min(95vw,740px)}
+  #fixedForm{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;align-items:center}
+  #fixedPad{grid-area:1/2/5/3}
+  #fixedForm>:not(#fixedPad){grid-column:1}
+}

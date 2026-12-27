@@ -63,6 +63,7 @@ const ReviewLens=(()=>{
   s?.ctrl.abort();
   const source=src?{entry:src.entry,digest:src.digest,hand:src.hand,event:src.event}:null;
   s={source,ctrl:new AbortController(),jobs:[],paths:new Map(),watch:false};
+  qs("#lxHeading").textContent="试切对照";
   if(!dialog.open)dialog.showModal();
   body.scrollTop=0;
   return s;
@@ -105,7 +106,7 @@ const ReviewLens=(()=>{
   const {b,p,o,mark,high}=s,t=base(mark);
   const line=(r)=>{
    const river=b.discards[r],groups=b.melds[r];
-   return `<div class="lx-river ${high.includes(r)?"lx-risk":""}"><div class="lx-seat"><b>${seat(r)} · ${esc(b.seat_winds[r])} ${b.riichi_declared[r]?"立直":""}</b><small>${b.seat_ranks[r]} 位　${fmt(b.scores[r])}</small></div>
+   return `<div class="lx-river ${high.includes(r)?"lx-risk":""}"><div class="lx-seat"><b>${seat(r)} · ${esc(b.seat_winds[r])} ${b.riichi_declared[r]?"立直":""}</b><small>${esc(b.seat_ranks?.[r]??"—")} 位　${fmt(b.scores[r])}</small></div>
     <div class="lx-flow">${river.map((d,k)=>`<button type="button" aria-label="${seat(r)}第${k+1}张${cn(d.pai)}" data-lx="mark" data-v="${esc(d.pai)}" title="第 ${k+1} 张 · ${cn(d.pai)} · ${d.tsumogiri?"摸切":"手切"}${d.called?" · 被鸣":""}" class="${base(d.pai)===t?"lx-lit ":""}${d.riichi?"lx-reach ":""}${d.called?"lx-called ":""}${r===3&&p.lens?.recent&&k===river.length-1?"lx-last":""}">${art(d.pai)}</button>`).join("")||"—"}</div>
     <div class="lx-groups">${groups.map(g=>`<span title="${g.type==="ankan"?"暗杠":"副露"}">${g.tiles.map(v=>`<i class="${base(v)===t?"lx-lit":""}">${art(v)}</i>`).join("")}</span>`).join("")}</div></div>`;
   };
@@ -126,7 +127,9 @@ const ReviewLens=(()=>{
   return s.high.filter(i=>safe.includes(i)||now.includes(i));
  }
  function points(){
-  const b=s.b,k=b.seat_ranks[0],value=rank=>Math.abs(b.scores[0]-b.scores[b.seat_ranks.indexOf(rank)]);
+  const b=s.b;
+  if(![1,2,3,4].every(rank=>b.seat_ranks?.includes(rank)))return "原记录缺少完整顺位。";
+  const k=b.seat_ranks[0],value=rank=>Math.abs(b.scores[0]-b.scores[b.seat_ranks.indexOf(rank)]);
   return "你在第 "+k+" 位"+(k>1?"，距上一位 "+fmt(value(k-1))+" 点":"")+(k<4?"，领先下一位 "+fmt(value(k+1))+" 点":"")+"。";
  }
  function checkWaits(o){
@@ -359,11 +362,12 @@ const ReviewLens=(()=>{
   if(!errors.length)return "";
   return `<div class="lx-group"><span>本组待复盘</span>${errors.map(q=>`<button type="button" data-ct="tab-${q.i}">第 ${q.i+1} 题 · ${esc(tags[q.tag])}</button>`).join("")}</div>`;
  }
- function fromArchive(p,it){
+ function fromArchive(p,it,historical=false){
   const played=p?.all_legal?.find(o=>o.is_actual);
-  if(!played||played.label!==it.actual||p.all_legal[0].label!==it.best)
+  if(!played||played.label!==it.actual||(!historical&&p.all_legal[0].label!==it.best))
    throw Error("动作与原评分未能对应，请重新核对该巡。");
   const current=begin(null);
+  if(historical)qs("#lxHeading").textContent="历史恶手 · 按当前模型讲解";
   mount(current,{...p,turn:it.turn},played);
  }
  return {button,bind,fromSource,fromArchive,summary};

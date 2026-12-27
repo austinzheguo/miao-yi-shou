@@ -100,7 +100,7 @@ const StudyPlan = (() => {
       return k;
     }
     for (const e of entries) {
-      if (e?.category!=="majsoul" || e.source!=="majsoul" || e.ruleset!=="mjsoul" ||
+      if (e?.personal_match===false || (e?.section && e.section!=="majsoul") || e?.category!=="majsoul" || e.source!=="majsoul" || e.ruleset!=="mjsoul" ||
           !e.id || !Array.isArray(e.seats) || !Number.isInteger(e.pov_seat) ||
           e.pov_seat<0 || e.pov_seat>3) continue;
       const seat=e.seats.find(s=>s?.seat===e.pov_seat);

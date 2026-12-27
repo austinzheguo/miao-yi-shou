@@ -203,7 +203,7 @@ const GrowthReport = (() => {
     return `<div class="gr-delta">${part("前段",a,d.earlier)}${part("后段",b,d.latest)}
       <span class="${change.tone}">${change.note}<b>${change.label}</b></span></div>
       <div class="gr-trend" aria-label="按开局时间从早到晚">
-      <div><small>开局 · 早 → 晚</small><small>分歧率</small><small>分歧 / 机会（${unit}）</small><small>已分析</small><small>均顺</small></div>
+      <div><small>开局 · 早 → 晚</small><small>分歧率（0–100%）</small><small>分歧 / 机会（${unit}）</small><small>已分析</small><small>均顺</small></div>
       ${bars}</div>
       <p class="gr-caption">按开局时间对半，下表再分段。均顺取已知顺位。${d.total.ready<d.total.n?"覆盖不齐，差值只反映已分析样本。":"差值是描述性结果，局面难度也会变化。"}</p>`;
   }
@@ -370,7 +370,7 @@ const GrowthReport = (() => {
       <div class="gr-lower">${examples(d,topic,metric)}${training(d,topic,metric)}</div>`:
       `<div class="gr-empty"><h3>暂无可比对的逐巡记录</h3>
        <p>已知顺位仍可查看。补录并完成当前版本的 Miai C 分析后，刷新这里查看分歧与具体局面。</p></div>${training(d,topic,metric)}`;
-    body.innerHTML=warning+coverage(d)+headline(d)+detail+methodology(d);
+    body.innerHTML=warning+headline(d)+coverage(d)+detail+methodology(d);
     body.scrollTop=0;
   }
   function choose(key,source){
@@ -410,8 +410,8 @@ const GrowthReport = (() => {
       if(request!==abort)return;
       if(!response.ok)throw Error(typeof result.detail==="string"?result.detail:"报告暂时无法读取。");
       if(!result.scopes.length){
-        body.innerHTML=`<div class="gr-empty"><h3>还没有可核对的对局</h3>
-          <p>${esc(result.warning||"导入带本人视角、房间和真实开局时间的雀魂牌谱，再刷新查看。")}</p>${button("intake","本机玩家 · 玉南补谱",true)}</div>`;
+        body.innerHTML=`<div class="gr-empty"><h3>还没有可核对的本人雀魂实战</h3>
+          <p>${esc(result.warning||"本地 AI 对战和何切不计入成长。请同步本人雀魂实战，确认账号、房间和开局时间。")}</p>${document.documentElement.dataset.phone?"<p>请在电脑「牌谱复盘」登录同步，再点刷新。</p>":button("intake","在电脑同步雀魂",true)}</div>`;
         return;
       }
       data=result;
@@ -420,7 +420,7 @@ const GrowthReport = (() => {
     }catch(e){
       if(request!==abort||request.signal.aborted)return;
       data=null;
-      body.innerHTML=`<div class="gr-empty" role="alert"><h3>报告暂不可用</h3><p>${esc(e.message)}</p>${button("reload","重新读取",true)}</div>`;
+      body.innerHTML=`<div class="gr-empty" role="alert"><h3>报告暂不可用</h3><p>${esc(e instanceof TypeError?"无法连接电脑服务，请检查启动窗口。":e.message)}</p>${button("reload","重新读取",true)}</div>`;
     }
   }
   function save(){

@@ -73,7 +73,7 @@ function updatePlayCfgSummary() {
   const levels = {konten:"魂天",saint:"雀圣",master:"雀豪",expert:"雀杰"};
   const ai = gState?.difficulties?.map(k => levels[k] || k) || [];
   label.textContent = !gState ? "四人赤牌" : (gState.game_mode==="4p-red-east"?"东风":"半庄") +
-    " · " + (new Set(ai).size===1 ? ai[0]+"×3" : ai.join("/"));
+    (ai.length ? " · " + (new Set(ai).size===1 ? ai[0]+"×3" : ai.join("/")) : "");
 }
 
 async function convertPlayToPuzzle() {
@@ -955,7 +955,7 @@ function renderMajsoulQueueBar() {
   const current = meta && meta.item_index===msJobIdx && meta.job_id===msJob.job_id;
   const source = msJob.live_miai ? "全局" : current && meta.source==="tenhou" ? "天凤" : "雀魂";
   const wall = current && meta.wall_source==="reconstructed" ? "重建牌山 · " : "";
-  const gradeLabel=msJob.review_grade==="mid"?"可改进":msJob.review_grade==="low"?"恶手":"错题";
+  const gradeLabel=msJob.historical?"历史恶手":msJob.review_grade==="mid"?"可改进":msJob.review_grade==="low"?"恶手":"错题";
   const tag = wall + (msJob.study ? `个人复习 ${msJobIdx+1}/${total} · ${it.label||""} 第${it.turn||"?"}巡` : total > 1
     ? `${source}${gradeLabel} ${msJobIdx + 1}/${total} · ${it.label || ""} 第${it.turn || "?"}巡`
     : `${source}${msJob.review_grade||msJob.live_miai||msJob.miai_mistakes?gradeLabel:"复刻"} · ${it.label || ""} 第${it.turn || "?"}巡`);

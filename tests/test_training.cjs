@@ -27,7 +27,7 @@ function state(){
 }
 test("a single launcher and the current and legacy links reach the same training screen",()=>{
  const index=fs.readFileSync(require.resolve("../static/index.html"),"utf8");
- const launcher=index.slice(index.indexOf('id="puzzleSideBody"'),index.indexOf('id="pzCardTitle"'));
+ const launcher=index.slice(index.indexOf('id="puzzleSideBody"'),index.indexOf('id="fabPuzzle"'));
  assert.equal((launcher.match(/aria-controls="coachDialog"/g)||[]).length,1);
  assert.match(launcher,/id="trainingLaunch"[\s\S]*?aria-label="训练"/);
  assert.doesNotMatch(index,/id="(?:august|jade)Launch"/);

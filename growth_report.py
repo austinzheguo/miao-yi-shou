@@ -127,11 +127,11 @@ def _scopes(entries, catalogs):
         return bool(e.get("converted")), -imported if type(imported) is int else 0
 
     for e in sorted(entries, key=preference):
-        if e.get("category") != "majsoul" or e.get("source") != "majsoul" or e.get("ruleset") != "mjsoul":
+        if not paipu_store.real_match(e):
             continue
         uid, pov = e.get("ms_uuid"), e.get("pov_seat")
         if (not isinstance(uid, str) or not uid.strip() or uid.startswith("review-")
-                or type(pov) is not int or pov not in range(4) or e.get("seat_detected") is False):
+                or type(pov) is not int or pov not in range(4) or e.get("seat_detected") is not True):
             excluded += 1
             continue
         uid = uid.strip().lower()
@@ -560,10 +560,22 @@ def _build(req, entries, catalog):
     return result
 
 
+def personal_data(entries, catalog):
+    """Apply identity and source checks before creating any personal windows."""
+    own = [c for c in catalog.get("study_catalogs", []) if c.get("account_key") == _AUGUST]
+    eligible = [e for e in entries if paipu_store.personal_candidate(e, _AUGUST)]
+    groups, _ = _scopes(eligible, own)
+    # Converted reports cannot assert an identity or time by themselves.
+    accepted = {s.entry["id"] for g in groups if g["key"] == _AUGUST
+                for s in g["games"] if s.entry and (g["kind"] == "catalog" or not s.entry.get("converted"))}
+    return [e for e in eligible if e["id"] in accepted], dict(catalog, study_catalogs=own)
+
+
 @router.post("/report")
 def report(req: Request):
     try:
         entries = paipu_store.list_entries("majsoul")
-        return _build(req, entries, study_catalog.current(entries))
+        entries, catalog = personal_data(entries, study_catalog.current(entries))
+        return _build(req, entries, catalog)
     except (OSError, sqlite3.Error, ValueError) as exc:
         raise HTTPException(503, "本机牌谱索引或逐巡缓存暂时无法读取。请稍后刷新。") from exc

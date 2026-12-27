@@ -1,9 +1,9 @@
 // Parse only the verified POV on this PC, outside the UI thread.
 "use strict";
-importScripts("trend_stats.js?r=1");
+importScripts("trend_stats.js?v=5.15.0");
 const S=TrendStats, memory=new Map();
 async function get(path) {
-  const r=await fetch(path,{cache:"no-store",credentials:"omit",redirect:"error"});
+  const r=await fetch(path,{cache:"no-store",credentials:"same-origin",headers:{"X-Miao-Phone":"1"},redirect:"error"});
   if(!r.ok) throw Error("读取本机数据失败");
   return r.json();
 }
@@ -40,10 +40,14 @@ async function load() {
   if(!body.trend_profile){postMessage({error:"请设置 MIAO_ACCOUNT_ID 为本人的雀魂账号编号，重启本机服务后再查看。"});return;}
   S.configure(body.trend_profile);
   const rows=S.timeline(body.entries,body.study_catalogs||[]).slice(-200);
-  const keys=await Promise.all(rows.map(x=>x.entry?S.key(x.entry):null));
-  const sample=cache?.revision===S.revision?cache:null;
+  // LAN HTTP may not expose Web Crypto. In that case recompute in memory,
+  // without storing private replay identifiers or consulting digest caches.
+  const canCache=!!self.crypto?.subtle;
+  const keys=await Promise.all(rows.map((x,i)=>x.entry?(canCache?S.key(x.entry):"row-"+i):null));
+  const sample=canCache&&cache?.revision===S.revision?cache:null;
   const todo=[],fresh={},pending=[];
-  const previous=await localCounters();
+  const previous=canCache?await localCounters():null;
+  if(!canCache)memory.clear();
   rows.forEach((x,i)=>{
     if(!x.entry)return;
     const k=keys[i],saved=sample?.games?.[k];
@@ -73,7 +77,7 @@ async function load() {
     memory.set(keys[i],rows[i].c);
     fresh[keys[i]]=Object.fromEntries(S.fields.map(f=>[f,rows[i].c[f]]));
   }
-  if(todo.length||Object.keys(previous||{}).length!==memory.size||[...memory.keys()].some(k=>!previous?.[k]))
+  if(canCache&&(todo.length||Object.keys(previous||{}).length!==memory.size||[...memory.keys()].some(k=>!previous?.[k])))
     await localCounters(fresh);
   const matches={};
   for(const [n,check] of Object.entries(sample?.checks||{})){

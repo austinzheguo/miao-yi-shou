@@ -160,3 +160,47 @@ body.no-match[data-page=play] #matchChoices h3 { margin-top:0 }
   border-radius:7px;border:1px solid var(--ws-line);background:#142c40
 }
 #coachDialog #coachDetail[aria-pressed=true] { color:#e1fff7;background:#24524f }
+
+/* Source navigation is kept outside the scrollable hand details. */
+#plSections,#plPages,.pl-batch-line { display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none }
+#plSections { background:#0e2234;position:sticky;top:0;z-index:4;border-bottom:1px solid #33555c;padding:4px 0 9px }
+#plSections button,#plPages button,#plBatch button,#savedDrills {
+  font:inherit;font-size:12px;cursor:pointer;color:#c9e0e6;background:#132d39;
+  border:1px solid #375965;border-radius:8px;padding:7px 11px;min-height:34px
+}
+#plSections button[aria-pressed=true],#plBatch button:not(:disabled) {
+  color:#9af1d4;background:#133d38;border-color:#408e7d;font-weight:650
+}
+#plSections button span { font-variant-numeric:tabular-nums;margin-left:3px }
+#plSections button:hover,#plPages button:hover,#plBatch button:hover,#savedDrills:hover { border-color:#a6ead8 }
+#plPages[hidden],#plBatch[hidden],#paipuSideBody:not([data-section="majsoul"]) :is(.ri-hub,#studyPanel,#seqFeatured,.pl-source-top,.pl-source p:not(#plImportStatus)),
+#paipuSideBody:not([data-section="majsoul"]) .pl-source:has(#plImportStatus[hidden]) {display:none}
+#plBatch {flex:none;font-size:13px;color:#c1dbdb;padding:6px 0}
+#plBatch details {padding:6px 2px 0}
+#plBatch summary {cursor:pointer}
+#plBatch ol {max-height:10em;overflow:auto;padding-left:2.4em;line-height:1.8}
+#plBatch progress {flex:1;accent-color:#79dec1}
+#plPages {justify-content:center;margin:10px 0}
+#plPages button:disabled,#plBatch button:disabled {opacity:.55;cursor:default}
+#plBatch small,.pl-bads-box>small,.pl-grades small {color:#a8c2ca}
+#plBatch [role=status] {color:#f9ca7b}
+#savedDrills {align-self:flex-end;min-height:25px;padding:2px 9px;flex:none}
+.pl-snapshots {color:#e1f5f0;background:#122d35;border:1px solid #526f7a;border-radius:14px;
+  width:min(520px,92vw);max-height:78vh;overflow:auto}
+.pl-snapshots [data-close] {float:right}
+.pl-snapshots::backdrop {background:#00131bc4}
+.pl-snapshots p {border-top:1px solid #34505f;padding:8px 0;font-size:13px}
+#paipuSideBody .pl-list {flex:0 0 auto}
+#paipuSideBody {scroll-padding-top:55px;scroll-padding-bottom:75px}
+#paipuSideBody .pl-grade-head {scroll-margin-top:8px}
+#paipuSideBody #plPages {padding-bottom:10px}
+#paipuSideBody .pl-row-main,#paipuSideBody .pl-item-btns,#paipuSideBody .pl-score-pair {flex-wrap:wrap;row-gap:6px}
+#paipuSideBody .pl-bads-box {overflow-wrap:anywhere}
+#paipuSideBody .pl-bad-row {flex-wrap:wrap}
+@media(max-width:560px){
+  #plSections button {padding:6px 8px;flex:auto}
+  #paipuSideBody .pl-bad-txt {flex-basis:100%;white-space:normal}
+  #paipuSideBody .pl-item-btns {max-width:100%}
+  #paipuSideBody .pl-bad-row button {flex:1}
+  #paipuSideBody .pl-grades {width:100%}
+}

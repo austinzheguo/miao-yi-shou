@@ -149,6 +149,9 @@ const MatchRoom = (() => {
     $("mrTip").textContent = duel ? "对局中隐藏提示和悔棋，结算后可复盘。" : "可以悔棋、看暗牌，或展开提示学习。";
     $("mrRound").textContent = lengthName(state.game_mode) + " · " + state.round_label +
       (state.honba && !state.round_label.includes("本") ? " · " + state.honba + " 本场" : "");
+    $("liveRound").textContent = state.round_label+
+      (state.honba&&!state.round_label.includes("本")?" · "+state.honba+" 本场":"")+
+      (state.game_over?" · 终局":" · "+state.turn+" 巡");
     $("mrCounter").textContent = state.game_over ? "终局" : "第 " + state.turn + " 巡";
     $("mrOld").hidden = Array.isArray(state.table_recent);
     $("mrRanks").innerHTML = [0,1,2,3].sort((a,b) => state.seat_ranks[a] - state.seat_ranks[b]).map(i => {
@@ -168,8 +171,8 @@ const MatchRoom = (() => {
         <small>${seats[c.seat]}</small>
         ${tile ? tileHtmlForBoard(c.tile,state.dora_tiles,"sm") : `<b>${label}</b>`}</div>`;
     }).join("");
-    $("mrStorage").textContent = state.table_archive ? "已保存至「牌谱复盘 → 全局」"
-      : state.game_over ? "等待归档，请查看终局排名" : "终局自动保存至「牌谱复盘 → 全局」";
+    $("mrStorage").textContent = state.table_archive ? "已保存至「牌谱复盘 → 本地 AI 对战」"
+      : state.game_over ? "等待归档，请查看终局排名" : "终局自动保存至「牌谱复盘 → 本地 AI 对战」";
   }
   function setup() {
     if (busy || Workspace.checking() || !$("resumeCheck").hidden) {
@@ -263,6 +266,9 @@ const MatchRoom = (() => {
       btn.setAttribute("aria-current",String(m.frame === position));
       if (m.frame !== position) continue;
       const rail = $("mrMarks");
+      if(btn.offsetTop<rail.scrollTop||btn.offsetTop+btn.offsetHeight>rail.scrollTop+rail.clientHeight){
+        rail.scrollTop=Math.max(0,btn.offsetTop - 4);
+      }
       if (btn.offsetLeft < rail.scrollLeft || btn.offsetLeft + btn.offsetWidth > rail.scrollLeft + rail.clientWidth) {
         rail.scrollLeft = Math.max(0,btn.offsetLeft - 4);
       }
@@ -331,7 +337,7 @@ const MatchRoom = (() => {
       page = null;
       $("mrBoard").hidden = true;
       $("mrProgress").hidden = false;
-      $("mrProgress").textContent = "回放未能打开。"+error.message+" ";
+      $("mrProgress").textContent = "回放未能打开。"+(error instanceof TypeError?"请检查电脑服务。":error.message)+" ";
       const retry = document.createElement("button");
       retry.className = "mr-btn";
       retry.textContent = "重试";
@@ -342,10 +348,19 @@ const MatchRoom = (() => {
   function replay(key) {
     if (!key) return;
     id = key;
+    setMarksCollapsed(false);
     $("mrOpen").checked = false;
     $("mrHands").replaceChildren();
     $("matchReplay").showModal();
     void load(1);
+  }
+  function setMarksCollapsed(collapsed){
+    $("mrMarks").hidden=collapsed;
+    $("mrToggle").setAttribute("aria-expanded",String(!collapsed));
+    $("mrToggle").textContent=collapsed?"我的决策 ▾":"收起决策";
+    if(!collapsed && $("matchReplay").open){
+      $("mrMarks").querySelector('[aria-current=true]')?.scrollIntoView({block:"nearest",inline:"nearest"});
+    }
   }
   function mountReplay() {
     document.body.insertAdjacentHTML("beforeend", `
@@ -360,7 +375,7 @@ const MatchRoom = (() => {
         </header>
         <div id="mrProgress" role="status"></div>
         <div id="mrBoard"><div id="mrWrap" class="table-wrap"></div></div>
-        <div class="mr-flex mr-notes"><b>我的决策</b><div id="mrMarks"></div><span id="mrWhy"></span></div>
+        <div class="mr-flex mr-notes"><b>我的决策</b><button type="button" class="mr-btn" id="mrToggle" aria-controls="mrMarks" aria-expanded="true">收起决策</button><div id="mrMarks"></div><span id="mrWhy"></span></div>
         <fieldset id="mrControls" class="mr-flex">
           <button id="mrPrev" class="mr-btn" title="键盘 ←">上一步</button>
           <button id="mrAuto" class="mr-btn mr-primary">播放</button>
@@ -374,6 +389,10 @@ const MatchRoom = (() => {
       </dialog>`);
     mountTableStage("mrWrap","mr");
     new ResizeObserver(() => rescaleTableStage($("mrWrap"))).observe($("mrWrap"));
+    $("mrToggle").onclick=()=>setMarksCollapsed(!$("mrMarks").hidden);
+    matchMedia("(min-width:941px)").addEventListener("change",event=>{
+      if(event.matches && $("mrMarks").hidden)setMarksCollapsed(false);
+    });
     $("mrClose").onclick = () => $("matchReplay").close();
     $("matchReplay").onclose = () => {
       ticket++;

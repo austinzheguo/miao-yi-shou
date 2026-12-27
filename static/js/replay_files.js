@@ -29,9 +29,10 @@ const ReplayFiles = (() => {
     }
   }
 
-  async function trash() {
+  async function trash(section=paipuLibFilter) {
     try {
       const data = await request("trash");
+      data.entries=data.entries.filter(e=>e.section===section);
       const dialog = document.createElement("dialog");
       dialog.style.cssText = "max-width:min(480px,90vw);max-height:75vh;background:#122b28;color:white;border:1px solid #72978e;border-radius:12px";
       dialog.innerHTML = '<button class="pl-mini-btn" style="float:right">关闭</button><h3>回收站</h3>';
@@ -53,7 +54,7 @@ const ReplayFiles = (() => {
             await request("restore/" + encodeURIComponent(e.id), "POST");
             line.remove();
             status.textContent = "已恢复 " + e.label;
-            setPaipuLibFilter("all");
+            if(section!=="puzzle")setPaipuLibFilter(section);
             await refreshPaipuLibrary();
           } catch (error) {
             status.textContent = error.message;
