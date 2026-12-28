@@ -40,6 +40,61 @@ function setup() {
   return {ui,init,run,nodes,storage};
 }
 
+test("original policy weights replace four discard letters after answering", () => {
+  const {run,init,ui,nodes}=setup();
+  run(fs.readFileSync(path.join(__dirname,"../static/js/teacher.js"),"utf8"));
+  const puzzle=init(Array(7).fill("dahai"),[0,.5,1,2,3,4,5],9);
+  puzzle.board.human_hand=["2m","2m","5pr","5p","7s","2p","9s","2m"];
+  puzzle.board.has_drawn_gap=true;
+  const tiles=["2m","7s","5pr","5p","2p","9s","2m"];
+  const probs=[.6,.2,.00998,.00002,.09,null,.1];
+  puzzle.all_legal.forEach((o,i)=>Object.assign(o,{
+    pai:tiles[i],label:"切"+tiles[i],miai_prob:probs[i],is_actual:i===4,
+  }));
+  puzzle.all_legal[6].mjai_type="reach";
+  puzzle.options=puzzle.all_legal.slice(0,4).map(o=>({...o}));
+  puzzle.options[0].miai_prob=undefined;
+  const hand=()=>nodes.pzHumanHand.innerHTML;
+  ui.renderPuzzle();
+  assert.doesNotMatch(hand(),/pz-choice-weight|60%/);
+  ui.answerPuzzle("B");
+  assert.equal(hand().match(/pz-choice-weight/g).length,4);
+  assert.match(hand(),/lead">60%/);
+  assert.match(hand(),/20%<\/span>[^<]*<[^>]*hint-pick/);
+  assert.equal(hand().match(/hint-pick/g).length,1);
+  assert.match(hand(),/&lt;1%.*&lt;1%/s);
+  assert.doesNotMatch(hand(),/tile-opt-tag|★|≈|mine|raised|<b>/);
+  assert.doesNotMatch(hand(),/>9%|>10%/);
+  assert.doesNotMatch(nodes.pzActionBar.innerHTML,/权重|百分点/);
+  run("resetPuzzlePicks(); renderPuzzle()");
+  assert.doesNotMatch(hand(),/pz-choice-weight/);
+  for (const letter of "ABCD") assert.ok(hand().includes('class="tile-opt-tag">'+letter+'</span>'));
+  ui.answerPuzzle("A");
+  assert.match(hand(),/lead">60%<\/span>[^<]*<[^>]*hint-pick/);
+  run("resetPuzzlePicks(); renderPuzzle()");
+  const labels=()=>Array.from(hand().matchAll(/class="pz-choice-weight[^"]*">([^<]+)/g),m=>m[1]);
+  for (const [probs,expected] of [
+    [[.943,.016,.039,0],["94%","4%","&lt;1%","2%"]],
+    [[1,.00996,.01,.015],["100%","1%","2%","&lt;1%"]],
+    [[null,undefined,NaN,-1],[]],
+  ]) {
+    probs.forEach((p,i)=>puzzle.all_legal[i].miai_prob=p);
+    ui.answerPuzzle("B");
+    assert.deepEqual(labels(),expected);
+    assert.match(hand(),/hint-pick pz-choice-picked/);
+    run("resetPuzzlePicks(); renderPuzzle()");
+  }
+  probs.forEach((p,i)=>puzzle.all_legal[i].miai_prob=p);
+  puzzle.options[2]={...puzzle.all_legal[6],letter:"C"};
+  puzzle.options[3]={...puzzle.all_legal[5],letter:"D"};
+  ui.answerPuzzle("C");
+  assert.equal(hand().match(/pz-choice-weight/g).length,2);
+  assert.doesNotMatch(hand(),/tile-opt-tag|hint-pick|>10%/);
+  run("resetPuzzlePicks(); pzData.mode='free'; renderPuzzle()");
+  ui.answerFreeAction(0);
+  assert.doesNotMatch(hand(),/pz-choice-weight|60%/);
+});
+
 test("practice separately tracks win decisions and ignores warmups, repeats and uniformly good choices", () => {
   const {run,init,ui,nodes}=setup();
   init(["none","pon"],[0,.32],1);

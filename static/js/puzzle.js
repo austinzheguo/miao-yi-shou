@@ -616,6 +616,7 @@ function prevPuzzle() {
 }
 
 function clearPuzzleAnswers() {
+  document.getElementById("pzTableWrap")?.querySelectorAll?.(".pz-choice-weight").forEach(el=>el.remove());
   if(typeof Workspace!=="undefined") Workspace.answer(false);
   const quick=document.getElementById("pzQuickResults");
   if(quick){quick.hidden=true;quick.innerHTML="";}
@@ -1033,6 +1034,9 @@ function renderPuzzle() {
 
   // Render hand tiles
   const hand = b.human_hand || [];
+  // Only label the visible choices. The comparison pool can also include
+  // the recorded discard and other alternatives with their original weights.
+  const showWeights = pickedObj && !freeMode && (pzData.requested_num_choices ?? sourceOpts.length) === 4;
   const ronSet = (pzShowHiddenHands && Array.isArray(pzData.ron_tiles))
     ? new Set(pzData.ron_tiles)
     : null;
@@ -1071,7 +1075,18 @@ function renderPuzzle() {
         taggedPais.add(pai);
         let tagCls = "tile-opt-tag";
         let tagLabel = opt.letter;
-        if (pzRevealed) {
+        if (showWeights && /^[A-D]$/.test(opt.letter)) {
+          if (opt.action_idx === pickedObj.action_idx) extra += "hint-pick pz-choice-picked ";
+          tagLabel = "";
+          const action = pzData.all_legal?.find(o=>o.action_idx === opt.action_idx) ?? opt;
+          const p = action.miai_prob;
+          if (action.mjai_type === "dahai" && action.pai === pai && Number.isFinite(p) && p >= 0 && p <= 1) {
+            const lead = action.action_idx === best.action_idx;
+            const pct = p < .01 ? "<1%" : Math.round(p * 100) + "%";
+            tagCls = "pz-choice-weight" + (lead ? " lead" : "");
+            tagLabel = paipuHtml(pct);
+          }
+        } else if (pzRevealed) {
           const grade = gradeOf(opt);
           if (grade.kind === "ok") {
             extra += "hint-pick "; tagCls += " best";
@@ -1081,7 +1096,7 @@ function renderPuzzle() {
           extra += "playable ";
           clickJs = `answerPuzzle('${opt.letter}')`;
         }
-        tagHtml = `<span class="${tagCls}">${tagLabel}</span>`;
+        if (tagLabel) tagHtml = `<span class="${tagCls}">${tagLabel}</span>`;
       }
     }
     return `<div class="hand-slot">${tagHtml}${tileHtmlForBoard(pai, dt, "lg", extra, clickJs)}</div>`;

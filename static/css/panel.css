@@ -283,6 +283,18 @@
   }
   .hand-slot:has(.playable:hover, .hint-pick) .tile-opt-tag { top: -38px; }
   .tile-opt-tag.best { background: #14614c; border-color: #70f4c1; color: #eafff6; }
+  .tile.lg.hint-pick.pz-choice-picked { transform: none; }
+  .pz-choice-weight {
+    position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+    z-index: 4; pointer-events: none; white-space: nowrap;
+    background: #102434ed; border-radius: 5px; padding: 0 3px;
+    font: 700 20px/24px Arial, sans-serif; font-variant-numeric: tabular-nums; color: #fff;
+  }
+  .pz-choice-weight.lead { color: #80f4ca; }
+  .hand-slot:has(.drawn-gap) .pz-choice-weight { margin-left: 8.5px; }
+  @media (max-width: 1150px), (max-height: 600px) {
+    .pz-choice-weight { font-size: 24px; line-height: 28px; letter-spacing: -.5px; }
+  }
   .tile-opt-tag.partial { background: #74420e; border-color: #fbbf24; color: #fff3bd; }
   .tile-opt-tag.wrong, .tile-opt-tag.worst-ans { background: #ac2b38; border-color: #ffc3b3; color: white; }
   .hint-item.picked-ok {

@@ -80,7 +80,7 @@ const PlayReview=(()=>{
     return '<section class="tm-panel"><header><strong>Miai C · 实战回看</strong><span>按原局评分</span></header>'+
       '<table><thead><tr><th>动作</th><th>权重</th><th>训练差</th></tr></thead><tbody>'+
       rows.map(o=>'<tr><td>'+paipuHtml(o.label)+'<small>'+[o===v.all_legal[0]&&"首选",o.is_actual&&"实战",o.action_idx===chosen?.action_idx&&"本次"].filter(Boolean).join(" · ")+
-        '</small></td><td>'+pct(o.miai_prob)+'</td><td>'+gap(o.training_loss)+'</td></tr>').join("")+
+        '</small></td><td>'+TeacherUI.pct(o.miai_prob)+'</td><td>'+gap(o.training_loss)+'</td></tr>').join("")+
       '</tbody></table><p>本次重练不改变原局评分。</p></section>';
   }
   return {help,open,round,hints,back,retry};
