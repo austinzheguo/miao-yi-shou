@@ -754,6 +754,8 @@ async function applyImportedJson(data, targetTab = null, reviewCard = null) {
     if(beginPuzzleImport()===false)return;
     const mode = reviewCard ? 0 : data.blind === true && [0,4].includes(data.requested_num_choices)
       ? data.requested_num_choices : pzNumChoices;
+    faceRequest?.abort();
+    faceRequest = null;
     const generation = ++pzLoadGeneration;
     pzLoading = true;
     clearPuzzleAnswers();
@@ -982,6 +984,8 @@ function exitMajsoulQueue(silent = false, finishedJob = null) {
     document.getElementById("pzChoiceSel").value=String(pzNumChoices);
   }
   // An earlier restore or generation may still be waiting on the network.
+  faceRequest?.abort();
+  faceRequest = null;
   pzLoadGeneration++;
   pzLoading = false;
   invalidatePrewarm();

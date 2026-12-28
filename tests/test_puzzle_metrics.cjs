@@ -14,7 +14,7 @@ const ui = vm.createContext({
     getElementById: id => nodes[id] ??= { style: {}, addEventListener() {} },
   },
   localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) },
-  activeTab: "puzzle", console,
+  activeTab: "puzzle", console, AbortController,
 });
 const run = src => vm.runInContext(src, ui);
 for (const file of ["table.js", "puzzle.js", "paipu_lib.js", "app.js"]) {
@@ -162,6 +162,33 @@ test("deep analysis includes key zero, keeps perspectives separate, and restores
   await ui.triggerDeepRollout("public");
   assert.equal(run("pzData.analysis[0].perspective"), "public");
   assert.equal(run("pzData.analysis[0].n_rollouts"), 500);
+});
+
+test("partial, cancelled and expired hand jobs never publish a result", async () => {
+  await ui.applyImportedJson(freeSnapshot(), "puzzle");
+  ui.answerFreeAction(run("pzData.all_legal[0].action_idx"));
+  let timer, status="partial", started=0;
+  ui.setTimeout = cb => {timer=cb; return 1;};
+  ui.clearTimeout = ()=>{};
+  ui.fetch = async (url) => {
+    if(url==="/api/puzzle_deep_analysis")
+      return {ok:true,json:async()=>({analysis_id:"deep_"+ ++started,n_rollouts:200})};
+    if(url.includes("cancel")) return {ok:true};
+    return {ok:true,json:async()=>({status,progress:[26,200],data:{1:{n_rollouts:26,mean_delta:1234}}})};
+  };
+  await ui.triggerDeepRollout();
+  await timer();
+  assert.equal(run("pzData.analysis"),null);
+  assert.match(nodes.pzQuickResults.textContent,/26.*200/);
+  await ui.triggerDeepRollout();
+  await timer();
+  assert.equal(run("pzData.analysis_status"),"cancelled");
+  for (status of ["not_found","ready"]) {
+    await ui.triggerDeepRollout();
+    await timer();
+    assert.equal(run("pzData.analysis"),null);
+    assert.equal(run("pzData.analysis_status"),status==="ready"?"error":"not_found");
+  }
 });
 
 test("uncertainty is visible even with zero wins and missing simulations are not treated as completed", () => {

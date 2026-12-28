@@ -103,17 +103,14 @@ const CoachRollout = (() => {
       if(Number.isInteger(data.progress?.[0]))job.done=Math.max(0,Math.min(n,data.progress[0]));
       panel.progress.value=job.done;
       panel.status.textContent=label(job.model)+" 推演中 · "+job.done+" / "+n+" 组 · "+Math.floor((Date.now()-job.started)/1000)+" 秒";
-      if(data.status==="ready" || (data.status==="partial" && data.data)) {
+      if(data.status==="ready") {
         let html;
         try { html=stats(panel,data.data,n); }
         catch {return fail("终局配对统计不完整，请重新推演。");}
-        if(data.status==="ready") {
-          if(!html)return end(panel,"本次没有成对完成的样本，请重试。",true);
-          if(data.data[other.action_idx].n_rollouts!==n)return fail("终局配对统计不完整，请重新推演。");
-          complete.set(panel.key,html);
-          return end(panel,"");
-        }
-        panel.result.innerHTML=html||"";
+        if(!html)return end(panel,"本次没有成对完成的样本，请重试。",true);
+        if(data.data[other.action_idx].n_rollouts!==n)return fail("终局配对统计不完整，请重新推演。");
+        complete.set(panel.key,html);
+        return end(panel,"");
       }
       job.timer=setTimeout(poll,800);
     }

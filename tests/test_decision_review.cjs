@@ -116,3 +116,28 @@ test("unanswered and legacy puzzles are excluded; partial archives and labels ar
   assert.doesNotMatch(html,/<img src=x|0 枚未见/);
   assert.match(html,/&lt;img/);
 });
+
+test("a connection only advances the hand when listed as effective",()=>{
+  const hand="1m 1m 3m 8m 9m 2p 9p 1s 2s 3s 5s 6s 9s S".split(" ");
+  const board={human_hand:hand,round_label:"东1局",seat_winds:["东","南","西","北"],
+    dora_markers:["7s"],melds:[[],[],[],[]],discards:[[],[{pai:"S"}],[],[]]};
+  const a=discard(28,"S",0,{shanten:3,effective_tiles:[{pai:"7s",rem:3}]});
+  const b=discard(26,"9s",-.2,{shanten:3,effective_tiles:[]});
+  const facts=()=>review.connections(review.compare(make([a,b],board),b)).join("");
+  assert.match(facts(),/未见7枚.*仅七索降向听.*客风.*河见1、未见2.*配对不降向听/);
+  board.hidden_hands={opponent:["S","S"]};
+  board.round_label="南1局";
+  assert.match(facts(),/场风.*未见2.*刻子可作役牌/);
+  assert.doesNotMatch(facts(),/安全/);
+  board.seat_winds[0]="南";
+  assert.match(facts(),/自风兼场风/);
+});
+test("open tenpai does not assert a legal win",()=>{
+  const a=discard(2,"3m",0,{shanten:0,ukeire:3});
+  const b=discard(1,"2m",-.1,{shanten:0,ukeire:3});
+  const v=review.compare(make([a,b],{melds:[[{type:"chi"}],[],[],[]]}),b);
+  assert.match(review.brief(v),/牌形听牌.*逐张核对役与振听/);
+  a.ordinary_ron_yaku=[];
+  b.ordinary_ron_yaku=["1p"];
+  assert.match(review.brief(v),/未见待牌均无普通荣和役.*普通荣和有役：一筒.*另查振听/);
+});

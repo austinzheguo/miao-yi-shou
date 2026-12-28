@@ -55,7 +55,7 @@ const ShapeReview = (() => {
 
   function sideRow(side, i) {
     const dead = side.tiles?.filter(t => t.rem === 0) || [];
-    const status = side.shanten ? Number(side.shanten) + " 向听" : (side.unseen ? "听牌" : "空听");
+    const status = side.shanten ? Number(side.shanten) + " 向听" : (side.unseen ? "牌形听牌" : "空听");
     return `<div class="sr-row sr-side-${i}">
       <div class="sr-line"><b>切${name(side.cut)}</b>${status} · ${Number(side.unseen)} 枚
         <span>独有 ${sum(side.only)} 枚</span></div>

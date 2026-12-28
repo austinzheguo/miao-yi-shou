@@ -89,7 +89,7 @@ from review_paipu import detect_paipu_format, evaluate_all_seats, load_paipu_byt
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-APP_VERSION = "5.15.0"
+APP_VERSION = "5.16.0"
 DESKTOP_VERSION_HEADER = "X-Miao-Dojo-Version"
 
 
@@ -1390,7 +1390,7 @@ def api_set_difficulty(req: DiffReq, expected: StateToken = None):
 @app.post("/api/puzzle")
 def api_puzzle(req: PuzzleReq):
     try:
-        return get_puzzle_bank().get_puzzle(req.stage, req.num_choices)
+        return get_puzzle_bank().get_puzzle(req.stage, req.num_choices, on_demand=True)
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -1443,6 +1443,7 @@ def api_import_game(req: ImportGameReq, expected: StateToken = None):
 def api_import_as_puzzle(req: ImportGameReq):
     try:
         return get_puzzle_bank().build_puzzle_from_replay(
+            on_demand=True,
             seed=req.seed,
             game_mode=req.game_mode,
             pov_seat=req.pov_seat,
@@ -2564,6 +2565,7 @@ def _load_turn(req, job, game, expected=None, *, spec=None):
 
     try:
         pz = get_puzzle_bank().build_puzzle_from_replay(
+            on_demand=True,
             seed=spec["seed"],
             game_mode=spec["game_mode"],
             pov_seat=spec["pov_seat"],

@@ -98,7 +98,7 @@ test("stopping a partial estimate restores the last complete result for exactly 
   ctx.poll=()=>response({status:"partial",progress:[4,200],data:sample()});
   await nodes.run.onclick();
   assert.equal(nodes.progress.value,4);
-  assert.match(nodes.result.innerHTML,/请勿据此断定优劣/);
+  assert.equal(nodes.result.innerHTML,"");
   assert.equal(timers.size,1);
   nodes.stop.onclick();
   assert.equal(timers.size,0);

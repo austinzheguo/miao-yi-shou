@@ -26,6 +26,7 @@ from board_utils import (
 from intent_analyzer import analyze_puzzle_options, compute_discard_ukeire, count_visible_tiles
 from mahjong_engine import (
     DISP_TEMP,
+    TILE_NAMES_37,
     MiaiModel,
     Q_BAD_MIN,
     Q_BEST_MAX,
@@ -36,6 +37,29 @@ from mahjong_engine import (
     tile136_to_mjai,
 )
 from move_scoring import SCORE_VERSION
+
+
+def open_ron_waits(hand, melds, cut, waits, seat_wind, round_wind):
+    """Ordinary ron yaku only. No situational yaku, furiten or hidden tiles.
+
+    Never use payment, han or a nonempty yaku list as a win test. The engine
+    can report points and red dora even when is_win is false.
+    """
+    closed = list(hand)
+    face = mjai_to_deaka(cut)
+    closed.remove(next(t for t in closed if mjai_to_deaka(tile136_to_mjai(t)) == face))
+    evaluator = riichienv.HandEvaluator(closed, list(melds))
+    condition = riichienv.Conditions(player_wind="东南西北".index(seat_wind),
+                                     round_wind="东南西北".index(round_wind))
+    occupied = set(hand).union(*(m.tiles for m in melds))
+    result = []
+    for wait in waits:
+        start = TILE_NAMES_37.index(wait["pai"]) * 4
+        tile = next(t for t in range(start, start + 4) if t not in occupied)
+        check = evaluator.calc(tile, dora_indicators=[], conditions=condition, ura_indicators=[])
+        if check.is_win:
+            result.append(wait["pai"])
+    return result
 
 
 @dataclass
@@ -1143,6 +1167,11 @@ class PuzzleBank:
                     info = compute_discard_ukeire(board, opt["pai"], include_tiles=True,
                                                   visible=vis_counts, include_furiten=True)
                     info["effective_tiles"] = info.pop("tiles")
+                    if info["shanten"] == 0 and any(
+                            m["type"] != "ankan" for m in board.get("melds", [[]])[0]):
+                        info["ordinary_ron_yaku"] = open_ron_waits(
+                            env_snap.hands[pov_seat], env_snap.melds[pov_seat], opt["pai"],
+                            info["effective_tiles"], board["seat_winds"][0], board["round_label"][0])
                     info["genbutsu_vs"] = sorted(
                         (seat - pov_seat) % 4 for seat in riichi
                         if seat != pov_seat and face in safe[seat]
@@ -1351,6 +1380,7 @@ class PuzzleBank:
         must_include_idx: Optional[int] = None,
         must_include_label: Optional[str] = None,
         defer_analysis: bool = False,
+        on_demand: bool = False,
         live_candidates: Optional[List[dict]] = None,
         cached_turn: Optional[dict] = None,
     ) -> dict:
@@ -1421,6 +1451,11 @@ class PuzzleBank:
             from training_model import prepare
             pz_obj, job_meta = prepare(pz_obj, job_meta)
         self._store_job_meta(pz_obj["puzzle_id"], job_meta)
+        if on_demand:
+            # Unlike explain_only we need the complete teacher policy and replay
+            # metadata for later verified comparisons, but no automatic job.
+            pz_obj.update(analysis_status="idle", analysis=None)
+            return pz_obj
         return self._enqueue_analysis(pz_obj, job_meta, background=background)
 
     def cancel_preview(self, puzzle_id):
@@ -1576,13 +1611,18 @@ class PuzzleBank:
             "status": "computing",
         }
 
-    def _claim_face_locked(self, key):
+    def _claim_face_locked(self, key, on_demand=False):
         prepared = self._next_ready[key].pop(0)
         puzzle = prepared.puzzle
         pid = puzzle["puzzle_id"]
         self._store_job_meta(pid, dict(prepared.meta, coach_source=puzzle.copy()))
 
         running = self._running_job
+        if on_demand:
+            if running and running.get("_warm") is prepared:
+                running["cancelled"] = True
+            puzzle.update(analysis_status="idle", analysis=None)
+            return puzzle
         if prepared.result is not None:
             puzzle.update(analysis_status="ready", analysis=prepared.result)
         elif running and running.get("_warm") is prepared and not running.get("cancelled"):
@@ -1597,7 +1637,7 @@ class PuzzleBank:
         self._store_analysis(pid, puzzle["analysis_status"], puzzle["analysis"], puzzle.get("analysis_progress"))
         return puzzle
 
-    def get_puzzle(self, stage: str = "all", num_choices: int = 4) -> dict:
+    def get_puzzle(self, stage: str = "all", num_choices: int = 4, *, on_demand=False) -> dict:
         # Old ordinary-question clients can still send the retired choice.
         key = (self._normalize_stage(stage), 0 if self._normalize_num_choices(num_choices)==0 else 4)
         request = object()
@@ -1618,7 +1658,7 @@ class PuzzleBank:
                 if self._foreground_request is not request:
                     raise RuntimeError("出题请求已取消")
                 if self._next_ready.get(key):
-                    return self._claim_face_locked(key)
+                    return self._claim_face_locked(key, on_demand)
                 self._building_key = key
 
             self._build_face(key, background=False)
@@ -1627,7 +1667,7 @@ class PuzzleBank:
                     raise RuntimeError("出题请求已取消")
                 if not self._next_ready.get(key):
                     raise RuntimeError("未能生成足够有效选项的题目，请重试")
-                return self._claim_face_locked(key)
+                return self._claim_face_locked(key, on_demand)
         finally:
             with self._worker_cv:
                 if self._foreground_request is request:

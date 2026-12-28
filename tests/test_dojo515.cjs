@@ -49,7 +49,7 @@ test("four navigation targets, one answer scroll area and versioned offline asse
   const html=read("index.html");
   assert.equal((html.match(/class="mode-seg-btn/g)||[]).length,4);
   assert.match(html,/viewport-fit=cover/);
-  assert.match(html,/dojo\.css\?v=5\.15\.0/);
+  assert.match(html,/dojo\.css\?v=5\.16\.0/);
   assert.match(html,/id="pzOptions"[\s\S]*id="pzDecisionReview"[\s\S]*id="todayActions"[\s\S]*id="fabPuzzle"/);
   assert.match(read("css/dojo.css"),/#pzOptions\s*\{max-height:none;overflow:visible/);
   assert.doesNotMatch(read("css/dojo.css"),/https?:\/\//);

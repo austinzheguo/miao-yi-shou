@@ -401,3 +401,10 @@ body #matchSetup,#matchSetup .mr-config,body #todayActions,#coachDialog .th-nav 
   #modalContent .modal-footer {gap:5px}
   #modalContent .modal-footer button {flex:auto}
 }
+
+#pzOptions .opening-drill {
+  grid-column:1/-1; display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:6px; font-size:12px; color:var(--muted);
+}
+#pzOptions .opening-drill button {color:var(--mint);background:var(--raised);min-height:36px}
+#pzDecisionReview .ws-brief>small {display:block;color:var(--muted);margin:4px 0 10px;line-height:1.55}

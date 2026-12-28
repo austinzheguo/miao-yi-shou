@@ -116,6 +116,49 @@ const decisionReview = (() => {
     return notes;
   }
 
+  // Local connections can overlap existing groups. Only effective_tiles
+  // certifies a strict shanten reduction for the entire post-discard hand.
+  function connections(v) {
+    const b=v.board;
+    if (v.rows.length!==2 || !Array.isArray(b.human_hand) || !Array.isArray(b.dora_markers) ||
+        b.melds?.length!==4 || b.discards?.length!==4 ||
+        b.human_hand.length+3*b.melds[0].length!==14) return [];
+    const hand=b.human_hand.map(deakaPai);
+    const river=b.discards.flat();
+    const visible=[...hand,...river.filter(d=>!d.called).map(d=>d.pai),
+      ...b.melds.flat().flatMap(m=>m.tiles||[]),...b.dora_markers].map(deakaPai);
+    const count=(xs,t)=>xs.filter(x=>x===t).length;
+    const unseen=t=>4-count(visible,t);
+    const cuts=v.rows.map(r=>deakaPai(r.pai));
+    if (cuts[0]===cuts[1] || cuts.some(t=>!hand.includes(t))) return [];
+    return v.rows.map(({opt},i)=>{
+      const t=cuts[1-i], name=tileName(t), n=count(hand,t), rem=unseen(t);
+      const cut="切"+tileName(opt.pai)+"留"+name;
+      if (rem<0 || !Array.isArray(opt.effective_tiles)) return "";
+      const reduces=x=>opt.effective_tiles.some(e=>deakaPai(e.pai)===x && e.rem>0);
+      if (Object.hasOwn(Z_CN,t)) {
+        const seat=b.seat_winds?.[0], round=b.round_label?.[0];
+        if (!/^[东南西北]$/.test(seat)||!/^[东南西北]$/.test(round)) return "";
+        const role="PFC".includes(t)?"三元牌":[name===seat?"自风":"",name===round?"场风":""].filter(Boolean).join("兼")||"客风";
+        const use=role==="客风"?"刻子本身无役":"刻子可作役牌";
+        const draw=n===1&&rem ? (reduces(t)?"，配对降向听":"，配对不降向听") : "";
+        const shape=n===1?"单张":n===2?"对子":"至少三张";
+        return cut+"（"+role+"，"+shape+"），河见"+count(river.map(d=>d.pai),t)+"、未见"+rem+draw+"。"+use+"。";
+      }
+      const kept=hand.slice();
+      kept.splice(kept.indexOf(cuts[i]),1);
+      const links=[-2,-1,1,2].map(d=>Number(t[0])+d).filter(r=>r>=1&&r<=9).map(r=>r+t[1]);
+      const near=links.filter(x=>kept.includes(x));
+      if (n>=2) return cut+(n===2?"对子":"至少三张")+"，同牌未见"+rem+"枚。";
+      if (near.length) return cut+"，与"+near.map(tileName).join("、")+"能搭，可能与其他组合重叠。";
+      const live=links.filter(x=>unseen(x)>0);
+      const effective=live.filter(reduces);
+      if (!live.length) return cut+"，相距一两格的牌已全部可见。";
+      return cut+"，摸"+live.map(tileName).join("、")+"可搭（未见"+live.reduce((a,x)=>a+unseen(x),0)+"枚），"+
+        (effective.length===0?"都不降向听":effective.length===live.length?"都降向听":"仅"+effective.map(tileName).join("、")+"降向听")+"。";
+    }).filter(Boolean);
+  }
+
   function visibleFacts(v) {
     const {rows, board} = v;
     const result = [];
@@ -130,7 +173,7 @@ const decisionReview = (() => {
         } else if (Number.isInteger(a.ukeire) && Number.isInteger(b.ukeire)) {
           const more = a.ukeire > b.ukeire ? a : b;
           const n = Math.abs(a.ukeire-b.ukeire);
-          const shape = a.shanten === 0 ? "都能听牌" : "向听数相同";
+          const shape = a.shanten === 0 ? "牌形都听牌" : "向听数相同";
           result.push(n ? shape + "，切" + tileName(more.pai) + "多 " + n + " 枚未见进张。"
                         : shape + "，未见进张同为 " + a.ukeire + " 枚。");
         }
@@ -204,14 +247,33 @@ const decisionReview = (() => {
     </table>`;
   }
 
+  function ronYaku(o) {
+    if (!Array.isArray(o.ordinary_ron_yaku) || !o.ukeire) return "";
+    const waits=o.ordinary_ron_yaku.map(tileName).filter(Boolean);
+    return "切"+tileName(o.pai)+"后，"+(waits.length?"普通荣和有役："+waits.join("、"):"未见待牌均无普通荣和役")+"。";
+  }
+
+  function drawChance(b, o) {
+    if (!(b.live_left>=4) || !Array.isArray(b.human_hand) || b.melds?.length!==4 ||
+        b.discards?.length!==4 || !Array.isArray(b.dora_markers)) return "";
+    const unseen=136-b.human_hand.length-b.dora_markers.length-
+      b.discards.flat().filter(d=>!d.called).length-
+      b.melds.flat().reduce((n,m)=>n+(m.tiles?.length||0),0);
+    return unseen>0 && o.ukeire>=0 && unseen>=o.ukeire
+      ? "下摸命中约 "+(100*o.ukeire/unseen).toFixed(1)+"%" : "";
+  }
+
   function evidence(v) {
     const rows = v.rows.filter(r => Number.isInteger(r.opt.shanten) && Number.isInteger(r.opt.ukeire));
     if (!rows.length) return "";
     const pressure = v.board.riichi_declared?.slice(1).filter(Boolean).length || 0;
     return `<details class="dr-evidence"><summary>查看进张${pressure ? "与现物" : ""}</summary>
       ${rows.map(({opt:o}) => {
-        const shape = o.shanten === 0 ? "听牌" : o.shanten + " 向听";
+        const shape = o.shanten === 0 ? "牌形听牌" : o.shanten + " 向听";
         const facts = [shape, o.ukeire + " 枚未见"];
+        const chance=drawChance(v.board,o);
+        if (chance) facts.push(chance);
+        if (ronYaku(o)) facts.push(ronYaku(o));
         if (o.discard_furiten) facts.push("舍牌振听");
         if (o.pai.endsWith("r")) facts.push("打出赤五");
         if (v.board.dora_tiles?.some(t=>deakaPai(t)===deakaPai(o.pai))) facts.push("打出宝牌");
@@ -221,7 +283,7 @@ const decisionReview = (() => {
         return `<div class="dr-facts"><b>切${tileName(o.pai)}</b> ${facts.join(" · ")}
           ${tiles ? '<div class="dr-tiles">'+tiles+'</div>' : ""}</div>`;
       }).join("")}
-      <small>进张按牌形和已见牌计算，未见牌也可能在他家手里。听牌未必有役。${pressure ? "现物仅针对标注的立直家。" : ""}</small>
+      <small>下摸按未见牌均匀估算，不等于和牌率。未见牌也可能在他家手里。听牌未必有役。${pressure ? "现物仅针对标注的立直家。" : ""}</small>
     </details>`;
   }
 
@@ -239,6 +301,7 @@ const decisionReview = (() => {
     return `${decisionRows(v)}${good}
       <label class="dr-select">首选对比<select aria-label="选择与首选对比的打法">${options}</select></label>
       ${table}
+      ${connections(v).map(line=>'<p class="dr-notes dr-visible">'+escape(line)+'</p>').join("")}
       ${notes.length ? '<p class="dr-notes"><b>评价</b>' + escape(notes.join("")) + '</p>' : ""}
       ${facts.length ? '<p class="dr-notes dr-visible"><b>牌面</b>' + escape(facts.join("")) + '</p>' : ""}
       ${typeof ShapeReview === "undefined" ? "" : ShapeReview.panel(v)}
@@ -262,23 +325,28 @@ const decisionReview = (() => {
     const names=[["你的选择",v.chosen],[v.best.miai_prob!=null?"Miai C 首选":"存档首选",v.best]];
     const pair=names.map(([label,o])=>{
       const shape=Number.isInteger(o.shanten)&&o.shanten>=0
-        ? (o.shanten===0?"听牌":o.shanten+" 向听")+(Number.isInteger(o.ukeire)&&o.ukeire>=0?" · "+o.ukeire+" 枚进张":""):"";
+        ? (o.shanten===0?"牌形听牌":o.shanten+" 向听")+(Number.isInteger(o.ukeire)&&o.ukeire>=0?" · "+(Number.isInteger(o.ukeire_kinds)?o.ukeire_kinds+"种 ":"")+o.ukeire+" 枚进张":""):"";
       return `<div><small>${label}</small><strong>${escape(moveName(o))}</strong><span>${escape(shape)}</span></div>`;
     }).join("");
     const notes=describe(v);
     const risk=facts.find(t=>/振听|现物|立直/.test(t));
     const reason=facts[0] || notes[0] || "仅有候选排序，当前记录缺少可核对的牌效差异。";
-    const tradeoff=v.other.shanten===v.best.shanten && Number.isInteger(v.other.ukeire) &&
-      Number.isInteger(v.best.ukeire) && v.other.ukeire>v.best.ukeire
-        ? "首选并非进张最多的打法，模型偏好还可能受打点或安全度影响。" : "";
-    let caution="";
-    const threat=v.board.riichi_declared?.slice(1).some(Boolean);
-    if(threat && !risk && v.rows.length===2){
-      const honors=v.rows.filter(r=>Object.hasOwn(Z_CN,r.pai));
-      caution=honors.length===1 ? tileName(honors[0].pai)+"是字牌，不会放铳给顺子等待，仍要防单骑和双碰。" : "有人立直，进张数不能说明放铳风险。试切时请核对立直家的牌河。";
-    }
-    const versus=v.best===v.chosen ? "命中首选。对照"+moveName(v.other)+"看差异。" : "";
-    return `<div class="ws-brief"><div>${pair}</div><p><b>牌面依据</b> ${escape(versus+reason+(risk&&risk!==reason?risk:caution||tradeoff))}</p></div>`;
+    const lines=connections(v);
+    const open=v.board.melds?.[0]?.some(m=>m.type!=="ankan");
+    const limit=open && v.rows.some(r=>r.opt.shanten===0)
+      ? (v.rows.map(r=>ronYaku(r.opt)).join("") || "副露不能立直，牌形听牌仍须逐张核对役与振听。")+
+        "不含偶发役，另查振听。" : "";
+    const equal=v.best.q-v.other.q<Q_BEST_MAX ? "两项均达妙手标准。" : "";
+    const same=v.rows.length===2 && Number.isInteger(v.best.ukeire) &&
+      v.best.ukeire===v.other.ukeire && v.best.shanten===v.other.shanten;
+    const lesson=same?"向听和枚数相同，单凭这两项分不出优劣。":
+      lines.length===2 && lines.some(line=>line.includes("刻子"))?"先看能否成役，再查成搭是否降向听。":"";
+    const versus=v.best===v.chosen ? "命中首选。对照"+moveName(v.other)+"。" : "";
+    const focus=lines.length===2 && !risk && !limit && v.rows.every(r=>r.opt.shanten>0)
+      && v.rows[0].opt.shanten===v.rows[1].opt.shanten
+      ? lines.join("") : reason+(risk&&risk!==reason?risk:"")+limit;
+    return `<div class="ws-brief"><div>${pair}</div><p><b>牌面依据</b> ${escape(versus+focus)}</p>
+      <small>${escape(equal+lesson)}模型偏好不说明动机。</small></div>`;
   }
 
   // Keep the selector and open details mounted across rollout progress updates.
@@ -333,5 +401,5 @@ const decisionReview = (() => {
   }
 
   function selected(pz,pick) { return compare(pz,pick,selections.get(pz)); }
-  return {render, brief, compare, selected, describe, visibleFacts, moveName, tileName, gapText, detail, mountDetail};
+  return {render, brief, connections, compare, selected, describe, visibleFacts, moveName, tileName, gapText, detail, mountDetail};
 })();

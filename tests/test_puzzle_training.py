@@ -5,7 +5,8 @@ from unittest.mock import Mock, patch
 
 from mahjong_engine import TILE_NAMES_37
 from move_scoring import SCORE_VERSION
-from puzzle_gen import PuzzleBank
+from puzzle_gen import PuzzleBank, open_ron_waits
+import riichienv
 
 
 def bank_with(candidates):
@@ -28,6 +29,19 @@ def discard(idx, gap):
 REPLAY = dict(seed=3, game_mode="4p-red-half", steps=[], pov_seat=0, init_state={"oya": 0})
 
 
+class OpenWaitTests(unittest.TestCase):
+    def test_shape_and_ordinary_ron_yaku_are_independent(self):
+        # 234p 456s 67m SS + 9s. With open 123m neither side has yaku,
+        # even when the winning tile is a red five. Open white pon supplies it.
+        hand = [4*t+1 for t in (10, 11, 12, 21, 22, 23, 5, 6, 28)] + [114, 105]
+        chi = riichienv.Meld(riichienv.MeldType.Chi, [0, 4, 8], True, 3, 0)
+        pon = riichienv.Meld(riichienv.MeldType.Pon, [124, 125, 126], True, 3, 124)
+        waits = [{"pai": "5m"}, {"pai": "8m"}]
+        self.assertEqual(riichienv.calculate_shanten(hand[:-1]), 0)
+        self.assertEqual(open_ron_waits(hand, [chi], "9s", waits, "东", "东"), [])
+        self.assertEqual(open_ron_waits(hand, [pon], "9s", waits, "东", "东"), ["5m", "8m"])
+
+
 class DeepAnalysisTests(unittest.TestCase):
     def test_shutdown_stops_an_idle_worker_and_cancels_queued_rollouts(self):
         bank = self.bank
@@ -41,6 +55,15 @@ class DeepAnalysisTests(unittest.TestCase):
         self.bank = bank_with([discard(key, rank) for rank, key in enumerate([1, 2, 4, 6, 8, 10, 0])])
         self.puzzle = self.bank.build_puzzle_from_replay(**REPLAY, max_choices=0, must_include_idx=8)
         self.pid = self.puzzle["puzzle_id"]
+
+    def test_replay_without_preview_retains_verified_moves(self):
+        bank = bank_with([discard(key, rank) for rank, key in enumerate([1, 2, 4, 6, 8, 10])])
+        face = bank.build_puzzle_from_replay(**REPLAY, max_choices=0, on_demand=True)
+        self.assertEqual(face["analysis_status"], "idle")
+        self.assertFalse(bank._pending_jobs)
+        self.assertTrue(face["all_legal"])
+        bank.start_deep_analysis(face["puzzle_id"], picked_option_key=10)
+        self.assertIn(10, [o["option_key"] for o in bank._pending_jobs[0]["ranked"]])
 
     def test_cached_free_answer_zero_added_to_same_job_including_original_mistake(self):
         self.assertEqual(self.puzzle["score_version"], SCORE_VERSION)

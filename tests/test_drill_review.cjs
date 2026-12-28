@@ -35,30 +35,22 @@ test("changing meld recomputes kuikae cuts, pressure can cover three rivers",()=
   const pressure={board:{...call.board,riichi_declared:[false,true,true,true]},actions:[q.actions[0]]};
   assert.equal(guide.path(pressure,{})[0][3].length,7);
 });
-test("hand estimates appear on the first pair, never before submission",()=>{
+test("interactive hand hides estimates until completion",()=>{
   const live=vm.runInNewContext(fs.readFileSync(require.resolve("../static/js/precision.js"),"utf8")+"\nPrecision",{paipuHtml:String});
   const item={label:"切三万",action_idx:0,ukeire:12,shanten:1,miai_prob:.75};
   const p={board:{live_left:36, human_hand:Array(14),melds:[[{tiles:["a","a","a"]}]],discards:[[{called:true},{}]],dora_markers:["a"]},analysis_status:"computing"};
   assert.equal(live.quick(p,[item],null),"");
-  assert.match(live.quick(p,[item],item),/10.3%/); // 12 / (136 - 14 - 3 - 1 - 1)
-  assert.doesNotMatch(live.quick(p,[item],item),/data-pairs/);
   p.analysis={0:{perspective:"public",mean_delta:-2000,win_rate:0,deal_in_rate:100,n_rollouts:1}};
-  p.analysis_status="partial";
-  const first=live.quick(p,[item],item);
-  assert.match(first,/首组实测/);
-  assert.match(first,/1 \/ 1/);
-  assert.match(first,/-2000/);
-  assert.doesNotMatch(first,/100%/);
-  assert.match(live.hand(1,"metric"),/metric/);
-  assert.doesNotMatch(live.hand(0,"metric"),/metric/);
-  for (const n of [2, 10, 49, 50, 199, 200]){
+  for (const n of [0,1,2,10,49,50,199,200]){
     p.analysis[0].n_rollouts=n;
+    p.deep_status="computing";
+    p.deep_progress=[n,200];
     const table=live.quick(p,[item],item);
-    assert.ok(table.includes('data-pairs="'+n+'"'));
-    assert.equal(table.includes("小局结果"),n===200);
-    assert.match(live.hand(n,"metric"),/metric/);
-    assert.doesNotMatch(live.hand(n,"metric"),/<details/);
+    assert.ok(table.includes(n+" / 200"));
+    assert.doesNotMatch(table,/data-pairs|-2000|100%/);
   }
+  p.analysis_status=p.deep_status="ready";
+  assert.match(live.quick(p,[item],item),/data-pairs="200"/);
   p.analysis[0].perspective="original";
   assert.match(live.quick(p,[item],item),/原局视角/);
   p._legacyScores=true;

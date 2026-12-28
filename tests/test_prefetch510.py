@@ -146,6 +146,18 @@ class FacePrefetchTests(unittest.TestCase):
         self.assertEqual(self.runs, [pid, pid])
         self.assertEqual(len(self.builds), 1)
 
+    def test_interactive_delivery_does_not_start_preview(self):
+        bank = self.bank
+        bank._prefetch_depth = 0
+        face = bank.get_puzzle(on_demand=True)
+        self.assertEqual(face["analysis_status"], "idle")
+        self.assertIsNone(face["analysis"])
+        self.assertFalse(bank._pending_jobs)
+        self.assertFalse(self.runs)
+        with bank.pause_background():
+            bank.start_deep_analysis(face["puzzle_id"])
+        self.wait_for(lambda: len(self.runs) == 1)
+
     def test_ready_cache_and_queued_coach_survive_a_switch(self):
         bank = self.bank
         bank.start_worker()

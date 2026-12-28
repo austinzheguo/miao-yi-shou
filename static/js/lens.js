@@ -23,7 +23,7 @@ const ReviewLens=(()=>{
  const cut=o=>o&&["reach","dahai"].includes(o.mjai_type)&&o.pai;
  const name=o=>esc(cut(o)?decisionReview.moveName(o):o.label);
  const fmt=n=>n.toLocaleString("zh-CN"), sign=n=>(n>0?"+":"")+fmt(n), seat=s=>who[s];
- const sh=n=>n===0?"听牌":n+" 向听";
+ const sh=n=>n===0?"牌形听牌":n+" 向听";
  const pct=n=>!Number.isFinite(n)?"未记录":n<.0001?"<0.01%":n>.9999?">99.99%":(100*n).toFixed(2)+"%";
  const tool=(k,t,v="",mark=false)=>`<button type="button" data-lx="${k}" data-v="${esc(v)}" class="${mark?"lx-on":""}">${t}</button>`;
  let dialog,body,s;
@@ -203,6 +203,10 @@ const ReviewLens=(()=>{
      if(a.effective_tiles&&b.effective_tiles&&sameSet(u,v))line+="有效牌逐张相同。"+(gain.length?"此刻换切能降低眼前风险，但留下的牌以后仍要处理。":"比较未来改良、安牌和打点。");
     }
     add("推进代价",line);
+    if(a!==b && typeof decisionReview!=="undefined" && decisionReview.connections){
+     const v=decisionReview.compare(s.p,a,a.action_idx);
+     if(v)for(const fact of decisionReview.connections(v))add("留牌对照",fact);
+    }
     if(a.discard_furiten||b.discard_furiten)add("舍牌振听",(a.discard_furiten&&b.discard_furiten?"两条路线":a.discard_furiten?"试切路线":"首选路线")+"有等待牌已被自己切过，振听期间整组待牌都不能荣和。");
    }
    if(value(a)!==value(b))add("宝牌损益","首选比试切"+(value(a)>value(b)?"少":"多")+"打出 "+Math.abs(value(a)-value(b))+" 枚宝牌价值。宝牌本身不能替代和牌役。");
@@ -260,6 +264,10 @@ const ReviewLens=(()=>{
    qs("select").onchange=e=>choose(Number(e.target.value));
    if(reset)body.scrollTop=0;
    return;
+  }
+  if(!s.exposed && typeof markPuzzleExposure==="function"){
+   markPuzzleExposure({board:s.b},"answer");
+   s.exposed=true;
   }
   const jump=(x,txt)=>x?tool("choose",txt+" "+name(x),x.action_idx,x===o):"";
   body.innerHTML=`<div class="lx-wrap">${board()}

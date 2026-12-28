@@ -112,7 +112,7 @@ const MatchStudy = (() => {
     if (waiting) html+='<p>本局精算结束或取消后可开始。</p>';
     if (busy) html+='<p role="status">'+modelName(job.model)+' 正在比较 '+job.title+' · '+job.done+' / '+job.n+' 组 · <span data-match-time>'+Math.floor((Date.now()-job.since)/1000)+'</span> 秒</p><progress max="'+job.n+'" value="'+job.done+'"></progress>';
     if (pz._terminalError && !busy && pz._terminalErrorKey===key) html+='<p class="rk-warn">'+escape(pz._terminalError)+'</p>';
-    const pair=busy && job.key===key ? job.partial : pz.match_results?.[key];
+    const pair=busy && job.key===key ? null : pz.match_results?.[key];
     if (pair) {
       html+='<small class="engine-result">本次结果 · '+modelName(pair.first.rollout_model)+'</small>';
       const {first:a,second:b}=pair, n=a.n_rollouts;
@@ -183,27 +183,26 @@ const MatchStudy = (() => {
         if (!["partial","ready","computing"].includes(response.status)) return fail("本次推演中断，请重新尝试。");
         if(response.progress) task.done=response.progress[0];
         if(response.status==="ready" && !response.data) return fail("本次推演未返回结果。");
-        if(response.data && ["partial","ready"].includes(response.status)) {
+        if(response.status==="ready") {
           const pair={first:response.data[v.best.action_idx],second:response.data[v.other.action_idx]};
           try { validate({[task.key]:pair},v.list); }
           catch { return fail("终局配对统计不完整，请重新推演。"); }
-          task.partial=pair;
-          if(response.status==="ready") {
-            if (pair.first.n_rollouts===0) {
-              const previous=pz.match_results?.[task.key]?.first.n_rollouts;
-              pz._terminalError="本次 "+pair.first.n_attempted+" 组均未成对完成。"+
-                (previous?"已保留上次 "+previous+" 组有效结果。":"请重新推演。");
-            } else if(pair.first.n_rollouts!==n) {
-              return fail("有效配对不足 "+n+" 组，已保留上次完整结果。");
-            } else {
-              pz.match_results??={};
-              delete pz.match_results[task.key];
-              pz.match_results[task.key]=pair;
-            }
-            job=null;
-            renderPuzzle();
-            return;
+
+          if (pair.first.n_rollouts===0) {
+            const previous=pz.match_results?.[task.key]?.first.n_rollouts;
+            pz._terminalError="本次 "+pair.first.n_attempted+" 组均未成对完成。"+
+              (previous?"已保留上次 "+previous+" 组有效结果。":"请重新推演。");
+          } else if(pair.first.n_rollouts!==n) {
+            return fail("有效配对不足 "+n+" 组，已保留上次完整结果。");
+          } else {
+            pz.match_results??={};
+            delete pz.match_results[task.key];
+            pz.match_results[task.key]=pair;
           }
+          job=null;
+          renderPuzzle();
+          return;
+        } else if(response.progress) {
           RankPanel.puzzle(pz,getPickedOptionObj());
         }
         retries=0;
